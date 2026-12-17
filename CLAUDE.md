@@ -24,7 +24,7 @@ This is an AI-assisted development project. The human developer is responsible f
 ## 2. Technology Stack
 
 ### Backend
-- Java 21
+- Java 25
 - Spring Boot
 - Gradle
 - Spring Web
@@ -69,7 +69,7 @@ com.lean.techgauge
 - security
 - user
 - candidate
-- role
+- engineeringrole
 - competency
 - questionbank
 - template

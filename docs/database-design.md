@@ -64,9 +64,9 @@ USER
 Additional relationships:
 
 ```text
-ROLE
+ENGINEERING_ROLE
  |
- +---- ROLE_COMPETENCY ---- COMPETENCY
+ +---- ENGINEERING_ROLE_COMPETENCY ---- COMPETENCY
                                 |
                                 +---- QUESTION
                                 |
@@ -108,7 +108,7 @@ Do not store external identity provider passwords.
 
 ### 4.2 ROLE
 
-Represents an application authorization role.
+Represents an application authorization role. It is unrelated to ENGINEERING_ROLE, which describes a technical position.
 
 Examples:
 - HR
@@ -199,7 +199,7 @@ Suggested fields:
 - created_at
 - updated_at
 
-### 5.4 ROLE_COMPETENCY
+### 5.4 ENGINEERING_ROLE_COMPETENCY
 
 Associates engineering roles with required competencies.
 
@@ -598,7 +598,7 @@ backend/src/main/resources/db/changelog/
 │
 ├── changes/
 │   ├── 001-create-user-tables.yaml
-│   ├── 002-create-role-tables.yaml
+│   ├── 002-create-engineering-role-tables.yaml
 │   ├── 003-create-competency-tables.yaml
 │   ├── 004-create-question-bank-tables.yaml
 │   ├── 005-create-template-tables.yaml
@@ -617,7 +617,7 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/001-create-user-tables.yaml
   - include:
-      file: db/changelog/changes/002-create-role-tables.yaml
+      file: db/changelog/changes/002-create-engineering-role-tables.yaml
 ```
 
 Rules:

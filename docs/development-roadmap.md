@@ -52,7 +52,7 @@ Establish a working backend/frontend repository and development environment.
 
 Backend:
 - Create Spring Boot application.
-- Configure Java 21.
+- Configure Java 25.
 - Configure Gradle.
 - Configure application properties.
 - Verify backend startup.
@@ -659,11 +659,11 @@ Update this section as development progresses.
 | IntelliJ project | Created |
 | Spring Boot backend | Created |
 | React frontend | Created |
-| PostgreSQL | Configuration in progress |
-| Liquibase | Initial configuration in progress |
+| PostgreSQL | Docker Compose on port 5433, verified |
+| Liquibase | Enabled and verified, no migrations yet |
 | CLAUDE.md | Initial version prepared |
 | Product documentation | Initial version prepared |
-| Authentication | Not started |
+| Authentication | Deny-by-default baseline only, identity provider not selected |
 | Business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

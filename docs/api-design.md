@@ -170,14 +170,14 @@ Access: Technical Administrator, with appropriately restricted administrative op
 ### 5.3 Engineering Roles
 
 ```text
-GET    /api/v1/roles
-GET    /api/v1/roles/{roleId}
-POST   /api/v1/roles
-PUT    /api/v1/roles/{roleId}
-PATCH  /api/v1/roles/{roleId}/status
+GET    /api/v1/engineering-roles
+GET    /api/v1/engineering-roles/{engineeringRoleId}
+POST   /api/v1/engineering-roles
+PUT    /api/v1/engineering-roles/{engineeringRoleId}
+PATCH  /api/v1/engineering-roles/{engineeringRoleId}/status
 
-GET    /api/v1/roles/{roleId}/competencies
-PUT    /api/v1/roles/{roleId}/competencies
+GET    /api/v1/engineering-roles/{engineeringRoleId}/competencies
+PUT    /api/v1/engineering-roles/{engineeringRoleId}/competencies
 ```
 
 Responsibilities:

@@ -1,4 +1,4 @@
-
-databaseChangeLog:
-  - include:
-      file: db/changelog/changes/001-initial-schema.yaml
+# Add one include per migration, for example:
+#   - include:
+#       file: db/changelog/changes/001-create-user-tables.yaml
+databaseChangeLog: []

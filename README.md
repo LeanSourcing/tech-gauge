@@ -1,0 +1,36 @@
+# TechGauge
+
+Internal platform for managing technical interviews and evaluating software engineering candidates.
+See [docs](docs) for requirements, architecture, database, API and roadmap.
+
+## Prerequisites
+
+- JDK 25
+- Node.js 24
+- Docker (local database and backend integration tests)
+
+## Run locally
+
+1. Copy `.env.example` to `.env` and set `DB_PASSWORD`. The file is ignored by Git.
+2. Start PostgreSQL on port 5433: `docker compose up -d`
+3. Start the backend: `cd backend`, then `./gradlew bootRun`
+4. Start the frontend: `cd frontend`, then `npm install` and `npm run dev`
+
+| Address | Purpose |
+|---|---|
+| http://localhost:5173 | Frontend (proxies `/api` to the backend) |
+| http://localhost:8080/actuator/health | Backend health |
+| http://localhost:8080/swagger-ui.html | API documentation, `local` profile only |
+
+`bootRun` uses the `local` Spring profile by default. When running `BackendApplication` from IntelliJ,
+set the active profile to `local` in the run configuration.
+
+There is no login yet: the identity provider has not been selected, so all other endpoints return 401.
+
+PostgreSQL applies the `.env` credentials only when its volume is first created. After changing them,
+run `docker compose down -v`, which deletes the local data.
+
+## Build and test
+
+- Backend: `cd backend`, then `./gradlew build` (Docker must be running)
+- Frontend: `cd frontend`, then `npm test`, `npm run build` and `npm run lint`

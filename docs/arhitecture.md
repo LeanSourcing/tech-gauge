@@ -2,7 +2,7 @@
 
 **Document status:** Initial version 1.0  
 **Architecture style:** Modular Monolith  
-**Backend:** Java 21, Spring Boot, Gradle  
+**Backend:** Java 25, Spring Boot, Gradle  
 **Frontend:** React, TypeScript, Vite  
 **Database:** PostgreSQL
 
@@ -67,7 +67,7 @@ The application should be independently testable at module level while remaining
 
 | Technology | Responsibility |
 |---|---|
-| Java 21 | Programming language |
+| Java 25 | Programming language |
 | Spring Boot | Application framework |
 | Gradle | Build and dependency management |
 | Spring Web | REST APIs |
@@ -128,7 +128,7 @@ backend/
     |
     ├── candidate/
     |
-    ├── role/
+    ├── engineeringrole/
     |
     ├── competency/
     |
@@ -223,8 +223,8 @@ Use explicit mapping between persistence models and API contracts.
 - Candidate history.
 - Candidate data management.
 
-### Role Module
-- Technical roles.
+### Engineering Role Module
+- Engineering roles (technical positions being assessed). Application roles used for permissions belong to the User Module.
 - Seniority definitions.
 - Role requirements.
 - Role-to-competency associations.
@@ -493,7 +493,7 @@ Do not introduce Kubernetes, message brokers, Redis or distributed infrastructur
 | ORM | Spring Data JPA |
 | Migrations | Liquibase |
 | API | REST |
-| Authentication | OIDC/SSO planned |
+| Authentication | OIDC/SSO planned, provider not selected. Until then all endpoints except health (and local API docs) reject unauthenticated requests, and no login mechanism exists |
 | Testing | Unit + integration + frontend tests |
 | Deployment | Docker planned |
 | Messaging | Not required initially |
