@@ -1,0 +1,513 @@
+# TechGauge – REST API Design
+
+**Document status:** Initial version 1.0  
+**API style:** REST  
+**Backend:** Spring Boot  
+**API documentation:** OpenAPI
+
+---
+
+## 1. API Design Principles
+
+TechGauge exposes backend functionality through REST APIs.
+
+The API should:
+- Follow REST conventions.
+- Use resource-oriented URLs.
+- Use appropriate HTTP methods and status codes.
+- Validate incoming requests.
+- Return consistent response structures.
+- Support pagination and filtering.
+- Enforce authorization on the backend.
+- Avoid exposing internal JPA entities.
+- Be documented using OpenAPI.
+
+The frontend must communicate with the backend through API contracts rather than directly accessing database or business-layer implementation details.
+
+## 2. Base URL and Versioning
+
+Initial local backend URL:
+
+```text
+http://localhost:8080
+```
+
+API prefix:
+
+```text
+/api/v1
+```
+
+Example:
+
+```text
+GET http://localhost:8080/api/v1/competencies
+```
+
+All business APIs should use the `/api/v1` prefix.
+
+Versioning strategy:
+- Introduce a new API version when backward-incompatible changes are required.
+- Prefer backward-compatible extensions within an existing version.
+- Avoid unnecessary versioning for every small change.
+
+## 3. API Response Conventions
+
+Use consistent response structures.
+
+### Successful response
+
+For a resource:
+
+```json
+{
+  "id": "b8f0b72e-9e28-4b0f-9ad0-20bc35c82b47",
+  "name": "Java and JVM",
+  "description": "Core Java and JVM knowledge"
+}
+```
+
+For collections, return a paginated structure:
+
+```json
+{
+  "content": [
+    {
+      "id": "b8f0b72e-9e28-4b0f-9ad0-20bc35c82b47",
+      "name": "Java and JVM"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
+
+The exact pagination response format should be standardized across the application.
+
+### Error response
+
+Use a consistent error structure, preferably aligned with RFC 9457 Problem Details.
+
+Example:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Validation failed",
+  "status": 400,
+  "detail": "The request contains invalid data.",
+  "instance": "/api/v1/competencies",
+  "errors": [
+    {
+      "field": "name",
+      "message": "Name is required"
+    }
+  ]
+}
+```
+
+Do not expose stack traces, SQL statements or internal implementation details to clients.
+
+## 4. HTTP Method Conventions
+
+| Method | Purpose |
+|---|---|
+| GET | Retrieve resource |
+| POST | Create resource or execute a defined action |
+| PUT | Replace resource |
+| PATCH | Partially update resource |
+| DELETE | Delete or deactivate resource according to business rules |
+
+Use appropriate status codes:
+
+| Status | Meaning |
+|---|---|
+| 200 | Successful request |
+| 201 | Resource created |
+| 204 | Successful request without response body |
+| 400 | Invalid request |
+| 401 | Unauthenticated |
+| 403 | Authenticated but not authorized |
+| 404 | Resource not found |
+| 409 | Business conflict |
+| 422 | Semantically invalid request, if adopted consistently |
+| 500 | Unexpected server error |
+
+## 5. Proposed API Modules and Endpoints
+
+The endpoints below are proposed initial contracts. They should be refined before implementation.
+
+### 5.1 Authentication and Current User
+
+```text
+GET    /api/v1/me
+GET    /api/v1/me/permissions
+```
+
+Responsibilities:
+- Retrieve current authenticated user.
+- Retrieve current user's application permissions.
+
+Authentication endpoints depend on the selected OIDC/SSO integration.
+
+Do not implement a separate password-based login API without an explicit authentication decision.
+
+### 5.2 User Management
+
+```text
+GET    /api/v1/users
+GET    /api/v1/users/{userId}
+POST   /api/v1/users
+PATCH  /api/v1/users/{userId}
+PUT    /api/v1/users/{userId}/roles
+PATCH  /api/v1/users/{userId}/status
+```
+
+Access: Technical Administrator, with appropriately restricted administrative operations.
+
+### 5.3 Engineering Roles
+
+```text
+GET    /api/v1/roles
+GET    /api/v1/roles/{roleId}
+POST   /api/v1/roles
+PUT    /api/v1/roles/{roleId}
+PATCH  /api/v1/roles/{roleId}/status
+
+GET    /api/v1/roles/{roleId}/competencies
+PUT    /api/v1/roles/{roleId}/competencies
+```
+
+Responsibilities:
+- Manage technical roles.
+- Configure seniority.
+- Associate competencies.
+- Configure role-level expectations.
+
+### 5.4 Seniority Levels
+
+```text
+GET    /api/v1/seniority-levels
+POST   /api/v1/seniority-levels
+PUT    /api/v1/seniority-levels/{seniorityLevelId}
+PATCH  /api/v1/seniority-levels/{seniorityLevelId}/status
+```
+
+### 5.5 Competencies
+
+```text
+GET    /api/v1/competencies
+GET    /api/v1/competencies/{competencyId}
+POST   /api/v1/competencies
+PUT    /api/v1/competencies/{competencyId}
+PATCH  /api/v1/competencies/{competencyId}/status
+```
+
+Support filtering:
+
+```text
+GET /api/v1/competencies?category=BACKEND&active=true
+```
+
+### 5.6 Question Bank
+
+```text
+GET    /api/v1/questions
+GET    /api/v1/questions/{questionId}
+POST   /api/v1/questions
+PUT    /api/v1/questions/{questionId}
+PATCH  /api/v1/questions/{questionId}/status
+
+GET    /api/v1/questions/{questionId}/versions
+GET    /api/v1/questions/{questionId}/versions/{versionId}
+POST   /api/v1/questions/{questionId}/versions
+```
+
+Example filters:
+
+```text
+GET /api/v1/questions
+    ?competencyId={uuid}
+    &seniority=SENIOR
+    &difficulty=ADVANCED
+    &type=SYSTEM_DESIGN
+    &status=ACTIVE
+    &page=0
+    &size=20
+```
+
+Question creation and version updates must validate:
+- Required content.
+- Competency.
+- Question type.
+- Applicable seniority.
+- Rubric structure.
+
+### 5.7 Interview Templates
+
+```text
+GET    /api/v1/interview-templates
+GET    /api/v1/interview-templates/{templateId}
+POST   /api/v1/interview-templates
+PUT    /api/v1/interview-templates/{templateId}
+PATCH  /api/v1/interview-templates/{templateId}/status
+
+GET    /api/v1/interview-templates/{templateId}/versions
+POST   /api/v1/interview-templates/{templateId}/publish
+```
+
+Template configuration should support:
+- Role.
+- Seniority.
+- Competencies.
+- Competency weights.
+- Minimum thresholds.
+- Selected question versions.
+- Question ordering.
+- Interview duration.
+
+Published template versions should be identifiable and protected from accidental modification.
+
+### 5.8 Candidate Management
+
+```text
+GET    /api/v1/candidates
+GET    /api/v1/candidates/{candidateId}
+POST   /api/v1/candidates
+PUT    /api/v1/candidates/{candidateId}
+PATCH  /api/v1/candidates/{candidateId}/status
+
+GET    /api/v1/candidates/{candidateId}/interviews
+```
+
+Candidate APIs must enforce access restrictions on personal information.
+
+### 5.9 Interview Management
+
+```text
+GET    /api/v1/interviews
+GET    /api/v1/interviews/{interviewId}
+POST   /api/v1/interviews
+PUT    /api/v1/interviews/{interviewId}
+PATCH  /api/v1/interviews/{interviewId}/status
+
+PUT    /api/v1/interviews/{interviewId}/interviewers
+GET    /api/v1/interviews/{interviewId}/questions
+GET    /api/v1/interviews/{interviewId}/competencies
+```
+
+The create-interview operation should:
+1. Validate the candidate.
+2. Validate the template.
+3. Validate assigned interviewers.
+4. Create the interview.
+5. Capture question snapshots.
+6. Capture competency and scoring configuration snapshots.
+7. Persist interviewer assignments.
+
+These operations should be transactional.
+
+An interview's historical snapshots must not change when the question bank or template changes.
+
+### 5.10 Interviewer Workspace
+
+```text
+GET /api/v1/interviews/assigned-to-me
+GET /api/v1/interviews/{interviewId}/workspace
+```
+
+The workspace endpoint should return only information the assigned interviewer is authorized to access.
+
+Expected answers and rubrics must be protected by authorization rules and business policy.
+
+### 5.11 Evaluations
+
+```text
+GET    /api/v1/interviews/{interviewId}/evaluations
+GET    /api/v1/evaluations/{evaluationId}
+POST   /api/v1/interviews/{interviewId}/evaluations
+PUT    /api/v1/evaluations/{evaluationId}
+POST   /api/v1/evaluations/{evaluationId}/submit
+```
+
+Evaluation creation should support:
+- Competency scores.
+- Feedback.
+- Evidence.
+- Strengths.
+- Weaknesses.
+- Overall recommendation.
+
+The submit operation must validate required information and the interviewer's assignment.
+
+Submitted evaluations should be protected against unauthorized modification.
+
+If corrections are allowed, they must be auditable.
+
+### 5.12 Reports
+
+```text
+GET /api/v1/interviews/{interviewId}/report
+GET /api/v1/candidates/{candidateId}/reports
+GET /api/v1/interviews/{interviewId}/report/pdf
+```
+
+Reports should expose aggregated and individual evaluations only to authorized users.
+
+PDF generation is a planned capability.
+
+### 5.13 Audit
+
+```text
+GET /api/v1/audit-logs
+GET /api/v1/audit-logs/{auditLogId}
+```
+
+Access should be restricted to authorized administrators.
+
+Support filtering by:
+- Actor.
+- Action.
+- Entity type.
+- Entity ID.
+- Date range.
+
+## 6. Request and Response DTOs
+
+Use dedicated DTOs.
+
+Example:
+
+```java
+public record CreateCompetencyRequest(
+    @NotBlank
+    String name,
+
+    @NotBlank
+    String description,
+
+    @NotNull
+    CompetencyCategory category
+) {}
+```
+
+Response:
+
+```java
+public record CompetencyResponse(
+    UUID id,
+    String name,
+    String description,
+    String category,
+    boolean active
+) {}
+```
+
+Do not expose JPA entities directly.
+
+Separate request and response models when their purposes differ.
+
+Validate requests using Bean Validation.
+
+## 7. Pagination, Sorting and Filtering
+
+Collection endpoints should support pagination.
+
+Recommended query parameters:
+
+```text
+page
+size
+sort
+direction
+```
+
+Example:
+
+```text
+GET /api/v1/questions?page=0&size=20&sort=createdAt&direction=DESC
+```
+
+Use server-side filtering for potentially large datasets.
+
+Set a reasonable maximum page size.
+
+## 8. Authorization
+
+Authorization must be enforced on the backend.
+
+Initial authorization matrix:
+
+| Resource | HR | Interviewer | Technical Admin | Hiring Manager |
+|---|---|---|---|---|
+| Candidates | Manage | Assigned access only | No default access | Authorized read |
+| Questions | No default access | Assigned questions | Manage | No default access |
+| Competencies | Read as needed | Read as needed | Manage | Read as needed |
+| Templates | Select/use | Read assigned template | Manage | Read as needed |
+| Interviews | Manage | Assigned interviews | No default access | Authorized read |
+| Evaluations | Authorized summary | Create own | No default access | Authorized read |
+| Reports | Authorized reports | Own/assigned scope | No default access | Authorized reports |
+| Users | No default access | No default access | Manage | No default access |
+
+This is an initial proposal. Fine-grained permissions and organizational rules must be finalized before implementation.
+
+Do not assume that every user with a role automatically has access to every record in that module.
+
+## 9. Error Handling
+
+Use centralized exception handling.
+
+Suggested error categories:
+- Validation errors.
+- Authentication errors.
+- Authorization errors.
+- Resource not found.
+- Business rule violations.
+- Duplicate resources.
+- Concurrency conflicts.
+- Unexpected server errors.
+
+Use consistent response formats.
+
+Log technical details internally without exposing sensitive data.
+
+## 10. API Documentation
+
+Use OpenAPI to document:
+- Endpoints.
+- HTTP methods.
+- Request DTOs.
+- Response DTOs.
+- Validation rules.
+- Error responses.
+- Security requirements.
+- Query parameters.
+
+The OpenAPI specification should be generated from the backend API implementation and kept consistent with actual behavior.
+
+## 11. API Security Rules
+
+- Require authentication for protected endpoints.
+- Enforce authorization at the backend.
+- Validate all incoming data.
+- Avoid mass assignment.
+- Protect sensitive response fields.
+- Use appropriate CORS configuration.
+- Avoid exposing internal error details.
+- Never log authentication tokens or passwords.
+- Use HTTPS in deployed environments.
+
+## 12. Open API Decisions
+
+- Final authentication and logout flow.
+- OIDC callback and token handling.
+- Exact pagination response format.
+- Whether API versioning uses URL prefixes only.
+- Whether evaluation corrections use PUT, PATCH or a separate revision endpoint.
+- Whether reports require asynchronous generation.
+- Whether interview creation supports idempotency keys.
+- Whether candidate search requires additional filtering and privacy restrictions.
+
+The endpoint list is a proposed contract, not a requirement to implement all endpoints at once.

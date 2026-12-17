@@ -1,0 +1,643 @@
+# TechGauge – Database Design
+
+**Document status:** Initial version 1.0  
+**Database:** PostgreSQL  
+**ORM:** Spring Data JPA / Hibernate  
+**Schema management:** Liquibase
+
+---
+
+## 1. Database Design Principles
+
+The database is designed around the main TechGauge business entities.
+
+The design should prioritize:
+- Data integrity.
+- Referential integrity.
+- Clear ownership of business data.
+- Historical data preservation.
+- Auditability.
+- Efficient querying.
+- Maintainability.
+
+Use a relational database model.
+
+Use UUID primary keys for business entities unless a specific technical reason justifies another approach.
+
+Use database constraints to enforce important invariants.
+
+All database schema changes must be managed through Liquibase.
+
+## 2. Main Domain Areas
+
+The database is organized into the following logical areas:
+
+1. Users and authorization.
+2. Roles and competencies.
+3. Question bank.
+4. Interview templates.
+5. Candidates.
+6. Interviews and assignments.
+7. Evaluations.
+8. Audit logging.
+
+## 3. Entity Overview
+
+```text
+USER
+ |
+ +---- USER_ROLE ---- ROLE
+ |
+ +---- INTERVIEWER_ASSIGNMENT ---- INTERVIEW
+                                      |
+                                      +---- CANDIDATE
+                                      |
+                                      +---- INTERVIEW_TEMPLATE
+                                      |
+                                      +---- INTERVIEW_QUESTION_SNAPSHOT
+                                      |
+                                      +---- EVALUATION
+                                                  |
+                                                  +---- EVALUATION_SCORE
+```
+
+Additional relationships:
+
+```text
+ROLE
+ |
+ +---- ROLE_COMPETENCY ---- COMPETENCY
+                                |
+                                +---- QUESTION
+                                |
+                                +---- TEMPLATE_COMPETENCY
+
+QUESTION
+ |
+ +---- QUESTION_VERSION
+
+INTERVIEW_TEMPLATE
+ |
+ +---- TEMPLATE_QUESTION
+```
+
+This is a conceptual overview. Exact table structures and cardinalities should be finalized during implementation.
+
+## 4. User and Authorization Entities
+
+### 4.1 USER
+
+Represents an application user.
+
+Suggested fields:
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| external_id | VARCHAR | Identity provider subject, if applicable |
+| email | VARCHAR | Unique email |
+| first_name | VARCHAR | First name |
+| last_name | VARCHAR | Last name |
+| active | BOOLEAN | Account status |
+| created_at | TIMESTAMP | Creation timestamp |
+| updated_at | TIMESTAMP | Last update |
+
+Authentication-related fields depend on the selected authentication approach.
+
+Do not store external identity provider passwords.
+
+### 4.2 ROLE
+
+Represents an application authorization role.
+
+Examples:
+- HR
+- INTERVIEWER
+- TECHNICAL_ADMIN
+- HIRING_MANAGER
+
+Suggested fields:
+- id
+- code
+- name
+- description
+- created_at
+
+### 4.3 USER_ROLE
+
+Associates users with application roles.
+
+Suggested fields:
+- user_id
+- role_id
+- assigned_at
+- assigned_by
+
+A user may have multiple roles if this is enabled by the authorization model.
+
+## 5. Engineering Roles and Competencies
+
+### 5.1 ENGINEERING_ROLE
+
+Represents a technical position being assessed.
+
+Examples:
+- Senior Java Developer.
+- Senior Full-Stack Developer.
+- Software Architect.
+- Technical Lead.
+
+Suggested fields:
+- id
+- name
+- description
+- seniority_level_id
+- active
+- created_at
+- updated_at
+
+### 5.2 SENIORITY_LEVEL
+
+Defines the configurable seniority taxonomy.
+
+Suggested fields:
+- id
+- code
+- name
+- description
+- display_order
+- active
+
+Examples:
+- JUNIOR
+- MID
+- SENIOR
+- LEAD
+- ARCHITECT
+
+Avoid hardcoding seniority assumptions into business logic.
+
+### 5.3 COMPETENCY
+
+Represents a technical or professional skill.
+
+Examples:
+- Java and JVM.
+- Spring Framework.
+- Database Design.
+- Distributed Systems.
+- System Design.
+- Cloud and DevOps.
+- Technical Leadership.
+
+Suggested fields:
+- id
+- name
+- description
+- category
+- active
+- created_at
+- updated_at
+
+### 5.4 ROLE_COMPETENCY
+
+Associates engineering roles with required competencies.
+
+Suggested fields:
+- id
+- engineering_role_id
+- competency_id
+- weight
+- mandatory
+- minimum_score
+- expected_score
+
+Business rules:
+- Weights must be non-negative.
+- Weight totals should be validated when publishing a role profile or template.
+- Mandatory competencies may have minimum score requirements.
+
+The final scoring policy must define whether weights are normalized automatically.
+
+## 6. Question Bank
+
+### 6.1 QUESTION
+
+Represents a reusable question in the question bank.
+
+Suggested fields:
+- id
+- title
+- competency_id
+- question_type
+- difficulty
+- estimated_duration_minutes
+- status
+- current_version_id
+- created_by
+- created_at
+- updated_at
+
+Question content should be versioned.
+
+### 6.2 QUESTION_VERSION
+
+Stores an immutable version of question content.
+
+Suggested fields:
+- id
+- question_id
+- version_number
+- question_text
+- expected_answer
+- evaluation_rubric
+- practical_scenario
+- follow_up_questions
+- created_by
+- created_at
+
+A new version should be created when meaningful question content or evaluation criteria change.
+
+Previously created interviews must continue using their original snapshots.
+
+Question tags may be represented using a separate QUESTION_TAG table or another appropriately normalized structure.
+
+Question-to-seniority applicability may also require a join table.
+
+### 6.3 QUESTION_STATUS
+
+Initial lifecycle:
+- DRAFT
+- ACTIVE
+- ARCHIVED
+
+Only active questions should be selectable in newly created templates unless an explicitly authorized exception is implemented.
+
+## 7. Interview Templates
+
+### 7.1 INTERVIEW_TEMPLATE
+
+Represents a reusable interview configuration.
+
+Suggested fields:
+- id
+- name
+- description
+- engineering_role_id
+- seniority_level_id
+- duration_minutes
+- status
+- version
+- created_by
+- created_at
+- updated_at
+
+Templates should have their own version history or immutable published versions.
+
+### 7.2 TEMPLATE_COMPETENCY
+
+Associates competencies with a template.
+
+Suggested fields:
+- id
+- template_id
+- competency_id
+- weight
+- mandatory
+- minimum_score
+- display_order
+
+### 7.3 TEMPLATE_QUESTION
+
+Associates questions with a template.
+
+Suggested fields:
+- id
+- template_id
+- question_id
+- question_version_id
+- competency_id
+- display_order
+- allocated_duration_minutes
+
+The selected question version must be identifiable.
+
+Template modifications must not affect interviews already created.
+
+## 8. Candidate Management
+
+### 8.1 CANDIDATE
+
+Represents a person participating in a recruitment process.
+
+Suggested fields:
+- id
+- first_name
+- last_name
+- email
+- phone
+- status
+- created_at
+- updated_at
+- created_by
+
+Candidate personal data must be protected.
+
+Define retention and deletion behavior before production use.
+
+### 8.2 CANDIDATE_POSITION
+
+If candidates may apply for multiple roles or recruitment processes, represent applications separately.
+
+Suggested fields:
+- id
+- candidate_id
+- engineering_role_id
+- recruitment_reference
+- status
+- applied_at
+- created_at
+
+This avoids incorrectly assuming that one candidate can only participate in one recruitment process.
+
+The final relationship should be decided based on actual recruitment workflows.
+
+## 9. Interview Management
+
+### 9.1 INTERVIEW
+
+Represents a scheduled or completed technical interview.
+
+Suggested fields:
+- id
+- candidate_id
+- candidate_position_id
+- template_id
+- template_version
+- engineering_role_id
+- scheduled_at
+- duration_minutes
+- status
+- created_by
+- created_at
+- updated_at
+
+An interview may contain one or more assigned interviewers.
+
+### 9.2 INTERVIEWER_ASSIGNMENT
+
+Associates users with interviews.
+
+Suggested fields:
+- id
+- interview_id
+- interviewer_user_id
+- assignment_status
+- assigned_at
+- assigned_by
+
+Consider a unique constraint on interview_id and interviewer_user_id.
+
+### 9.3 INTERVIEW_QUESTION_SNAPSHOT
+
+Stores the question content used in a specific interview.
+
+Suggested fields:
+- id
+- interview_id
+- original_question_id
+- original_question_version_id
+- competency_id
+- question_title
+- question_text
+- expected_answer
+- evaluation_rubric
+- practical_scenario
+- follow_up_questions
+- question_type
+- difficulty
+- display_order
+- estimated_duration_minutes
+
+The snapshot must preserve the actual content, not merely reference the current question bank record.
+
+### 9.4 INTERVIEW_COMPETENCY_SNAPSHOT
+
+Stores the competency configuration used by the interview.
+
+Suggested fields:
+- id
+- interview_id
+- competency_id
+- competency_name
+- competency_description
+- weight
+- mandatory
+- minimum_score
+- display_order
+
+This ensures historical scoring uses the correct configuration even if the role or template changes later.
+
+## 10. Evaluation
+
+### 10.1 EVALUATION
+
+Represents an individual interviewer's assessment.
+
+Suggested fields:
+- id
+- interview_id
+- interviewer_user_id
+- status
+- overall_recommendation
+- general_feedback
+- strengths
+- weaknesses
+- submitted_at
+- created_at
+- updated_at
+
+An interviewer should have one primary evaluation per interview unless the business process explicitly requires multiple evaluation sessions.
+
+### 10.2 EVALUATION_SCORE
+
+Stores individual competency assessments.
+
+Suggested fields:
+- id
+- evaluation_id
+- interview_competency_snapshot_id
+- score
+- feedback
+- evidence
+- created_at
+- updated_at
+
+Score range: 1–5.
+
+Database constraints and backend validation should reject values outside the allowed range.
+
+### 10.3 EVALUATION_RECOMMENDATION
+
+Initial recommendation values may include:
+- STRONG_YES
+- YES
+- MIXED
+- NO
+- STRONG_NO
+
+These values are recommendations, not automatic hiring decisions.
+
+The final vocabulary can be configured.
+
+## 11. Reporting and Audit
+
+### 11.1 AUDIT_LOG
+
+Records important application operations.
+
+Suggested fields:
+- id
+- actor_user_id
+- action
+- entity_type
+- entity_id
+- occurred_at
+- correlation_id
+- details
+
+Audit details must not unnecessarily duplicate confidential personal information.
+
+Audit records should be protected from unauthorized modification.
+
+### 11.2 REPORTING
+
+Initial reports should preferably be calculated from authoritative interview and evaluation data.
+
+Avoid duplicating calculated scores in separate tables unless there is a demonstrated performance or reporting requirement.
+
+If report snapshots are needed, they should have explicit versioning and generation timestamps.
+
+## 12. Important Database Constraints
+
+The database should enforce:
+
+- Unique user email where appropriate.
+- Unique application role codes.
+- Unique competency names or codes according to business rules.
+- Foreign key relationships.
+- Valid evaluation score range.
+- Valid competency weight values.
+- Unique interviewer assignment per interview/user where appropriate.
+- Required interview snapshot data.
+- Required question version references.
+- Appropriate not-null constraints.
+
+Business rules that span multiple records must also be enforced in backend transactions.
+
+## 13. Indexing Strategy
+
+Consider indexes on:
+
+- USER.email.
+- CANDIDATE.email.
+- INTERVIEW.candidate_id.
+- INTERVIEW.scheduled_at.
+- INTERVIEW.status.
+- INTERVIEWER_ASSIGNMENT.interviewer_user_id.
+- QUESTION.competency_id.
+- QUESTION.status.
+- QUESTION_VERSION.question_id.
+- EVALUATION.interview_id.
+- EVALUATION_SCORE.evaluation_id.
+- AUDIT_LOG.entity_type and entity_id.
+- AUDIT_LOG.occurred_at.
+
+Review indexes against actual queries and query plans.
+
+Avoid creating indexes without a concrete access pattern.
+
+## 14. Data Integrity and Transactional Rules
+
+Examples of operations that should be transactional:
+
+### Creating an Interview
+1. Validate candidate.
+2. Validate template.
+3. Validate assigned interviewers.
+4. Create interview.
+5. Capture template and question snapshots.
+6. Capture competency weights and thresholds.
+7. Create interviewer assignments.
+8. Commit the transaction.
+
+If any required step fails, the operation should roll back.
+
+### Submitting an Evaluation
+1. Validate interviewer assignment.
+2. Validate interview status.
+3. Validate scores and required competencies.
+4. Persist individual evaluation.
+5. Record submission information.
+6. Commit the transaction.
+
+### Changing Question Content
+1. Preserve previous version.
+2. Create a new question version.
+3. Update the current version reference.
+4. Preserve historical interviews unchanged.
+
+## 15. Liquibase Organization
+
+Suggested structure:
+
+```text
+backend/src/main/resources/db/changelog/
+│
+├── db.changelog-master.yaml
+│
+├── changes/
+│   ├── 001-create-user-tables.yaml
+│   ├── 002-create-role-tables.yaml
+│   ├── 003-create-competency-tables.yaml
+│   ├── 004-create-question-bank-tables.yaml
+│   ├── 005-create-template-tables.yaml
+│   ├── 006-create-candidate-tables.yaml
+│   ├── 007-create-interview-tables.yaml
+│   ├── 008-create-evaluation-tables.yaml
+│   └── 009-create-audit-tables.yaml
+```
+
+These filenames are an initial organizational proposal, not migrations that must all be created immediately.
+
+Master changelog example:
+
+```yaml
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/001-create-user-tables.yaml
+  - include:
+      file: db/changelog/changes/002-create-role-tables.yaml
+```
+
+Rules:
+- Use unique changeset IDs.
+- Use descriptive authors.
+- Never edit changesets already applied to shared environments.
+- Add new changesets for subsequent modifications.
+- Test migrations against PostgreSQL.
+- Keep migration files in Git.
+
+## 16. Open Database Decisions
+
+- Whether question content should be versioned using relational version tables or another model.
+- Whether templates need explicit published versions.
+- Whether candidates can participate in multiple recruitment processes.
+- Whether interview sessions should be separate from interviews.
+- Whether interview notes need field-level or separate-table access restrictions.
+- Whether candidate CVs are stored externally or in the application.
+- Whether evaluation corrections require immutable revision records.
+- Whether soft deletion is required for specific entities.
+- Exact data retention and anonymization policies.
+
+The proposed model is a starting point. Finalize the schema before implementing all migrations.

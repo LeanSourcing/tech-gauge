@@ -1,0 +1,669 @@
+# TechGauge – Development Roadmap
+
+**Document status:** Initial version 1.0  
+**Development approach:** Incremental, AI-assisted development  
+**Architecture:** Modular Monolith
+
+---
+
+## 1. Development Strategy
+
+TechGauge will be developed incrementally, starting with a functional foundation and adding business capabilities module by module.
+
+The development process uses Claude Code as an implementation assistant, with human review and approval of architectural and business decisions.
+
+The primary development principles are:
+- Implement one coherent feature at a time.
+- Define acceptance criteria before implementation.
+- Review implementation plans before significant changes.
+- Write tests alongside functionality.
+- Keep the application runnable throughout development.
+- Commit completed features to Git.
+- Avoid premature complexity.
+
+The initial target is a functional MVP.
+
+## 2. Development Phases Overview
+
+| Phase | Description | Priority |
+|---|---|---|
+| 0 | Project foundation | Critical |
+| 1 | Database and infrastructure | Critical |
+| 2 | Authentication and authorization | Critical |
+| 3 | Competency and role management | High |
+| 4 | Question bank | High |
+| 5 | Interview templates | High |
+| 6 | Candidate management | High |
+| 7 | Interview management | Critical |
+| 8 | Evaluation and scoring | Critical |
+| 9 | Reporting | High |
+| 10 | Audit and production readiness | Critical |
+| 11 | AI-assisted functionality | Future |
+
+---
+
+## 3. Phase 0 – Project Foundation
+
+### Goal
+
+Establish a working backend/frontend repository and development environment.
+
+### Tasks
+
+Backend:
+- Create Spring Boot application.
+- Configure Java 21.
+- Configure Gradle.
+- Configure application properties.
+- Verify backend startup.
+- Configure logging.
+- Add Actuator.
+
+Frontend:
+- Create React application using Vite.
+- Configure TypeScript.
+- Verify frontend startup.
+- Establish initial feature-based structure.
+
+Repository:
+- Create Git repository.
+- Configure `.gitignore`.
+- Add `README.md`.
+- Add `CLAUDE.md`.
+- Add initial documentation.
+- Verify Claude Code can inspect the repository.
+
+### Acceptance Criteria
+
+- Backend builds successfully.
+- Backend starts successfully.
+- Frontend builds successfully.
+- Frontend starts successfully.
+- Both applications can run simultaneously.
+- Git repository contains the project.
+- No secrets are committed.
+
+---
+
+## 4. Phase 1 – Database and Infrastructure
+
+### Goal
+
+Establish PostgreSQL persistence and database migration management.
+
+### Tasks
+
+- Configure PostgreSQL.
+- Configure Spring Data JPA.
+- Configure Liquibase.
+- Create master changelog.
+- Define initial database conventions.
+- Configure database connection through environment variables.
+- Add database integration testing with Testcontainers.
+- Verify schema validation.
+
+### Acceptance Criteria
+
+- Backend connects successfully to PostgreSQL.
+- Liquibase applies migrations.
+- Hibernate validates the schema.
+- Database changes are version-controlled.
+- Integration tests can use PostgreSQL.
+- Application starts from a clean database.
+
+---
+
+## 5. Phase 2 – Authentication and Authorization
+
+### Goal
+
+Establish secure application access.
+
+### Tasks
+
+- Confirm identity provider and authentication approach.
+- Configure Spring Security.
+- Prepare OIDC/SSO integration.
+- Implement current-user context.
+- Define application roles.
+- Implement backend authorization.
+- Protect REST endpoints.
+- Implement authorization tests.
+
+Initial application roles:
+- HR
+- INTERVIEWER
+- TECHNICAL_ADMIN
+- HIRING_MANAGER
+
+### Acceptance Criteria
+
+- Protected endpoints reject unauthenticated requests.
+- Authorized users can access permitted resources.
+- Unauthorized users receive appropriate responses.
+- Role-based authorization is tested.
+- Sensitive information is protected.
+- Frontend access restrictions are not treated as a substitute for backend security.
+
+**Dependency:** The identity provider must be selected before completing production authentication integration.
+
+---
+
+## 6. Phase 3 – Competency and Role Management
+
+### Goal
+
+Create the foundation of the technical assessment framework.
+
+### Backend Tasks
+
+- Implement engineering role management.
+- Implement seniority levels.
+- Implement competency management.
+- Implement role-to-competency relationships.
+- Implement competency weights.
+- Implement mandatory competency thresholds.
+- Implement validation rules.
+- Add unit and integration tests.
+
+### Frontend Tasks
+
+- Create role listing.
+- Create role details.
+- Create and edit role forms.
+- Create competency listing.
+- Create and edit competency forms.
+- Implement search and filtering.
+- Add form validation and error handling.
+
+### Acceptance Criteria
+
+- Technical administrators can create, edit and deactivate competencies.
+- Technical administrators can create engineering roles.
+- Roles can be associated with competencies.
+- Weights and thresholds are validated.
+- Other modules can retrieve role and competency information through defined APIs.
+
+---
+
+## 7. Phase 4 – Question Bank Management
+
+### Goal
+
+Create a reusable and versioned technical question repository.
+
+### Backend Tasks
+
+- Implement question entity and persistence.
+- Implement question versioning.
+- Implement question CRUD APIs.
+- Implement question lifecycle.
+- Implement filtering and pagination.
+- Implement expected answers and evaluation rubrics.
+- Implement question validation.
+- Add tests.
+
+### Frontend Tasks
+
+- Create question bank listing.
+- Create question details.
+- Create question creation form.
+- Create question editing form.
+- Add filters for competency, seniority, difficulty and type.
+- Display question versions.
+- Add question status management.
+
+### Acceptance Criteria
+
+- Technical administrators can create questions.
+- Questions can be associated with competencies.
+- Questions support different question types.
+- Expected answers and rubrics can be maintained.
+- Meaningful content changes create new versions.
+- Historical versions remain available.
+- Questions can be searched and filtered.
+- Only appropriate users can manage question content.
+
+---
+
+## 8. Phase 5 – Interview Template Management
+
+### Goal
+
+Allow technical administrators to define reusable interview structures.
+
+### Backend Tasks
+
+- Implement interview templates.
+- Implement template questions.
+- Implement template competencies.
+- Configure competency weights.
+- Configure mandatory thresholds.
+- Implement template versioning or published versions.
+- Validate template configuration.
+- Add tests.
+
+### Frontend Tasks
+
+- Create template listing.
+- Create template details.
+- Implement template creation.
+- Implement question selection.
+- Implement competency configuration.
+- Configure weights and thresholds.
+- Configure interview duration.
+- Implement template publishing.
+
+### Acceptance Criteria
+
+- Technical administrators can create templates.
+- Templates can target specific roles and seniority levels.
+- Templates support question selection.
+- Templates support competency weights.
+- Templates support mandatory thresholds.
+- Template versions can be identified.
+- Published template configuration is protected from accidental modification.
+
+---
+
+## 9. Phase 6 – Candidate Management
+
+### Goal
+
+Allow HR to manage candidates participating in recruitment processes.
+
+### Backend Tasks
+
+- Implement candidate persistence.
+- Implement candidate CRUD APIs.
+- Implement candidate status.
+- Implement candidate-position relationships if required.
+- Add validation.
+- Implement access restrictions.
+- Add tests.
+
+### Frontend Tasks
+
+- Create candidate listing.
+- Create candidate details.
+- Create candidate registration form.
+- Implement candidate editing.
+- Implement search and filtering.
+- Display candidate interview history.
+
+### Acceptance Criteria
+
+- HR can create candidates.
+- HR can update candidate information.
+- Candidates can be associated with target positions.
+- Candidate information is protected.
+- Authorized users can view candidate history.
+
+---
+
+## 10. Phase 7 – Interview Management
+
+### Goal
+
+Implement the central interview workflow.
+
+### Backend Tasks
+
+- Implement interview creation.
+- Implement interview scheduling.
+- Implement interviewer assignments.
+- Implement interview lifecycle.
+- Implement question snapshots.
+- Implement competency snapshots.
+- Implement transactional interview creation.
+- Implement interview status transitions.
+- Add integration tests.
+
+### Frontend Tasks
+
+- Create interview listing.
+- Create interview creation wizard or form.
+- Select candidate.
+- Select role.
+- Select interview template.
+- Assign interviewers.
+- Configure date and time.
+- Display interview details.
+- Display assigned questions.
+- Implement interview status management.
+
+### Acceptance Criteria
+
+- HR can create an interview.
+- HR can select an appropriate template.
+- HR can assign interviewers.
+- The system creates interview snapshots.
+- Historical question content is preserved.
+- Changes to the question bank do not affect existing interviews.
+- Changes to templates do not affect existing interviews.
+- Interview status transitions are validated.
+- Interviewers can view their assigned interviews.
+
+**Important:** Interview creation must be transactional. A partially created interview with missing snapshots or assignments must not be committed.
+
+---
+
+## 11. Phase 8 – Evaluation and Scoring
+
+### Goal
+
+Allow interviewers to evaluate candidates consistently.
+
+### Backend Tasks
+
+- Implement individual evaluations.
+- Implement competency scores.
+- Implement evaluation feedback.
+- Implement evaluation submission.
+- Implement scoring calculations.
+- Implement mandatory competency thresholds.
+- Implement aggregated assessment views.
+- Implement evaluation correction/audit rules.
+- Add extensive tests.
+
+### Frontend Tasks
+
+- Create interviewer workspace.
+- Display interview questions.
+- Display evaluation criteria.
+- Create competency scoring interface.
+- Add feedback fields.
+- Add strengths and weaknesses.
+- Add overall recommendation.
+- Implement evaluation submission.
+- Display evaluation completion status.
+
+### Acceptance Criteria
+
+- Interviewers can submit individual evaluations.
+- Each evaluation is associated with its interviewer.
+- Scores are restricted to the defined range.
+- Required competencies are validated.
+- Weighted scores are calculated by the backend.
+- Mandatory thresholds are checked independently.
+- Individual assessments remain available.
+- Conflicting assessments are visible.
+- Submitted evaluations cannot be silently modified.
+
+### Scoring Example
+
+A role has three competencies:
+
+| Competency | Score | Weight |
+|---|---:|---:|
+| Java | 4 | 40% |
+| System Design | 3 | 40% |
+| Database | 5 | 20% |
+
+Calculation:
+
+```text
+Overall score =
+(4 × 0.40) + (3 × 0.40) + (5 × 0.20)
+
+Overall score = 3.8
+```
+
+If System Design has a mandatory minimum score of 4, the candidate does not meet that requirement even though the overall score is 3.8.
+
+The application should show both results clearly.
+
+---
+
+## 12. Phase 9 – Reporting
+
+### Goal
+
+Provide structured candidate assessment reports.
+
+### Backend Tasks
+
+- Implement report aggregation.
+- Calculate competency summaries.
+- Include individual interviewer assessments.
+- Include mandatory threshold results.
+- Implement report API.
+- Implement PDF generation.
+- Add authorization tests.
+
+### Frontend Tasks
+
+- Create candidate report page.
+- Display competency score summaries.
+- Display individual interviewer feedback.
+- Display strengths and weaknesses.
+- Display threshold results.
+- Display recommendations.
+- Add PDF export.
+
+### Acceptance Criteria
+
+- Authorized users can view completed interview reports.
+- Reports show competency-level results.
+- Individual interviewer feedback is preserved.
+- Mandatory threshold failures are visible.
+- Overall scores are explained.
+- PDF export produces a readable report.
+- Unauthorized users cannot access confidential details.
+
+---
+
+## 13. Phase 10 – Audit and Production Readiness
+
+### Goal
+
+Prepare the MVP for controlled internal use.
+
+### Tasks
+
+Security:
+- Review authorization rules.
+- Review sensitive information exposure.
+- Review input validation.
+- Review secrets management.
+- Review authentication integration.
+
+Audit:
+- Implement audit logging.
+- Track important business changes.
+- Track evaluation submissions and corrections.
+- Restrict audit access.
+
+Testing:
+- Complete backend unit tests.
+- Complete backend integration tests.
+- Complete frontend component tests.
+- Add end-to-end tests for critical workflows.
+- Test error scenarios.
+
+Operations:
+- Configure Docker.
+- Prepare application configuration by environment.
+- Configure health checks.
+- Review logging.
+- Configure database backup requirements.
+- Prepare CI/CD.
+- Perform user acceptance testing.
+
+### Acceptance Criteria
+
+- Critical workflows pass end-to-end tests.
+- Authorization has been reviewed.
+- Audit records are generated for important operations.
+- Application can be built reproducibly.
+- Deployment configuration is documented.
+- Database migration and recovery procedures are documented.
+- HR and technical interviewers can complete a pilot interview process.
+
+---
+
+## 14. Phase 11 – AI-Assisted Functionality
+
+AI functionality is a future enhancement, not an MVP dependency.
+
+Potential features:
+
+### AI Question Generation
+Generate draft questions based on competency descriptions and seniority.
+
+### Expected Answer Generation
+Suggest expected answers and evaluation rubrics.
+
+### Interview Template Generation
+Generate draft templates based on job descriptions.
+
+### Interview Notes Summarization
+Summarize interviewer notes into structured feedback.
+
+### Report Assistance
+Assist in preparing readable evaluation summaries.
+
+### Quality and Safety Rules
+
+- AI-generated content must be reviewed.
+- AI must not independently score candidates.
+- AI must not make hiring decisions.
+- AI output must not override interviewer assessments.
+- Sensitive candidate data must be protected.
+- AI integrations must be evaluated for privacy, security and cost.
+
+---
+
+## 15. Development Workflow with Claude Code
+
+Every feature should follow this workflow:
+
+### Step 1 – Define the Feature
+
+Describe:
+- Business requirement.
+- Expected behavior.
+- User roles.
+- Acceptance criteria.
+- Relevant modules.
+
+### Step 2 – Analyze Existing Code
+
+Ask Claude to inspect:
+- Relevant modules.
+- Existing conventions.
+- Database model.
+- API contracts.
+- Existing tests.
+
+### Step 3 – Request an Implementation Plan
+
+Claude should explain:
+- Proposed changes.
+- Classes and files.
+- API endpoints.
+- Database changes.
+- Frontend components.
+- Testing approach.
+- Potential risks.
+
+### Step 4 – Review and Approve
+
+Review the proposal before implementation.
+
+Do not allow major architectural changes without explicit approval.
+
+### Step 5 – Implement Incrementally
+
+Implement backend and frontend functionality in manageable steps.
+
+Avoid implementing multiple unrelated features simultaneously.
+
+### Step 6 – Verify
+
+Run:
+- Backend build.
+- Backend tests.
+- Frontend build.
+- Frontend tests.
+- Relevant integration tests.
+
+Review generated code and database migrations.
+
+### Step 7 – Commit
+
+Commit completed functionality using meaningful Git commit messages.
+
+Example:
+
+```text
+feat: add competency management
+test: add competency service tests
+fix: validate competency weights
+```
+
+---
+
+## 16. Estimated Timeline
+
+Initial planning estimate for one experienced developer using AI-assisted development full-time:
+
+| Phase | Estimated effort |
+|---|---:|
+| Foundation and infrastructure | 3–4 days |
+| Authentication and authorization | 2–4 days |
+| Competencies and roles | 2–3 days |
+| Question bank | 3–4 days |
+| Interview templates | 2–3 days |
+| Candidate management | 1–2 days |
+| Interview management | 3–4 days |
+| Evaluation and scoring | 3–4 days |
+| Reporting | 2–3 days |
+| Audit and production readiness | 3–5 days |
+
+These are rough estimates, not commitments. They depend on requirement clarity, the existing identity provider, deployment infrastructure, testing depth and the quality of the initial technical content.
+
+The initial MVP is expected to require approximately 4–6 weeks of focused development, potentially longer if external integrations or production requirements are complex.
+
+Content creation and review for a substantial question bank should be estimated separately.
+
+---
+
+## 17. Definition of Done
+
+A feature is considered complete only when:
+
+- Business requirements are satisfied.
+- Backend implementation is complete.
+- Frontend implementation is complete where applicable.
+- Authorization is enforced.
+- Input validation is implemented.
+- Relevant tests pass.
+- Database migrations are included where needed.
+- API documentation is updated.
+- No unrelated functionality is broken.
+- Code has been reviewed.
+- Changes are committed to Git.
+
+---
+
+## 18. Current Development Status
+
+Initial repository setup and application startup are the first milestones.
+
+Update this section as development progresses.
+
+| Item | Status |
+|---|---|
+| Root Git repository | In progress / verify |
+| IntelliJ project | Created |
+| Spring Boot backend | Created |
+| React frontend | Created |
+| PostgreSQL | Configuration in progress |
+| Liquibase | Initial configuration in progress |
+| CLAUDE.md | Initial version prepared |
+| Product documentation | Initial version prepared |
+| Authentication | Not started |
+| Business modules | Not started |
+
+Do not treat a task as completed until it has been verified in the actual project.
