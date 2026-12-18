@@ -18,6 +18,10 @@ final class UserRules {
     /** BCrypt uses only the first 72 bytes of a password. */
     static final int PASSWORD_MAX_BYTES = 72;
 
+    /** Consecutive failed logins that lock an account, and for how long. */
+    static final int MAX_FAILED_LOGINS = 5;
+    static final int LOCK_MINUTES = 15;
+
     private UserRules() {
     }
 }

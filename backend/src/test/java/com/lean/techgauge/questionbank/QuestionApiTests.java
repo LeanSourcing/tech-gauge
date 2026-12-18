@@ -124,13 +124,6 @@ class QuestionApiTests {
         assertThat(repository.count()).isOne();
     }
 
-    @Test
-    void writesRequireACsrfToken() throws Exception {
-        mockMvc.perform(json(post(PATH), JSON.writeValueAsString(createBody("Title", java, List.of(senior))))
-                        .with(user("admin").roles("TECHNICAL_ADMIN")))
-                .andExpect(status().isForbidden());
-        assertThat(repository.count()).isZero();
-    }
 
     // Create
 

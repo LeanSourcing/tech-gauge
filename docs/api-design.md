@@ -146,15 +146,24 @@ The endpoints below are proposed initial contracts. They should be refined befor
 ### 5.1 Authentication and Current User
 
 ```text
+POST   /api/v1/auth/login
+POST   /api/v1/auth/refresh
+POST   /api/v1/auth/logout
 GET    /api/v1/me
-GET    /api/v1/me/permissions
+PUT    /api/v1/me/password
 ```
 
-Responsibilities:
-- Retrieve current authenticated user.
-- Retrieve current user's application permissions.
+Authentication decision (2026-12-18): TechGauge manages its own accounts. Implemented in Step 6 (decisions D9-D19 in `backlog.md`, SEC section). `GET /me/permissions` is dropped until resource-level permissions exist.
 
-Authentication decision (2026-12-18): TechGauge manages its own accounts. Users log in with email and password; the backend issues a JWT access token and a refresh token. The login endpoints (`/api/v1/auth/login`, `/auth/refresh`, `/auth/logout`), `GET /me` and `PUT /me/password` are planned for Step 6 (decisions D9-D19 in `backlog.md`, SEC section). `GET /me/permissions` is dropped until resource-level permissions exist.
+- Every other endpoint requires `Authorization: Bearer <access token>`. Missing, invalid, expired or revoked tokens get 401 ("Authentication is required."). The backend keeps no session and has no CSRF protection: another site cannot add the header.
+- `POST /auth/login` (public) takes `email` and `password` and returns `accessToken`, `tokenType` (`Bearer`), `expiresIn` (900 seconds) and `user` (the current user). Every failure, also for unknown, deactivated or locked accounts, is 401 with "Invalid email or password.". Five consecutive failures lock the account for 15 minutes; a successful login or password change resets the count.
+- The refresh token is never in a body. It is the cookie `techgauge_refresh`: `HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth`, `Secure` except in the local profile, valid for 8 hours from the login.
+- `POST /auth/refresh` (public, uses the cookie) returns a new access token and replaces the cookie. Within 10 seconds of a replacement the old cookie still returns an access token, without a new cookie; later the whole login ends. Failures are 401 with "Your login has ended. Log in again." and clear the cookie.
+- `POST /auth/logout` (public, uses the cookie) ends the login and clears the cookie; 204.
+- `GET /me` returns `id`, `email`, `firstName`, `lastName`, `roles` and `mustChangePassword`. While `mustChangePassword` is true the token grants no roles: only `GET /me`, `PUT /me/password`, refresh and logout work.
+- `PUT /me/password` takes `currentPassword` and `newPassword` (the user password rules; must differ from the current one). A wrong current password is 400 and counts as a failed login. Returns new tokens like the login and ends the user's other logins.
+- Every request loads the user: deactivation, role changes and password resets apply at the next request. Deactivation, password changes and password resets end all earlier logins for good; reactivating a user does not bring them back.
+- The login, refresh and logout endpoints ignore the `Authorization` header, so a client may send its expired access token along.
 
 ### 5.2 User Management
 
@@ -563,7 +572,7 @@ The OpenAPI specification should be generated from the backend API implementatio
 
 ## 12. Open API Decisions
 
-- Final authentication and logout flow. Decided 2026-12-18: own accounts with JWT access tokens and refresh tokens (`backlog.md`, SEC section).
+- Final authentication and logout flow. Decided 2026-12-18 and implemented in Step 6 (§5.1).
 - Exact pagination response format.
 - Whether API versioning uses URL prefixes only.
 - Whether evaluation corrections use PUT, PATCH or a separate revision endpoint.

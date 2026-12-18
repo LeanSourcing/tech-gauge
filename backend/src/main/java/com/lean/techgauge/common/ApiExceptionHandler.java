@@ -119,6 +119,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler implemen
         return handleUnexpected(ex);
     }
 
+    @ExceptionHandler
+    ProblemDetail handleRejectedCredentials(UnauthenticatedException ex) {
+        return problem(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     ProblemDetail handleUnauthenticated() {
         return problem(HttpStatus.UNAUTHORIZED, "Authentication is required.");

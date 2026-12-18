@@ -129,9 +129,11 @@ class UserService {
         UserAccount user = findForUpdate(id, request.version());
         requireValidPassword("temporaryPassword", request.temporaryPassword(), user.getEmail());
         user.setTemporaryPassword(passwordEncoder.encode(request.temporaryPassword()));
-        UserAccount saved = save(user);
+        UserResponse response = UserResponse.from(save(user), Instant.now());
+        // Also clears failed logins counted after the account was loaded; ends this persistence context
+        repository.clearFailedLogins(id);
         log.info("Password of user {} reset by {}", id, actorId);
-        return UserResponse.from(saved, Instant.now());
+        return response;
     }
 
     /**

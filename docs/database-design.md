@@ -109,9 +109,10 @@ Implemented in migration 005 (`005-create-user-tables.yaml`) as table `app_user`
 | first_name, last_name | varchar(100) | Required, not blank. |
 | password_hash | varchar(255) | Required. BCrypt with the algorithm prefix (for example `{bcrypt}`). |
 | must_change_password | boolean | True for passwords set by an administrator. |
-| password_changed_at | timestamptz | Tokens issued before this time are rejected (Step 6). |
+| password_changed_at | timestamptz | When the password was last set. |
+| tokens_valid_from | timestamptz | Added in migration 006. Set by password changes, password resets and deactivation (not by reactivation). Access tokens issued before this second and refresh tokens created before this time are rejected. |
 | failed_login_attempts | int | At least 0. Reset by a successful login or a password reset. |
-| locked_until | timestamptz | Set after repeated failed logins (Step 6). |
+| locked_until | timestamptz | Set for 15 minutes after 5 consecutive failed logins. |
 | active | boolean | Users are deactivated, never deleted. |
 | version | bigint | Optimistic locking. |
 
@@ -150,6 +151,22 @@ Suggested fields:
 A user may have multiple roles if this is enabled by the authorization model.
 
 Implemented in migration 005 as `app_user_role (user_id, role, assigned_at)`: primary key on `(user_id, role)`, foreign key to `app_user`, check `ck_app_user_role_role` on the four role codes, index on `role`. `assigned_at` is filled by the database and kept while the role remains. Users can have several roles (decision of 2026-12-18); the service requires at least one. `assigned_by` waits for audit logging (Phase 10).
+
+### 4.4 REFRESH_TOKEN
+
+Implemented in migration 006 (`006-create-refresh-token-table.yaml`), which also adds `app_user.tokens_valid_from` (§4.1). One row per refresh token; the token itself is never stored.
+
+| Column | Type | Rules |
+|---|---|---|
+| user_id | uuid | Required. Foreign key to `app_user`, indexed. |
+| family_id | uuid | All tokens of one login. Indexed. |
+| token_hash | varchar(64) | SHA-256 of the token, lowercase hex (check `ck_refresh_token_hash`), unique. |
+| expires_at | timestamptz | 8 hours after the login; replacement tokens keep it. Later than `created_at`. Indexed for the cleanup. |
+| used_at | timestamptz | Set when the token is replaced. |
+| revoked_at | timestamptz | Set when the login ends (logout, reuse after the grace period, password change). |
+| created_at | timestamptz | Tokens created before the user's `tokens_valid_from` are rejected. |
+
+A daily job deletes tokens that expired more than a day ago.
 
 ## 5. Engineering Roles and Competencies
 

@@ -3,13 +3,13 @@ package com.lean.techgauge.user;
 import com.lean.techgauge.common.ChangeStatusRequest;
 import com.lean.techgauge.common.PageQuery;
 import com.lean.techgauge.common.PageResponse;
-import com.lean.techgauge.security.TechnicalAdminOnly;
+import com.lean.techgauge.common.CurrentUser;
+import com.lean.techgauge.common.TechnicalAdminOnly;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -74,15 +74,7 @@ class UserController {
         return service.resetPassword(id, request, callerId(caller));
     }
 
-    /**
-     * The caller's user ID, which is the principal name of every authenticated caller. Any other name is refused,
-     * so that the rules about one's own account can never be skipped.
-     */
     private static UUID callerId(Authentication caller) {
-        try {
-            return UUID.fromString(caller.getName());
-        } catch (IllegalArgumentException notAUserId) {
-            throw new AccessDeniedException("The caller is not identified by a user ID.");
-        }
+        return CurrentUser.id(caller);
     }
 }

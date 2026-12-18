@@ -310,7 +310,7 @@ PostgreSQL
 Cross-module communication should use clearly defined service interfaces or application-level contracts.
 
 Avoid:
-- Circular module dependencies.
+- Circular module dependencies. For example, the authorization annotations and `CurrentUser` live in `common`, so that every module can use them while `security` depends on `user` only.
 - Accessing another module's repositories directly.
 - Sharing mutable internal entities between modules.
 - Putting all business logic into a common utility package.
@@ -505,7 +505,7 @@ Do not introduce Kubernetes, message brokers, Redis or distributed infrastructur
 | ORM | Spring Data JPA |
 | Migrations | Liquibase |
 | API | REST |
-| Authentication | Own accounts with JWT access tokens and refresh tokens (decided 2026-12-18; login planned for Step 6). User accounts and roles exist (Step 5). Until login exists, all endpoints except health (and local API docs) reject unauthenticated requests |
+| Authentication | Own accounts with JWT access tokens (HS256, 15 minutes) and rotated refresh tokens (8 hours, `HttpOnly` cookie), decided 2026-12-18 and implemented in Steps 5 and 6. Stateless; every endpoint except health, login, refresh, logout (and local API docs) requires a token |
 | Testing | Unit + integration + frontend tests |
 | Deployment | Docker planned |
 | Messaging | Not required initially |

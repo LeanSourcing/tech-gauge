@@ -2,7 +2,7 @@ package com.lean.techgauge.questionbank;
 
 import com.lean.techgauge.common.PageQuery;
 import com.lean.techgauge.common.PageResponse;
-import com.lean.techgauge.security.TechnicalAdminOnly;
+import com.lean.techgauge.common.TechnicalAdminOnly;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;

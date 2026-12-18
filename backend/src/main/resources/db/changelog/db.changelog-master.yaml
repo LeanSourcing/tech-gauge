@@ -9,3 +9,5 @@ databaseChangeLog:
       file: db/changelog/changes/004-create-question-bank-tables.yaml
   - include:
       file: db/changelog/changes/005-create-user-tables.yaml
+  - include:
+      file: db/changelog/changes/006-create-refresh-token-table.yaml

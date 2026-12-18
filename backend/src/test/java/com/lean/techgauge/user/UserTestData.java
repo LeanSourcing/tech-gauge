@@ -33,6 +33,7 @@ final class UserTestData {
     }
 
     void deleteAll() {
+        jdbcTemplate.update("delete from refresh_token");
         jdbcTemplate.update("delete from app_user_role");
         jdbcTemplate.update("delete from app_user");
     }

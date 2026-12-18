@@ -133,6 +133,26 @@ class UserConcurrencyTests {
         assertThat(jdbcTemplate.queryForList("select role from app_user_role", String.class)).containsExactly("HR");
     }
 
+    /** Only changed columns are written, so an administrator's edit keeps failed logins counted meanwhile. */
+    @Test
+    void anAdministratorsEditKeepsFailedLoginsCountedDuringTheEdit() throws Exception {
+        UUID ada = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        doAnswer(invocation -> {
+            TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+            transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            transaction.executeWithoutResult(status -> repository.recordFailedLogin(ada, 5, 15));
+            return mockingDetails(repository).getMockCreationSettings().getDefaultAnswer().answer(invocation);
+        }).when(repository).saveAndFlush(any());
+
+        mockMvc.perform(asUser(new UUID(0, 99), put("/api/v1/users/" + ada),
+                        "{\"email\": \"ada@example.com\", \"firstName\": \"Augusta\", \"lastName\": \"Lovelace\", "
+                                + "\"version\": 0}"))
+                .andExpect(status().isOk());
+        assertThat(jdbcTemplate.queryForMap("select first_name, failed_login_attempts from app_user"))
+                .containsEntry("first_name", "Augusta")
+                .containsEntry("failed_login_attempts", 1);
+    }
+
     /** Runs both requests at the same time; exactly one may succeed, leaving one active administrator. */
     private void expectOneSuccess(MockHttpServletRequestBuilder first, MockHttpServletRequestBuilder second)
             throws Exception {

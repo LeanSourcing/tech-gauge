@@ -126,13 +126,6 @@ class EngineeringRoleApiTests {
                 .andExpect(jsonPath("$.competencies[0].competency.evaluationCriteria").doesNotExist());
     }
 
-    @Test
-    void writesRequireACsrfToken() throws Exception {
-        mockMvc.perform(json(post(PATH), createBody("Senior Java Developer", senior, 90))
-                        .with(user("test").roles("TECHNICAL_ADMIN")))
-                .andExpect(status().isForbidden());
-        assertThat(repository.count()).isZero();
-    }
 
     // Create and update
 

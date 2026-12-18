@@ -1,0 +1,108 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-refresh-token-table
+      author: techgauge
+      changes:
+        - createTable:
+            tableName: refresh_token
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_refresh_token
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_refresh_token_user
+                    referencedTableName: app_user
+                    referencedColumnNames: id
+              - column:
+                  name: family_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token_hash
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_refresh_token_hash
+              - column:
+                  name: expires_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: used_at
+                  type: timestamp with time zone
+              - column:
+                  name: revoked_at
+                  type: timestamp with time zone
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: refresh_token
+            indexName: ix_refresh_token_user
+            columns:
+              - column:
+                  name: user_id
+        - createIndex:
+            tableName: refresh_token
+            indexName: ix_refresh_token_family
+            columns:
+              - column:
+                  name: family_id
+        - createIndex:
+            tableName: refresh_token
+            indexName: ix_refresh_token_expires_at
+            columns:
+              - column:
+                  name: expires_at
+
+  - changeSet:
+      id: 006-add-refresh-token-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table refresh_token
+              add constraint ck_refresh_token_hash check (token_hash ~ '^[0-9a-f]{64}$'),
+              add constraint ck_refresh_token_expires_at check (expires_at > created_at)
+      rollback:
+        - sql:
+            sql: >-
+              alter table refresh_token
+              drop constraint ck_refresh_token_hash,
+              drop constraint ck_refresh_token_expires_at
+
+  - changeSet:
+      id: 006-add-app-user-tokens-valid-from
+      author: techgauge
+      comment: >-
+        Tokens issued before this time are invalid. Set by password changes, password resets and deactivation, so
+        that reactivating a user never brings back earlier logins.
+      changes:
+        - addColumn:
+            tableName: app_user
+            columns:
+              - column:
+                  name: tokens_valid_from
+                  type: timestamp with time zone
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: update app_user set tokens_valid_from = password_changed_at
+      rollback:
+        - dropColumn:
+            tableName: app_user
+            columnName: tokens_valid_from

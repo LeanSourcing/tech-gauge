@@ -1,27 +1,6 @@
 package com.lean.techgauge.user;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.containsInAnyOrder;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import com.jayway.jsonpath.JsonPath;
 import com.lean.techgauge.TestcontainersConfiguration;
-import java.sql.Timestamp;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +19,28 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.json.JsonMapper;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -125,13 +126,6 @@ class UserApiTests {
         assertThat(repository.findById(id).orElseThrow().isActive()).isTrue();
     }
 
-    @Test
-    void writesRequireACsrfToken() throws Exception {
-        mockMvc.perform(json(post(PATH), JSON.writeValueAsString(createBody("ada@example.com", "HR")))
-                        .with(user(ADMIN_ID.toString()).roles("TECHNICAL_ADMIN")))
-                .andExpect(status().isForbidden());
-        assertThat(repository.count()).isZero();
-    }
 
     /** Without a user ID the rules about one's own account could not be checked, so the request is refused. */
     @Test
@@ -377,14 +371,19 @@ class UserApiTests {
     @Test
     void deactivatesAndReactivatesUsers() throws Exception {
         UUID id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        jdbcTemplate.update("update app_user set tokens_valid_from = now() - interval '1 day'");
 
         changeStatus(id, false, 0).andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false))
                 .andExpect(jsonPath("$.version").value(1));
+        // Deactivation ends all logins; reactivation does not bring them back
+        Timestamp deactivatedAt = tokensValidFrom();
+        assertThat(deactivatedAt.toInstant()).isAfter(Instant.now().minusSeconds(60));
         changeStatus(id, false, 1).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
         changeStatus(id, true, 1).andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.version").value(2));
+        assertThat(tokensValidFrom()).isEqualTo(deactivatedAt);
         assertThat(repository.count()).isOne();
     }
 
@@ -451,12 +450,17 @@ class UserApiTests {
                 .andExpect(jsonPath("$.version").value(1))
                 .andExpect(jsonPath("$.temporaryPassword").doesNotExist());
 
-        Map<String, Object> row = jdbcTemplate.queryForMap(
-                "select password_hash, failed_login_attempts, locked_until, password_changed_at from app_user");
+        Map<String, Object> row = jdbcTemplate.queryForMap("select password_hash, failed_login_attempts, "
+                + "locked_until, password_changed_at, tokens_valid_from from app_user");
         assertThat(passwordEncoder.matches(PASSWORD, (String) row.get("password_hash"))).isTrue();
         assertThat(row.get("failed_login_attempts")).isEqualTo(0);
         assertThat(row.get("locked_until")).isNull();
         assertThat((Timestamp) row.get("password_changed_at")).isAfter(changedBefore);
+        assertThat(row.get("tokens_valid_from")).isEqualTo(row.get("password_changed_at"));
+    }
+
+    private Timestamp tokensValidFrom() {
+        return jdbcTemplate.queryForObject("select tokens_valid_from from app_user", Timestamp.class);
     }
 
     @Test

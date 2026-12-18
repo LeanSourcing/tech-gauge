@@ -700,7 +700,8 @@ Update this section as development progresses.
 | Competencies (Phase 3, Step 2) | Backend done, commit `f42240c`, approved 2026-12-18, migration 002 applied |
 | Engineering roles (Phase 3, Step 3) | Backend done, commit `f2f16c9`, 267 tests passing, migration 003 applied |
 | Question bank (Phase 4, Step 4) | Backend done, commits `16954f6` and `a63c742`, 349 tests passing, migration 004 applied |
-| User management (Phase 2, Step 5) | Backend implemented and reviewed, 442 tests passing, awaiting commit |
+| User management (Phase 2, Step 5) | Backend done, commit `4b4e4b5`, 442 tests passing, migration 005 applied |
+| Login (Phase 2, Step 6) | Backend implemented, review fixes applied, 485 tests passing, awaiting approval |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

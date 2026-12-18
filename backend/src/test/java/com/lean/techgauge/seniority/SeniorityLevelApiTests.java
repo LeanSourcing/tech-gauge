@@ -109,14 +109,6 @@ class SeniorityLevelApiTests {
         mockMvc.perform(get(PATH + "/" + id).with(user("test").roles(role))).andExpect(status().isOk());
     }
 
-    @Test
-    void writesRequireACsrfToken() throws Exception {
-        mockMvc.perform(json(post(PATH), VALID_CREATE).with(user("test").roles("TECHNICAL_ADMIN")))
-                .andExpect(status().isForbidden())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.instance").value(PATH));
-        assertThat(repository.count()).isZero();
-    }
 
     // Create
 

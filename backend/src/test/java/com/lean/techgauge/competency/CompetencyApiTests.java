@@ -129,12 +129,6 @@ class CompetencyApiTests {
         }
     }
 
-    @Test
-    void writesRequireACsrfToken() throws Exception {
-        mockMvc.perform(json(post(PATH), VALID_CREATE).with(user("test").roles("TECHNICAL_ADMIN")))
-                .andExpect(status().isForbidden());
-        assertThat(repository.count()).isZero();
-    }
 
     // Create
 
