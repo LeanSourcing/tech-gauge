@@ -18,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.security.access.AccessDeniedException;
@@ -30,6 +31,9 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.exc.InputCoercionException;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 /** Converts exceptions to RFC 9457 problem details without exposing internal information. */
 @RestControllerAdvice
@@ -51,6 +55,22 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler implemen
                 .sorted(Comparator.comparing(FieldProblem::field).thenComparing(FieldProblem::message))
                 .toList();
         return handleExceptionInternal(ex, validationProblem(errors), headers, status, request);
+    }
+
+    /**
+     * A JSON value of the wrong type, such as an unknown enum value, or a number out of range is reported for its
+     * field. Jackson stops at the first such value, so it is reported without the other validation errors.
+     */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        for (Throwable cause = ex.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof JacksonException jackson && isInvalidValue(jackson) && !jackson.getPath().isEmpty()) {
+                List<FieldProblem> errors = List.of(new FieldProblem(fieldPath(jackson), INVALID_VALUE));
+                return handleExceptionInternal(ex, validationProblem(errors), headers, status, request);
+            }
+        }
+        return super.handleHttpMessageNotReadable(ex, headers, status, request);
     }
 
     /** Invalid query parameters and path variables, such as a malformed ID. */
@@ -131,6 +151,22 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler implemen
         // Conversion failure messages contain Java type names
         return new FieldProblem(error.getField(),
                 error.isBindingFailure() ? INVALID_VALUE : error.getDefaultMessage());
+    }
+
+    private static boolean isInvalidValue(JacksonException ex) {
+        return ex instanceof MismatchedInputException || ex instanceof InputCoercionException;
+    }
+
+    private static String fieldPath(JacksonException ex) {
+        StringBuilder path = new StringBuilder();
+        for (JacksonException.Reference reference : ex.getPath()) {
+            if (reference.getPropertyName() != null) {
+                path.append(path.isEmpty() ? "" : ".").append(reference.getPropertyName());
+            } else {
+                path.append('[').append(reference.getIndex()).append(']');
+            }
+        }
+        return path.toString();
     }
 
     private static ProblemDetail validationProblem(List<FieldProblem> errors) {

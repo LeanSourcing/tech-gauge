@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-18, against commit `2f04c21` ("step 1", main = origin/main).
+**Last synchronized:** 2026-12-18, against commit `59a5495` plus the Step 2 (competencies) changes, approved by the developer for commit on 2026-12-18.
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -14,9 +14,9 @@ Priority values: Critical, High, Medium, Low.
 | Phase | Chapter | State |
 |---|---|---|
 | 0 | FND – Foundation | Backend and frontend skeletons exist. Frontend is the Vite template only. |
-| 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migration 001 applied. |
+| 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migrations 001 (seniority levels) and 002 (competencies). |
 | 2 | SEC – Authentication and authorization | Deny-by-default baseline only. OIDC provider not chosen. User management not started. |
-| 3 | SEN, COM, ROL | Seniority backend Done. Competencies and engineering roles not started. Frontend deferred. |
+| 3 | SEN, COM, ROL | Seniority backend Done. Competencies backend Done. Engineering roles not started. Frontend deferred. |
 | 4-11 | QBK, TPL, CAN, INT, EVA, RPT, AUD, AI | Not started. |
 
 Step 1 (commit `2f04c21`) is committed and pushed. Evidence: `gradlew clean build` reported 115 of 115 tests passed and 0 skipped, and the independent reviewer verdict was APPROVED. The developer approved Step 1 on 2026-12-18, so those tickets are `Done`. This build and review evidence was supplied by the coordinator. The planner did not run builds.
@@ -41,7 +41,7 @@ Step 1 (commit `2f04c21`) is committed and pushed. Evidence: `gradlew clean buil
 | ID | Title | Priority | Status | Evidence / notes |
 |---|---|---|---|---|
 | DBI-01 | PostgreSQL via Docker Compose (port 5433), env-based credentials | Critical | 🟢 Done | `compose.yaml`, `.env.example`. |
-| DBI-02 | Liquibase master changelog, `ddl-auto=validate` | Critical | 🟢 Done | `db.changelog-master.yaml` includes only migration 001. |
+| DBI-02 | Liquibase master changelog, `ddl-auto=validate` | Critical | 🟢 Done | `db.changelog-master.yaml` includes migrations 001 and 002. |
 | DBI-03 | Testcontainers integration test base | Critical | 🟢 Done | `TestcontainersConfiguration`. Persistence and concurrency tests use it. |
 | DBI-04 | Rotate the database password exposed in commit `b4b76ae` | High | 🟢 Done | Closed by the developer on 2026-12-18 as an accepted risk: the password belongs to the local development database only and is not used elsewhere. It was not rotated and remains in Git history. Current files contain no credentials. |
 
@@ -72,15 +72,15 @@ Step 1 (commit `2f04c21`) is committed and pushed. Evidence: `gradlew clean buil
 
 ### COM – Competencies (Phase 3, Step 2)
 
-All tickets: not started. Decisions: `CompetencyCategory` is a fixed Java enum (BACKEND, FRONTEND, DATA, ARCHITECTURE, CLOUD_DEVOPS, SECURITY, QUALITY, LEADERSHIP, SOFT_SKILLS) with no category table. Lists are readable by HR, INTERVIEWER, TECHNICAL_ADMIN and HIRING_MANAGER. Writes and the details endpoint (which includes evaluation criteria) are TECHNICAL_ADMIN only.
+Status: COM-01 to COM-05 Done (Step 2, approved on 2026-12-18). "Expected proficiency by seniority" on competencies is deferred by decision; role-level `expectedScore` (Step 3) covers expected proficiency for now. Decisions: `CompetencyCategory` is a fixed Java enum (BACKEND, FRONTEND, DATA, ARCHITECTURE, CLOUD_DEVOPS, SECURITY, QUALITY, LEADERSHIP, SOFT_SKILLS) with no category table. Lists are readable by HR, INTERVIEWER, TECHNICAL_ADMIN and HIRING_MANAGER. Writes and the details endpoint (which includes evaluation criteria) are TECHNICAL_ADMIN only.
 
 | ID | Title | Priority | Status | Dependencies | Acceptance criteria |
 |---|---|---|---|---|---|
-| COM-01 | Migration 002 `competency` table | Critical | 🔵 Ready | SEN-01 pattern | Fields per `database-design.md` 5.3. Unique name rule as agreed in the plan. Liquibase applies cleanly. Hibernate validation passes. |
-| COM-02 | `CompetencyCategory` enum, entity, repository | Critical | 🟡 Planned | COM-01 | Category persisted as a string. Optimistic locking `version`. |
-| COM-03 | Competency service: create, update (PUT), status change, list with filters `category`, `active`, `search`, pagination and sort | Critical | 🟡 Planned | COM-02, FND-05 | Reuses `PageQuery`, `SearchPattern`, `TextRules`. Deactivated, never deleted. Conflicts return 409. |
-| COM-04 | Competency REST API and DTOs; list DTO omits evaluation criteria | Critical | 🟡 Planned | COM-03 | `GET/POST/PUT/PATCH` per `api-design.md` 5.5. Details with criteria are TECHNICAL_ADMIN only. Lists readable by the four roles. Writes TECHNICAL_ADMIN only. |
-| COM-05 | Competency tests: service, API, persistence, concurrency, authorization per role | Critical | 🟡 Planned | COM-04 | Follows the seniority test set. Every role is tested for every endpoint. |
+| COM-01 | Migration 002 `competency` table | Critical | 🟢 Done | SEN-01 pattern | Fields per `database-design.md` 5.3. Names unique among active competencies, ignoring case (approved 2026-12-18); limits: name 100, description 2000, evaluation criteria 4000 (required). Liquibase applies cleanly. Hibernate validation passes. |
+| COM-02 | `CompetencyCategory` enum, entity, repository | Critical | 🟢 Done | COM-01 | Category persisted as a string. Optimistic locking `version`. |
+| COM-03 | Competency service: create, update (PUT), status change, list with filters `category`, `active`, `search`, pagination and sort | Critical | 🟢 Done | COM-02, FND-05 | Reuses `PageQuery`, `SearchPattern`, `TextRules`. Deactivated, never deleted. Conflicts return 409. |
+| COM-04 | Competency REST API and DTOs; list DTO omits evaluation criteria | Critical | 🟢 Done | COM-03 | `GET/POST/PUT/PATCH` per `api-design.md` 5.5. Details with criteria are TECHNICAL_ADMIN only. Lists readable by the four roles. Writes TECHNICAL_ADMIN only. |
+| COM-05 | Competency tests: service, API, persistence, concurrency, authorization per role | Critical | 🟢 Done | COM-04 | Follows the seniority test set. Every role is tested for every endpoint. |
 | COM-06 | Public `CompetencyLookup` contract for engineeringrole | High | 🟡 Planned | COM-03 | Created in ROL-01 (Step 3). |
 | COM-07 | Competency screens | Medium | ⚪ Deferred | FRN-01 | |
 
@@ -164,15 +164,13 @@ Step 1 (commit `2f04c21`) was approved by the developer on 2026-12-18: FND-01 to
 - Q-04: Should `.claude/agents/*` be committed? (the reviewer agent already is)
 - Q-05: Adopt JSpecify `@NullMarked` package-wide? (optional, low)
 - Q-06: Can users have multiple application roles? (affects SEC-06 and SEC-07)
-- Q-07: Authorization to start Step 2 (blocks the start of COM-01). Step 1 was approved on 2026-12-18.
+- Q-07: Resolved on 2026-12-18: Step 2 authorized, implemented and approved.
 
 ## 9. Recommended next ticket
 
-**COM-01 – Migration 002 `competency` table**, as the first ticket of Step 2.
+**ROL-01 – `SeniorityLevelLookup` and `CompetencyLookup` public contracts**, the first ticket of Step 3.
 
-- It depends only on finished work (the `common` package and the seniority pattern).
-- It is on the critical path: roles (ROL), questions (QBK) and templates (TPL) all need competencies.
-- It does not depend on OIDC, so the blocked items do not hold it up.
-- It is small and independently reviewable.
-
-Gate: Step 1 is approved. The developer must still authorize the start of Step 2 (Q-07).
+- Its dependencies, SEN-02 and COM-03, are Done.
+- The engineering role module needs these contracts before migration 003 and the role service.
+- It does not depend on OIDC.
+- Per CLAUDE.md, the developer approves the Step 3 implementation plan before work starts.

@@ -17,6 +17,11 @@ public final class TextRules {
     public static final String MULTI_LINE_MESSAGE =
             "must not contain invalid characters or control characters other than tabs and line breaks";
 
+    /** Like {@link #MULTI_LINE}, but also requires at least one visible character. */
+    public static final String REQUIRED_MULTI_LINE = "(?Us)(?=.*[^\\s\\p{Cf}])" + MULTI_LINE;
+    public static final String REQUIRED_MULTI_LINE_MESSAGE = "must contain visible characters and no invalid "
+            + "characters or control characters other than tabs and line breaks";
+
     private TextRules() {
     }
 

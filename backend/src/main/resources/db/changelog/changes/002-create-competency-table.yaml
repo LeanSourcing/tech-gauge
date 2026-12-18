@@ -1,0 +1,83 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-competency-table
+      author: techgauge
+      changes:
+        - createTable:
+            tableName: competency
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_competency
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(2000)
+              - column:
+                  name: category
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: evaluation_criteria
+                  type: varchar(4000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 002-add-competency-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table competency
+              add constraint ck_competency_name check (btrim(name) <> ''),
+              add constraint ck_competency_evaluation_criteria check (btrim(evaluation_criteria) <> ''),
+              add constraint ck_competency_category check (category in ('BACKEND', 'FRONTEND', 'DATA',
+              'ARCHITECTURE', 'CLOUD_DEVOPS', 'SECURITY', 'QUALITY', 'LEADERSHIP', 'SOFT_SKILLS'))
+      rollback:
+        - sql:
+            sql: >-
+              alter table competency
+              drop constraint ck_competency_name,
+              drop constraint ck_competency_evaluation_criteria,
+              drop constraint ck_competency_category
+
+  - changeSet:
+      id: 002-add-competency-active-name-index
+      author: techgauge
+      comment: Names are unique among active competencies, ignoring case.
+      changes:
+        - sql:
+            sql: create unique index uq_competency_active_name on competency (lower(name)) where active
+      rollback:
+        - sql:
+            sql: drop index uq_competency_active_name

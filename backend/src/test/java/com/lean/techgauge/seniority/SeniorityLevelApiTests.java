@@ -207,6 +207,13 @@ class SeniorityLevelApiTests {
     }
 
     @Test
+    void reportsAJsonValueOfTheWrongTypeForItsField() throws Exception {
+        mockMvc.perform(asAdmin(json(post(PATH), VALID_CREATE.replace("3", "\"three\""))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[*].field").value(contains("displayOrder")));
+    }
+
+    @Test
     void rejectsMalformedJson() throws Exception {
         mockMvc.perform(asAdmin(json(post(PATH), "{")))
                 .andExpect(status().isBadRequest())

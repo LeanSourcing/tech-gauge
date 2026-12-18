@@ -167,7 +167,7 @@ This is an illustrative internal structure, not a requirement that every module 
 
 Small modules use one flat package instead, so that entities, repositories and services can be package-private and the compiler enforces module boundaries. Other modules may only use the public contracts of a module.
 
-The `common` package contains only shared API infrastructure: error handling, pagination and shared request types. It must not contain business logic.
+The `common` package contains only shared API infrastructure: error handling, pagination, search, text validation rules and shared request types. It must not contain business logic.
 
 ### 4.1 Presentation Layer
 

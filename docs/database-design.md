@@ -197,18 +197,24 @@ Examples:
 - Cloud and DevOps.
 - Technical Leadership.
 
-Suggested fields:
-- id
-- name
-- description
-- category
-- evaluation_criteria
-- active
-- version
-- created_at
-- updated_at
+Implemented in migration 002.
 
-Categories are a fixed list: BACKEND, FRONTEND, DATA, ARCHITECTURE, CLOUD_DEVOPS, SECURITY, QUALITY, LEADERSHIP, SOFT_SKILLS.
+| Field | Type | Rules |
+|---|---|---|
+| id | UUID | Primary key |
+| name | VARCHAR(100) | Required, contains visible characters, no control, invisible formatting or unpaired surrogate characters. Unique among active competencies, ignoring case |
+| description | VARCHAR(2000) | Optional, no control characters except tabs and line breaks, no unpaired surrogates |
+| category | VARCHAR(30) | Required, one of the fixed categories |
+| evaluation_criteria | VARCHAR(4000) | Required, contains visible characters, no control characters except tabs and line breaks, no unpaired surrogates |
+| active | BOOLEAN | Required |
+| version | BIGINT | Required, optimistic locking |
+| created_at, updated_at | TIMESTAMP WITH TIME ZONE | Required |
+
+Categories are a fixed list: BACKEND, FRONTEND, DATA, ARCHITECTURE, CLOUD_DEVOPS, SECURITY, QUALITY, LEADERSHIP, SOFT_SKILLS. They are stored by name and enforced by a check constraint, so adding a category requires a new migration.
+
+Name uniqueness is enforced by the partial unique index `uq_competency_active_name` on `lower(name)` for active rows. Case folding of non-ASCII letters depends on the database locale. Every TechGauge database must therefore be created with a UTF-8 linguistic locale such as `en_US.utf8`, which folds them (for example, "ŠEF" and "šef" are duplicates); with the `C` locale only ASCII letters would be folded. The local Docker Compose and Testcontainers databases use `en_US.utf8`. Unicode normalization forms are not unified.
+
+"Expected proficiency by seniority" for a competency is deferred by decision. Until it is designed, the expected proficiency is defined per engineering role (`expected_score`, Step 3).
 
 Competencies are deactivated, never deleted. If the meaning of a competency changes, create a new one and deactivate the old one. Historical interviews use only their own snapshots.
 

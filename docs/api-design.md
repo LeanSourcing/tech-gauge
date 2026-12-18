@@ -110,9 +110,9 @@ Example:
 
 Do not expose stack traces, SQL statements or internal implementation details to clients.
 
-Invalid query parameters and path variables (for example a malformed ID) use the same validation format, with the parameter name in `field`.
+Invalid query parameters and path variables (for example a malformed ID) use the same validation format, with the parameter name in `field`. So do JSON values of the wrong type, such as an unknown enum value, or numbers out of range, with the JSON field name in `field`. Such a value is reported on its own, without the other validation errors, because the request body cannot be read past it.
 
-Names and descriptions are trimmed; codes are not and must match their pattern exactly. Names must contain visible characters and no control, invisible formatting (such as zero-width spaces) or unpaired surrogate characters. Descriptions may contain tabs and line breaks but no other control characters or unpaired surrogates. Search terms must not contain control characters or unpaired surrogates.
+Names and descriptions are trimmed; codes are not and must match their pattern exactly. Names must contain visible characters and no control, invisible formatting (such as zero-width spaces) or unpaired surrogate characters. Descriptions may contain tabs and line breaks but no other control characters or unpaired surrogates. Required multi-line text, such as evaluation criteria, follows the description rules and must also contain visible characters. Search terms must not contain control characters or unpaired surrogates.
 
 ## 4. HTTP Method Conventions
 
@@ -221,7 +221,13 @@ Support filtering:
 GET /api/v1/competencies?category=BACKEND&active=true
 ```
 
-Evaluation criteria are returned only by the details endpoint, which is restricted to Technical Administrators.
+Filters: `category`, `active` and `search` (name). Sort fields: `name` (default), `category`, `createdAt`.
+
+Evaluation criteria are returned only by the details endpoint, which is restricted to Technical Administrators. The list is available to all application roles and never includes the evaluation criteria. Writes are restricted to Technical Administrators.
+
+Names are unique among active competencies, ignoring case. Creating, renaming or reactivating a competency so that two active competencies would share a name returns 409. A deactivated competency's name can be reused.
+
+PUT replaces the editable fields (`name`, `description`, `category`, `evaluationCriteria`), so an omitted description is cleared; fields that are not editable, such as `active`, are ignored. Competencies are deactivated, never deleted. Setting the status to its current value succeeds without changing the version.
 
 ### 5.6 Question Bank
 

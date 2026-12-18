@@ -1,11 +1,24 @@
 package com.lean.techgauge.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import java.sql.SQLException;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.http.MockHttpInputMessage;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.ServletWebRequest;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 class ApiExceptionHandlerTests {
 
@@ -40,5 +53,50 @@ class ApiExceptionHandlerTests {
 
         assertThat(problem.getStatus()).isEqualTo(500);
         assertThat(problem.getDetail()).isEqualTo("An unexpected error occurred.");
+    }
+
+    @Test
+    void reportsTheJsonPathOfAValueOfTheWrongType() {
+        ProblemDetail problem = unreadable("""
+                {"items": [{"quantity": 1}, {"quantity": "many"}]}
+                """);
+
+        assertThat(problem.getStatus()).isEqualTo(400);
+        assertThat(problem.getProperties()).containsEntry("errors",
+                List.of(new ApiExceptionHandler.FieldProblem("items[1].quantity", "has an invalid value")));
+    }
+
+    @Test
+    void reportsANumberOutOfRangeForItsField() {
+        ProblemDetail problem = unreadable("""
+                {"items": [{"quantity": 99999999999999999999}]}
+                """);
+
+        assertThat(problem.getProperties()).containsEntry("errors",
+                List.of(new ApiExceptionHandler.FieldProblem("items[0].quantity", "has an invalid value")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"items\": [", "[]"})
+    void reportsMalformedJsonWithoutFieldErrors(String json) {
+        ProblemDetail problem = unreadable(json);
+
+        assertThat(problem.getStatus()).isEqualTo(400);
+        assertThat(problem.getProperties() == null || !problem.getProperties().containsKey("errors")).isTrue();
+    }
+
+    record Item(Integer quantity) {
+    }
+
+    record Order(List<Item> items) {
+    }
+
+    private ProblemDetail unreadable(String json) {
+        JacksonException failure = catchThrowableOfType(JacksonException.class,
+                () -> JsonMapper.builder().build().readValue(json, Order.class));
+        ResponseEntity<Object> response = handler.handleHttpMessageNotReadable(
+                new HttpMessageNotReadableException("unreadable", failure, new MockHttpInputMessage(new byte[0])),
+                new HttpHeaders(), HttpStatus.BAD_REQUEST, new ServletWebRequest(new MockHttpServletRequest()));
+        return (ProblemDetail) response.getBody();
     }
 }

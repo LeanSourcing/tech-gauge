@@ -518,6 +518,7 @@ Operations:
 - Configure health checks.
 - Review logging.
 - Configure database backup requirements.
+- Create every database with a UTF-8 linguistic locale such as `en_US.utf8`, which case-insensitive name uniqueness relies on (see database design, section 5.3).
 - Prepare CI/CD.
 - Perform user acceptance testing.
 
@@ -698,7 +699,7 @@ Update this section as development progresses.
 | Authentication | Deny-by-default baseline only, identity provider not selected |
 | Shared API building blocks (error handling, pagination, search, text validation) | Done, commit `2f04c21` |
 | Seniority levels (Phase 3, Step 1) | Backend done, commit `2f04c21`, 115 tests passing |
-| Competencies (Phase 3, Step 2) | Not started, decisions approved |
+| Competencies (Phase 3, Step 2) | Backend done, approved 2026-12-18 |
 | Engineering roles (Phase 3, Step 3) | Not started, decisions approved |
 | Other business modules | Not started |
 
