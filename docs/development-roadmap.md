@@ -699,8 +699,9 @@ Update this section as development progresses.
 | Authentication | Deny-by-default baseline only, identity provider not selected |
 | Shared API building blocks (error handling, pagination, search, text validation) | Done, commit `2f04c21` |
 | Seniority levels (Phase 3, Step 1) | Backend done, commit `2f04c21`, 115 tests passing |
-| Competencies (Phase 3, Step 2) | Backend done, approved 2026-12-18 |
-| Engineering roles (Phase 3, Step 3) | Backend implemented, awaiting review |
+| Competencies (Phase 3, Step 2) | Backend done, commit `f42240c`, approved 2026-12-18, migration 002 applied |
+| Engineering roles (Phase 3, Step 3) | Backend done, commit `f2f16c9`, 267 tests passing, migration 003 applied |
+| Question bank (Phase 4) | Backend implemented and reviewed, 349 tests passing, awaiting commit |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

@@ -195,7 +195,7 @@ Reads (list and details) are available to all application roles; writes are rest
 
 List filters: `active`, `seniorityLevelId` and `search` (name). Sort fields: `name` (default), `defaultDurationMinutes`, `createdAt`. The list does not include competencies.
 
-Role responses contain `seniorityLevel` (`id`, `code`, `name`, `active`). Details also contain `totalWeight` and `competencies` in display order, each with `competency` (`id`, `name`, `category`, `active`), `weight`, `mandatory`, `minimumScore` and `expectedScore`. An `active: false` reference was deactivated after it was selected; it remains in use until it is replaced.
+Role responses contain `seniorityLevel` (`id`, `code`, `name`, `displayOrder`, `active`). Details also contain `totalWeight` and `competencies` in display order, each with `competency` (`id`, `name`, `category`, `active`), `weight`, `mandatory`, `minimumScore` and `expectedScore`. An `active: false` reference was deactivated after it was selected; it remains in use until it is replaced.
 
 Rules:
 - New roles start inactive. Activation returns 409 unless the competency weights total 100. A role can be activated while it still uses a seniority level or competencies that were deactivated after they were selected; the responses flag them with `active: false`.
@@ -261,7 +261,7 @@ Example filters:
 ```text
 GET /api/v1/questions
     ?competencyId={uuid}
-    &seniority=SENIOR
+    &seniorityLevelId={uuid}
     &difficulty=ADVANCED
     &type=SYSTEM_DESIGN
     &status=ACTIVE
@@ -275,6 +275,23 @@ Question creation and version updates must validate:
 - Question type.
 - Applicable seniority.
 - Rubric structure.
+
+Every endpoint is restricted to Technical Administrators (§8: the other roles have no default access; interviewers will see questions only through assigned interviews).
+
+List filters: `competencyId`, `seniorityLevelId`, `type`, `difficulty`, `status`, `tag` (one tag, exact match, ignoring case; an empty value is ignored) and `search` (title). Sort fields: `title` (default), `createdAt`, `updatedAt`. The list never includes content (question text, expected answer, rubric).
+
+Metadata and content:
+- Metadata: `title`, `competencyId`, `type`, `difficulty`, `estimatedDurationMinutes` (1–120), `seniorityLevelIds` (1–20, no duplicates) and `tags` (at most 10, each at most 50 characters; words of letters and digits separated by single hyphens; stored in lowercase, duplicates ignored).
+- Content: `questionText` (required), `expectedAnswer` (required), `rubric` with `score1` to `score5` (all required, one description per score of the 1–5 scale), `practicalScenario` (optional) and `followUpQuestions` (at most 10).
+
+Operations:
+- `POST /questions` takes the metadata and `content`, and creates a DRAFT question with content version 1.
+- `PUT /questions/{id}` replaces the metadata (omitted tags are cleared) and requires the question's `version`. It never creates a content version, and a request without changes keeps the `version`.
+- `POST /questions/{id}/versions` takes `{"version": n, "content": {...}}`, where `version` is the question's version. It adds the next content version, makes it current, increments the question's version and returns 201 with the question details and the new version's `Location`.
+- `PATCH /questions/{id}/status` takes `{"status": "ACTIVE", "version": n}`. Allowed transitions: DRAFT → ACTIVE or ARCHIVED, ACTIVE → ARCHIVED, ARCHIVED → ACTIVE; others return 409. Setting the current status again succeeds without changing the version.
+- Archived questions are read-only: `PUT` and `POST /versions` return 409 until the question is reactivated.
+- `GET /questions/{id}` returns the metadata and the full current version (`currentVersion`). `GET /questions/{id}/versions` lists the versions without content, sorted by `versionNumber` (ascending by default; `direction=DESC` for newest first). `GET /questions/{id}/versions/{versionId}` returns one version's full content.
+- Inactive competencies and seniority levels cannot be newly selected; existing selections remain, are shown with `active: false` and do not block activation.
 
 ### 5.7 Interview Templates
 

@@ -1,0 +1,321 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-question-table
+      author: techgauge
+      comment: Question metadata. The content is versioned in question_version; current_version_number names the current one.
+      changes:
+        - createTable:
+            tableName: question
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_question
+              - column:
+                  name: title
+                  type: varchar(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: competency_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_question_competency
+                    referencedTableName: competency
+                    referencedColumnNames: id
+              - column:
+                  name: question_type
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: difficulty
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: estimated_duration_minutes
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: current_version_number
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: question
+            indexName: ix_question_competency
+            columns:
+              - column:
+                  name: competency_id
+
+  - changeSet:
+      id: 004-add-question-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table question
+              add constraint ck_question_title check (btrim(title) <> ''),
+              add constraint ck_question_type check (question_type in
+              ('THEORETICAL', 'CODING', 'SYSTEM_DESIGN', 'ARCHITECTURE_DECISION', 'BEHAVIORAL_LEADERSHIP')),
+              add constraint ck_question_difficulty check (difficulty in
+              ('BASIC', 'INTERMEDIATE', 'ADVANCED', 'EXPERT')),
+              add constraint ck_question_status check (status in ('DRAFT', 'ACTIVE', 'ARCHIVED')),
+              add constraint ck_question_estimated_duration check (estimated_duration_minutes between 1 and 120),
+              add constraint ck_question_current_version_number check (current_version_number >= 1)
+      rollback:
+        - sql:
+            sql: >-
+              alter table question
+              drop constraint ck_question_title,
+              drop constraint ck_question_type,
+              drop constraint ck_question_difficulty,
+              drop constraint ck_question_status,
+              drop constraint ck_question_estimated_duration,
+              drop constraint ck_question_current_version_number
+
+  - changeSet:
+      id: 004-create-question-seniority-level-table
+      author: techgauge
+      changes:
+        - createTable:
+            tableName: question_seniority_level
+            columns:
+              - column:
+                  name: question_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_question_seniority_level_question
+                    referencedTableName: question
+                    referencedColumnNames: id
+              - column:
+                  name: seniority_level_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_question_seniority_level_level
+                    referencedTableName: seniority_level
+                    referencedColumnNames: id
+        - addPrimaryKey:
+            tableName: question_seniority_level
+            columnNames: question_id, seniority_level_id
+            constraintName: pk_question_seniority_level
+        - createIndex:
+            tableName: question_seniority_level
+            indexName: ix_question_seniority_level_level
+            columns:
+              - column:
+                  name: seniority_level_id
+
+  - changeSet:
+      id: 004-create-question-tag-table
+      author: techgauge
+      changes:
+        - createTable:
+            tableName: question_tag
+            columns:
+              - column:
+                  name: question_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_question_tag_question
+                    referencedTableName: question
+                    referencedColumnNames: id
+              - column:
+                  name: tag
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: question_tag
+            columnNames: question_id, tag
+            constraintName: pk_question_tag
+        - createIndex:
+            tableName: question_tag
+            indexName: ix_question_tag_tag
+            columns:
+              - column:
+                  name: tag
+
+  - changeSet:
+      id: 004-add-question-tag-checks
+      author: techgauge
+      comment: Lowercase letters and digits in words separated by single hyphens.
+      changes:
+        - sql:
+            sql: alter table question_tag add constraint ck_question_tag_format check (tag ~ '^[a-z0-9]+(-[a-z0-9]+)*$')
+      rollback:
+        - sql:
+            sql: alter table question_tag drop constraint ck_question_tag_format
+
+  - changeSet:
+      id: 004-create-question-version-table
+      author: techgauge
+      comment: Immutable content versions. The rubric has one description per score of the 1-5 scale.
+      changes:
+        - createTable:
+            tableName: question_version
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_question_version
+              - column:
+                  name: question_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_question_version_question
+                    referencedTableName: question
+                    referencedColumnNames: id
+              - column:
+                  name: version_number
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: question_text
+                  type: varchar(4000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expected_answer
+                  type: varchar(8000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rubric_score_1
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rubric_score_2
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rubric_score_3
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rubric_score_4
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rubric_score_5
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: practical_scenario
+                  type: varchar(4000)
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: question_version
+            columnNames: question_id, version_number
+            constraintName: uq_question_version_number
+
+  - changeSet:
+      id: 004-add-question-version-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table question_version
+              add constraint ck_question_version_number check (version_number >= 1),
+              add constraint ck_question_version_text check (btrim(question_text) <> ''),
+              add constraint ck_question_version_expected_answer check (btrim(expected_answer) <> ''),
+              add constraint ck_question_version_rubric check (btrim(rubric_score_1) <> ''
+              and btrim(rubric_score_2) <> '' and btrim(rubric_score_3) <> ''
+              and btrim(rubric_score_4) <> '' and btrim(rubric_score_5) <> '')
+      rollback:
+        - sql:
+            sql: >-
+              alter table question_version
+              drop constraint ck_question_version_number,
+              drop constraint ck_question_version_text,
+              drop constraint ck_question_version_expected_answer,
+              drop constraint ck_question_version_rubric
+
+  - changeSet:
+      id: 004-create-question-version-follow-up-table
+      author: techgauge
+      changes:
+        - createTable:
+            tableName: question_version_follow_up
+            columns:
+              - column:
+                  name: question_version_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_question_version_follow_up_version
+                    referencedTableName: question_version
+                    referencedColumnNames: id
+              - column:
+                  name: position
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: text
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: question_version_follow_up
+            columnNames: question_version_id, position
+            constraintName: pk_question_version_follow_up
+
+  - changeSet:
+      id: 004-add-question-version-follow-up-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table question_version_follow_up
+              add constraint ck_question_version_follow_up_position check (position between 0 and 9),
+              add constraint ck_question_version_follow_up_text check (btrim(text) <> '')
+      rollback:
+        - sql:
+            sql: >-
+              alter table question_version_follow_up
+              drop constraint ck_question_version_follow_up_position,
+              drop constraint ck_question_version_follow_up_text

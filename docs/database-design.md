@@ -279,6 +279,27 @@ Suggested fields:
 
 Question content should be versioned.
 
+Implemented in migration 004 (`004-create-question-bank-tables.yaml`). The question holds the metadata, which is edited in place; the content is versioned (§6.2).
+
+| Column | Type | Rules |
+|---|---|---|
+| title | varchar(200) | Required, not blank. Not unique. |
+| competency_id | uuid | Required. Foreign key to `competency`, indexed. |
+| question_type | varchar(30) | THEORETICAL, CODING, SYSTEM_DESIGN, ARCHITECTURE_DECISION, BEHAVIORAL_LEADERSHIP. |
+| difficulty | varchar(20) | BASIC, INTERMEDIATE, ADVANCED, EXPERT. |
+| estimated_duration_minutes | int | Required, 1–120. |
+| status | varchar(20) | DRAFT, ACTIVE, ARCHIVED (§6.3). |
+| current_version_number | int | The current content version, at least 1. |
+| version | bigint | Optimistic locking. Also incremented when a content version is added. |
+
+Differences from the suggested fields:
+- `current_version_number` replaces `current_version_id`. A foreign key from the question to its current version, next to the version's foreign key to its question, would make the two tables reference each other; the unique `(question_id, version_number)` key identifies the current version just as well.
+- `created_by` is deferred until user management exists (SEC-06); a later migration adds it.
+
+Related tables:
+- `question_seniority_level (question_id, seniority_level_id)`: the levels a question applies to, at least one (checked by the service). Primary key on both columns, foreign keys to `question` and `seniority_level`, index on `seniority_level_id`.
+- `question_tag (question_id, tag)`: tags of up to 50 characters, lowercase letters and digits in words separated by single hyphens (check `ck_question_tag_format`), at most 10 per question (checked by the service). Primary key on both columns, index on `tag`.
+
 ### 6.2 QUESTION_VERSION
 
 Stores an immutable version of question content.
@@ -297,6 +318,14 @@ Suggested fields:
 
 A new version should be created when meaningful question content or evaluation criteria change.
 
+Implementation (migration 004):
+- Every content change creates a version, also while the question is a DRAFT. Versions are never updated or deleted (`@Immutable` entity, no version column).
+- `version_number` starts at 1 and is unique per question (`uq_question_version_number`).
+- Limits: `question_text` varchar(4000) and `expected_answer` varchar(8000), both required; `practical_scenario` varchar(4000), optional.
+- The rubric is structured: `rubric_score_1` to `rubric_score_5`, one required description (varchar(1000)) per score of the 1–5 evaluation scale. `evaluation_rubric` is not used.
+- Follow-up questions are stored in `question_version_follow_up (question_version_id, position, text)`: at most 10 per version (position 0–9), each up to 1000 characters and not blank.
+- `created_by` is deferred, as on the question.
+
 Previously created interviews must continue using their original snapshots.
 
 Question tags may be represented using a separate QUESTION_TAG table or another appropriately normalized structure.
@@ -311,6 +340,8 @@ Initial lifecycle:
 - ARCHIVED
 
 Only active questions should be selectable in newly created templates unless an explicitly authorized exception is implemented.
+
+Allowed transitions: DRAFT → ACTIVE, DRAFT → ARCHIVED, ACTIVE → ARCHIVED, ARCHIVED → ACTIVE. A question never returns to DRAFT. Archived questions are read-only until they are reactivated. Questions are never deleted. The status is a varchar column with a check constraint, not a table.
 
 ## 7. Interview Templates
 

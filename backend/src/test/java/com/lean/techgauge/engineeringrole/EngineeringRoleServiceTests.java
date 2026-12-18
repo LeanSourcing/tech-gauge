@@ -59,7 +59,7 @@ class EngineeringRoleServiceTests {
 
     @Test
     void doesNotSelectAnInactiveSeniorityLevel() {
-        when(seniorityLevels.find(LEVEL)).thenReturn(Optional.of(new SeniorityLevelReference(LEVEL, "OLD", "Old", false)));
+        when(seniorityLevels.find(LEVEL)).thenReturn(Optional.of(new SeniorityLevelReference(LEVEL, "OLD", "Old", 1, false)));
 
         assertThatThrownBy(() -> service.create(new CreateEngineeringRoleRequest("Role", null, LEVEL, 60)))
                 .isInstanceOf(InvalidFieldException.class)
