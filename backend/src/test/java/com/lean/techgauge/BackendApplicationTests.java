@@ -8,7 +8,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-@SpringBootTest
+/** Starts from an empty database, applies every migration, rolls it back and applies it again. */
+@SpringBootTest(properties = "spring.liquibase.test-rollback-on-update=true")
 @Import(TestcontainersConfiguration.class)
 class BackendApplicationTests {
 
@@ -16,11 +17,10 @@ class BackendApplicationTests {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    void startsFromCleanDatabaseAndRunsLiquibase() {
-        Boolean changelogTableExists = jdbcTemplate.queryForObject(
-                "select to_regclass('public.databasechangelog') is not null", Boolean.class);
-
-        assertThat(changelogTableExists).isTrue();
+    void migratesAnEmptyDatabase() {
+        assertThat(jdbcTemplate.queryForList("select id from databasechangelog", String.class))
+                .contains("001-create-seniority-level-table", "001-add-seniority-level-checks");
+        assertThat(jdbcTemplate.queryForObject("select count(*) from seniority_level", Long.class)).isZero();
     }
 
 }

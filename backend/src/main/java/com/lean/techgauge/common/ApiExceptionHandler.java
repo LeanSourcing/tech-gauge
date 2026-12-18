@@ -1,0 +1,146 @@
+package com.lean.techgauge.common;
+
+import java.net.URI;
+import java.sql.SQLException;
+import java.util.Comparator;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.core.MethodParameter;
+import org.springframework.core.NestedExceptionUtils;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.server.ServerHttpRequest;
+import org.springframework.http.server.ServerHttpResponse;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/** Converts exceptions to RFC 9457 problem details without exposing internal information. */
+@RestControllerAdvice
+public class ApiExceptionHandler extends ResponseEntityExceptionHandler implements ResponseBodyAdvice<Object> {
+
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    private static final String UNIQUE_VIOLATION = "23505";
+    private static final String INVALID_VALUE = "has an invalid value";
+
+    record FieldProblem(String field, String message) {
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        List<FieldProblem> errors = ex.getBindingResult().getFieldErrors().stream()
+                .map(ApiExceptionHandler::toFieldProblem)
+                .sorted(Comparator.comparing(FieldProblem::field).thenComparing(FieldProblem::message))
+                .toList();
+        return handleExceptionInternal(ex, validationProblem(errors), headers, status, request);
+    }
+
+    /** Invalid query parameters and path variables, such as a malformed ID. */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String field = ex instanceof MethodArgumentTypeMismatchException argumentMismatch
+                ? argumentMismatch.getName()
+                : ex.getPropertyName();
+        List<FieldProblem> errors = List.of(new FieldProblem(field, INVALID_VALUE));
+        return handleExceptionInternal(ex, validationProblem(errors), headers, status, request);
+    }
+
+    @ExceptionHandler
+    ProblemDetail handleInvalidField(InvalidFieldException ex) {
+        return validationProblem(List.of(new FieldProblem(ex.getField(), ex.getMessage())));
+    }
+
+    @ExceptionHandler
+    ProblemDetail handleNotFound(ResourceNotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail handleConflict(ConflictException ex) {
+        return problem(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail handleOptimisticLocking() {
+        return handleConflict(ConflictException.staleVersion());
+    }
+
+    /** Covers concurrent inserts that pass the service checks; other violations indicate a defect. */
+    @ExceptionHandler
+    ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        if (NestedExceptionUtils.getMostSpecificCause(ex) instanceof SQLException sqlException
+                && UNIQUE_VIOLATION.equals(sqlException.getSQLState())) {
+            return problem(HttpStatus.CONFLICT, "A record with the same unique value already exists.");
+        }
+        return handleUnexpected(ex);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ProblemDetail handleUnauthenticated() {
+        return problem(HttpStatus.UNAUTHORIZED, "Authentication is required.");
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail handleAccessDenied() {
+        return problem(HttpStatus.FORBIDDEN, "You do not have permission to perform this action.");
+    }
+
+    @ExceptionHandler
+    ProblemDetail handleUnexpected(Exception ex) {
+        log.error("Unexpected error while handling a request", ex);
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.");
+    }
+
+    @Override
+    public boolean supports(MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
+        return true;
+    }
+
+    /** Adds the request path to every problem, including those created by Spring. */
+    @Override
+    public Object beforeBodyWrite(
+            Object body, MethodParameter returnType, MediaType contentType,
+            Class<? extends HttpMessageConverter<?>> converterType,
+            ServerHttpRequest request, ServerHttpResponse response) {
+        if (body instanceof ProblemDetail problem && problem.getInstance() == null) {
+            problem.setInstance(URI.create(request.getURI().getRawPath()));
+        }
+        return body;
+    }
+
+    private static FieldProblem toFieldProblem(FieldError error) {
+        // Conversion failure messages contain Java type names
+        return new FieldProblem(error.getField(),
+                error.isBindingFailure() ? INVALID_VALUE : error.getDefaultMessage());
+    }
+
+    private static ProblemDetail validationProblem(List<FieldProblem> errors) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "The request contains invalid data.");
+        problem.setTitle("Validation failed");
+        problem.setProperty("errors", errors);
+        return problem;
+    }
+
+    private static ProblemDetail problem(HttpStatus status, String detail) {
+        return ProblemDetail.forStatusAndDetail(status, detail);
+    }
+}

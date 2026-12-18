@@ -120,6 +120,8 @@ backend/
     |
     ├── TechGaugeApplication.java
     |
+    ├── common/
+    |
     ├── config/
     |
     ├── security/
@@ -129,6 +131,8 @@ backend/
     ├── candidate/
     |
     ├── engineeringrole/
+    |
+    ├── seniority/
     |
     ├── competency/
     |
@@ -160,6 +164,10 @@ competency/
 ```
 
 This is an illustrative internal structure, not a requirement that every module must contain every folder.
+
+Small modules use one flat package instead, so that entities, repositories and services can be package-private and the compiler enforces module boundaries. Other modules may only use the public contracts of a module.
+
+The `common` package contains only shared API infrastructure: error handling, pagination and shared request types. It must not contain business logic.
 
 ### 4.1 Presentation Layer
 
@@ -225,9 +233,11 @@ Use explicit mapping between persistence models and API contracts.
 
 ### Engineering Role Module
 - Engineering roles (technical positions being assessed). Application roles used for permissions belong to the User Module.
-- Seniority definitions.
 - Role requirements.
 - Role-to-competency associations.
+
+### Seniority Module
+- Seniority level definitions, reused by engineering roles, questions and templates.
 
 ### Competency Module
 - Competency definitions.
@@ -305,7 +315,9 @@ Avoid:
 - Sharing mutable internal entities between modules.
 - Putting all business logic into a common utility package.
 
-The exact module dependency graph should be refined during implementation.
+Agreed dependencies: `engineeringrole` depends on `competency` and `seniority`, which do not depend on it or on each other.
+
+The remaining module dependency graph should be refined during implementation.
 
 ## 7. Frontend Architecture
 

@@ -65,11 +65,13 @@ Backend modules should be organized by business functionality (feature-based pac
 Expected backend package structure:
 
 com.lean.techgauge
+- common
 - config
 - security
 - user
 - candidate
 - engineeringrole
+- seniority
 - competency
 - questionbank
 - template

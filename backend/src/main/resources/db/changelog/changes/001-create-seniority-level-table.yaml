@@ -1,0 +1,73 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-seniority-level-table
+      author: techgauge
+      changes:
+        - createTable:
+            tableName: seniority_level
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_seniority_level
+              - column:
+                  name: code
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_seniority_level_code
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(2000)
+              - column:
+                  name: display_order
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 001-add-seniority-level-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table seniority_level
+              add constraint ck_seniority_level_code check (code ~ '^[A-Z][A-Z0-9_]*$'),
+              add constraint ck_seniority_level_name check (btrim(name) <> ''),
+              add constraint ck_seniority_level_display_order check (display_order >= 0)
+      rollback:
+        - sql:
+            sql: >-
+              alter table seniority_level
+              drop constraint ck_seniority_level_code,
+              drop constraint ck_seniority_level_name,
+              drop constraint ck_seniority_level_display_order

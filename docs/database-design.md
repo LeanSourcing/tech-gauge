@@ -152,21 +152,28 @@ Suggested fields:
 - name
 - description
 - seniority_level_id
+- default_duration_minutes
 - active
+- version
 - created_at
 - updated_at
 
+Each engineering role has exactly one seniority level.
+
 ### 5.2 SENIORITY_LEVEL
 
-Defines the configurable seniority taxonomy.
+Defines the configurable seniority taxonomy. Implemented in migration 001.
 
-Suggested fields:
-- id
-- code
-- name
-- description
-- display_order
-- active
+| Field | Type | Rules |
+|---|---|---|
+| id | UUID | Primary key |
+| code | VARCHAR(50) | Required, unique, starts with an uppercase letter, then uppercase letters, digits and underscores |
+| name | VARCHAR(100) | Required, contains visible characters, no control, invisible formatting or unpaired surrogate characters |
+| description | VARCHAR(2000) | Optional, no control characters except tabs and line breaks, no unpaired surrogates |
+| display_order | INT | Required, zero or greater |
+| active | BOOLEAN | Required |
+| version | BIGINT | Required, optimistic locking |
+| created_at, updated_at | TIMESTAMP WITH TIME ZONE | Required |
 
 Examples:
 - JUNIOR
@@ -195,9 +202,15 @@ Suggested fields:
 - name
 - description
 - category
+- evaluation_criteria
 - active
+- version
 - created_at
 - updated_at
+
+Categories are a fixed list: BACKEND, FRONTEND, DATA, ARCHITECTURE, CLOUD_DEVOPS, SECURITY, QUALITY, LEADERSHIP, SOFT_SKILLS.
+
+Competencies are deactivated, never deleted. If the meaning of a competency changes, create a new one and deactivate the old one. Historical interviews use only their own snapshots.
 
 ### 5.4 ENGINEERING_ROLE_COMPETENCY
 
@@ -211,13 +224,14 @@ Suggested fields:
 - mandatory
 - minimum_score
 - expected_score
+- display_order
 
 Business rules:
-- Weights must be non-negative.
-- Weight totals should be validated when publishing a role profile or template.
-- Mandatory competencies may have minimum score requirements.
-
-The final scoring policy must define whether weights are normalized automatically.
+- A competency can appear only once per engineering role.
+- Weights are whole percentages from 1 to 100. Their total can never exceed 100 and must equal 100 for an active role.
+- minimum_score is the minimum acceptable assessment score. It is optional and allowed only for mandatory competencies.
+- expected_score is the expected proficiency for the role. It is optional and cannot be lower than minimum_score.
+- Both scores use the 1–5 scale.
 
 ## 6. Question Bank
 
@@ -597,27 +611,22 @@ backend/src/main/resources/db/changelog/
 ├── db.changelog-master.yaml
 │
 ├── changes/
-│   ├── 001-create-user-tables.yaml
-│   ├── 002-create-engineering-role-tables.yaml
-│   ├── 003-create-competency-tables.yaml
-│   ├── 004-create-question-bank-tables.yaml
-│   ├── 005-create-template-tables.yaml
-│   ├── 006-create-candidate-tables.yaml
-│   ├── 007-create-interview-tables.yaml
-│   ├── 008-create-evaluation-tables.yaml
-│   └── 009-create-audit-tables.yaml
+│   ├── 001-create-seniority-level-table.yaml
+│   ├── 002-create-competency-table.yaml
+│   ├── 003-create-engineering-role-tables.yaml
+│   └── ...
 ```
 
-These filenames are an initial organizational proposal, not migrations that must all be created immediately.
+Migrations are numbered in the order they are created. User, question bank, template, candidate, interview, evaluation and audit tables follow with their modules.
 
 Master changelog example:
 
 ```yaml
 databaseChangeLog:
   - include:
-      file: db/changelog/changes/001-create-user-tables.yaml
+      file: db/changelog/changes/001-create-seniority-level-table.yaml
   - include:
-      file: db/changelog/changes/002-create-engineering-role-tables.yaml
+      file: db/changelog/changes/002-create-competency-table.yaml
 ```
 
 Rules:

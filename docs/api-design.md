@@ -110,6 +110,10 @@ Example:
 
 Do not expose stack traces, SQL statements or internal implementation details to clients.
 
+Invalid query parameters and path variables (for example a malformed ID) use the same validation format, with the parameter name in `field`.
+
+Names and descriptions are trimmed; codes are not and must match their pattern exactly. Names must contain visible characters and no control, invisible formatting (such as zero-width spaces) or unpaired surrogate characters. Descriptions may contain tabs and line breaks but no other control characters or unpaired surrogates. Search terms must not contain control characters or unpaired surrogates.
+
 ## 4. HTTP Method Conventions
 
 | Method | Purpose |
@@ -176,7 +180,6 @@ POST   /api/v1/engineering-roles
 PUT    /api/v1/engineering-roles/{engineeringRoleId}
 PATCH  /api/v1/engineering-roles/{engineeringRoleId}/status
 
-GET    /api/v1/engineering-roles/{engineeringRoleId}/competencies
 PUT    /api/v1/engineering-roles/{engineeringRoleId}/competencies
 ```
 
@@ -186,14 +189,21 @@ Responsibilities:
 - Associate competencies.
 - Configure role-level expectations.
 
+The role details include its competencies. Replacing the competency set requires the current role version and increments it in the same transaction, so two updates based on the same version cannot both succeed.
+
 ### 5.4 Seniority Levels
 
 ```text
 GET    /api/v1/seniority-levels
+GET    /api/v1/seniority-levels/{seniorityLevelId}
 POST   /api/v1/seniority-levels
 PUT    /api/v1/seniority-levels/{seniorityLevelId}
 PATCH  /api/v1/seniority-levels/{seniorityLevelId}/status
 ```
+
+Filters: `active` and `search` (name). Sort fields: `displayOrder` (default), `code`, `name`, `createdAt`.
+
+PUT replaces the editable fields (`name`, `description`, `displayOrder`), so an omitted description is cleared. The code cannot change after creation; a `code` in the PUT body is ignored. Levels are deactivated, never deleted.
 
 ### 5.5 Competencies
 
@@ -210,6 +220,8 @@ Support filtering:
 ```text
 GET /api/v1/competencies?category=BACKEND&active=true
 ```
+
+Evaluation criteria are returned only by the details endpoint, which is restricted to Technical Administrators.
 
 ### 5.6 Question Bank
 
@@ -432,7 +444,7 @@ GET /api/v1/questions?page=0&size=20&sort=createdAt&direction=DESC
 
 Use server-side filtering for potentially large datasets.
 
-Set a reasonable maximum page size.
+The default page size is 20 and the maximum is 100. Each endpoint accepts only its documented sort fields; other values return 400.
 
 ## 8. Authorization
 
@@ -445,6 +457,8 @@ Initial authorization matrix:
 | Candidates | Manage | Assigned access only | No default access | Authorized read |
 | Questions | No default access | Assigned questions | Manage | No default access |
 | Competencies | Read as needed | Read as needed | Manage | Read as needed |
+| Seniority levels | Read | Read | Manage | Read |
+| Engineering roles | Read | Read | Manage | Read |
 | Templates | Select/use | Read assigned template | Manage | Read as needed |
 | Interviews | Manage | Assigned interviews | No default access | Authorized read |
 | Evaluations | Authorized summary | Create own | No default access | Authorized read |
@@ -470,6 +484,8 @@ Suggested error categories:
 - Unexpected server errors.
 
 Use consistent response formats.
+
+Updates and status changes include the `version` the client last read. If the record has changed since, the API returns 409.
 
 Log technical details internally without exposing sensitive data.
 

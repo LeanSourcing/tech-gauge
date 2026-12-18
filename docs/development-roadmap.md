@@ -29,8 +29,8 @@ The initial target is a functional MVP.
 |---|---|---|
 | 0 | Project foundation | Critical |
 | 1 | Database and infrastructure | Critical |
-| 2 | Authentication and authorization | Critical |
-| 3 | Competency and role management | High |
+| 2 | Authentication, authorization and user management | Critical |
+| 3 | Competency, seniority and engineering role management | High |
 | 4 | Question bank | High |
 | 5 | Interview templates | High |
 | 6 | Candidate management | High |
@@ -113,22 +113,26 @@ Establish PostgreSQL persistence and database migration management.
 
 ---
 
-## 5. Phase 2 – Authentication and Authorization
+## 5. Phase 2 – Authentication, Authorization and User Management
 
 ### Goal
 
-Establish secure application access.
+Establish secure application access and manage application users.
 
 ### Tasks
 
 - Confirm identity provider and authentication approach.
 - Configure Spring Security.
 - Prepare OIDC/SSO integration.
+- Make sure anonymous callers still receive 401, not 403, when method security denies access (see `SecurityConfig`).
 - Implement current-user context.
 - Define application roles.
 - Implement backend authorization.
 - Protect REST endpoints.
 - Implement authorization tests.
+- Implement user persistence, activation and deactivation.
+- Implement application role assignment.
+- Implement user management APIs and screens.
 
 Initial application roles:
 - HR
@@ -144,12 +148,13 @@ Initial application roles:
 - Role-based authorization is tested.
 - Sensitive information is protected.
 - Frontend access restrictions are not treated as a substitute for backend security.
+- Authorized administrators can view, activate and deactivate users and assign application roles.
 
-**Dependency:** The identity provider must be selected before completing production authentication integration.
+**Dependency:** The identity provider must be selected before completing production authentication integration. Until then, no temporary authentication is introduced and Phase 3 backend work proceeds first.
 
 ---
 
-## 6. Phase 3 – Competency and Role Management
+## 6. Phase 3 – Competency, Seniority and Engineering Role Management
 
 ### Goal
 
@@ -167,6 +172,8 @@ Create the foundation of the technical assessment framework.
 - Add unit and integration tests.
 
 ### Frontend Tasks
+
+Deferred until the backend modules are complete. Whether to use a mock API or wait for OIDC will be decided then.
 
 - Create role listing.
 - Create role details.
@@ -611,7 +618,7 @@ Initial planning estimate for one experienced developer using AI-assisted develo
 | Phase | Estimated effort |
 |---|---:|
 | Foundation and infrastructure | 3–4 days |
-| Authentication and authorization | 2–4 days |
+| Authentication and authorization (excluding user management) | 2–4 days |
 | Competencies and roles | 2–3 days |
 | Question bank | 3–4 days |
 | Interview templates | 2–3 days |
@@ -660,10 +667,12 @@ Update this section as development progresses.
 | Spring Boot backend | Created |
 | React frontend | Created |
 | PostgreSQL | Docker Compose on port 5433, verified |
-| Liquibase | Enabled and verified, no migrations yet |
+| Liquibase | Enabled and verified |
 | CLAUDE.md | Initial version prepared |
 | Product documentation | Initial version prepared |
 | Authentication | Deny-by-default baseline only, identity provider not selected |
-| Business modules | Not started |
+| Seniority levels | Backend implemented, awaiting review |
+| Competencies, engineering roles | Not started |
+| Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.
