@@ -121,18 +121,14 @@ Establish secure application access and manage application users.
 
 ### Tasks
 
-- Confirm identity provider and authentication approach.
-- Configure Spring Security.
-- Prepare OIDC/SSO integration.
+Authentication approach (decided 2026-12-18): TechGauge manages its own accounts. Users log in with email and password; the backend issues a JWT access token (15 minutes, HS256) and a refresh token (8 hours, rotated, stored as a hash). No external identity provider. Users can have several application roles. Design decisions D1-D19 are in `backlog.md` under SEC.
+
+- Configure Spring Security (done: deny-by-default baseline).
+- Step 5 – Users: migration 005, user persistence, activation and deactivation, application role assignment, the last-administrator rule, the first administrator from environment variables, the user administration API, tests.
+- Step 6 – Login: migration 006 (refresh tokens), login, refresh with rotation, logout, stateless configuration, current user (`GET /me`), password change, lockout after failed logins, immediate effect of deactivation and password changes, tests.
 - Make sure anonymous callers still receive 401, not 403, when method security denies access (see `SecurityConfig`).
-- Implement current-user context.
-- Define application roles.
-- Implement backend authorization.
-- Protect REST endpoints.
-- Implement authorization tests.
-- Implement user persistence, activation and deactivation.
-- Implement application role assignment.
-- Implement user management APIs and screens.
+- Implement authorization tests with real tokens.
+- User management screens (with the frontend).
 
 Initial application roles:
 - HR
@@ -150,7 +146,7 @@ Initial application roles:
 - Frontend access restrictions are not treated as a substitute for backend security.
 - Authorized administrators can view, activate and deactivate users and assign application roles.
 
-**Dependency:** The identity provider must be selected before completing production authentication integration. Until then, no temporary authentication is introduced and Phase 3 backend work proceeds first.
+**Note:** No temporary authentication or security bypass is introduced. Company SSO can replace the password login later without changing roles or authorization checks.
 
 ---
 
@@ -195,7 +191,7 @@ Approved engineering role rules:
 
 ### Frontend Tasks
 
-Deferred until the backend modules are complete. Whether to use a mock API or wait for OIDC will be decided then.
+Deferred to the first frontend slice, which starts after the Phase 4 backend and the login (Phase 2, Steps 5 and 6), so the screens use the real login.
 
 - Create role listing.
 - Create role details.
@@ -231,6 +227,8 @@ Create a reusable and versioned technical question repository.
 - Implement expected answers and evaluation rubrics.
 - Implement question validation.
 - Add tests.
+
+The backend was delivered as Step 4 (commits `16954f6` and `a63c742`). The approved design decisions (D1-D12) are listed in `backlog.md` under QBK.
 
 ### Frontend Tasks
 
@@ -654,7 +652,7 @@ Initial planning estimate for one experienced developer using AI-assisted develo
 | Reporting | 2–3 days |
 | Audit and production readiness | 3–5 days |
 
-These are rough estimates, not commitments. They depend on requirement clarity, the existing identity provider, deployment infrastructure, testing depth and the quality of the initial technical content.
+These are rough estimates, not commitments. They depend on requirement clarity, deployment infrastructure, testing depth and the quality of the initial technical content.
 
 The initial MVP is expected to require approximately 4–6 weeks of focused development, potentially longer if external integrations or production requirements are complex.
 
@@ -696,12 +694,13 @@ Update this section as development progresses.
 | Liquibase | Enabled and verified |
 | CLAUDE.md | Initial version prepared |
 | Product documentation | Initial version prepared |
-| Authentication | Deny-by-default baseline only, identity provider not selected |
+| Authentication | Deny-by-default baseline only. Approach decided 2026-12-18: own accounts with JWT access tokens and refresh tokens, multiple roles per user; Steps 5 (users) and 6 (login) planned |
 | Shared API building blocks (error handling, pagination, search, text validation) | Done, commit `2f04c21` |
 | Seniority levels (Phase 3, Step 1) | Backend done, commit `2f04c21`, 115 tests passing |
 | Competencies (Phase 3, Step 2) | Backend done, commit `f42240c`, approved 2026-12-18, migration 002 applied |
 | Engineering roles (Phase 3, Step 3) | Backend done, commit `f2f16c9`, 267 tests passing, migration 003 applied |
-| Question bank (Phase 4) | Backend implemented and reviewed, 349 tests passing, awaiting commit |
+| Question bank (Phase 4, Step 4) | Backend done, commits `16954f6` and `a63c742`, 349 tests passing, migration 004 applied |
+| User management (Phase 2, Step 5) | Backend implemented and reviewed, 442 tests passing, awaiting commit |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

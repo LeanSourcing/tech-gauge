@@ -1,0 +1,147 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-app-user-table
+      author: techgauge
+      changes:
+        - createTable:
+            tableName: app_user
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_app_user
+              - column:
+                  name: email
+                  type: varchar(254)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_app_user_email
+              - column:
+                  name: first_name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: password_hash
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: must_change_password
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: password_changed_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: failed_login_attempts
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: locked_until
+                  type: timestamp with time zone
+              - column:
+                  name: active
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 005-add-app-user-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table app_user
+              add constraint ck_app_user_email check (email = lower(email) and email like '_%@_%'),
+              add constraint ck_app_user_first_name check (btrim(first_name) <> ''),
+              add constraint ck_app_user_last_name check (btrim(last_name) <> ''),
+              add constraint ck_app_user_password_hash check (btrim(password_hash) <> ''),
+              add constraint ck_app_user_failed_login_attempts check (failed_login_attempts >= 0)
+      rollback:
+        - sql:
+            sql: >-
+              alter table app_user
+              drop constraint ck_app_user_email,
+              drop constraint ck_app_user_first_name,
+              drop constraint ck_app_user_last_name,
+              drop constraint ck_app_user_password_hash,
+              drop constraint ck_app_user_failed_login_attempts
+
+  - changeSet:
+      id: 005-create-app-user-role-table
+      author: techgauge
+      changes:
+        - createTable:
+            tableName: app_user_role
+            columns:
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_app_user_role_user
+                    referencedTableName: app_user
+                    referencedColumnNames: id
+              - column:
+                  name: role
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: assigned_at
+                  type: timestamp with time zone
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: app_user_role
+            columnNames: user_id, role
+            constraintName: pk_app_user_role
+        - createIndex:
+            tableName: app_user_role
+            indexName: ix_app_user_role_role
+            columns:
+              - column:
+                  name: role
+
+  - changeSet:
+      id: 005-add-app-user-role-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table app_user_role
+              add constraint ck_app_user_role_role
+              check (role in ('HR', 'INTERVIEWER', 'TECHNICAL_ADMIN', 'HIRING_MANAGER'))
+      rollback:
+        - sql:
+            sql: alter table app_user_role drop constraint ck_app_user_role_role

@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-18, against commit `f2f16c9` (Step 3, engineering roles), approved by the developer and applied to the Compose database.
+**Last synchronized:** 2026-12-18, against commit `a63c742` (Step 4, question bank: commits `16954f6` and `a63c742`), approved by the developer and applied to the Compose database.
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -14,13 +14,13 @@ Priority values: Critical, High, Medium, Low.
 | Phase | Chapter | State |
 |---|---|---|
 | 0 | FND – Foundation | Backend and frontend skeletons exist. Frontend is the Vite template only. |
-| 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migrations 001 (seniority levels), 002 (competencies) and 003 (engineering roles), all applied to the Compose database. |
-| 2 | SEC – Authentication and authorization | Deny-by-default baseline only. OIDC provider not chosen. User management not started. |
+| 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migrations 001 (seniority levels), 002 (competencies), 003 (engineering roles) and 004 (question bank), all applied to the Compose database. |
+| 2 | SEC – Authentication and authorization | Deny-by-default baseline only. Approach decided 2026-12-18 (own accounts, JWT access token and refresh token, multiple roles); plan D1-D19 approved. Step 5 (users) implemented, awaiting review; Step 6 (login) next. |
 | 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Frontend deferred to the first frontend slice after Phase 4 (FRN). |
-| 4 | QBK – Question bank | Backend implemented (Step 4, QBK-01 to QBK-07), reviewed (approved with comments, low items fixed), awaiting commit. Migration 004 not yet applied to the Compose database. |
+| 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Frontend in the first frontend slice (FRN-04). |
 | 5-11 | TPL, CAN, INT, EVA, RPT, AUD, AI | Not started. |
 
-Phase 3 backend is complete: Step 1 (`2f04c21`), Step 2 (`f42240c`) and Step 3 (`f2f16c9`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 267 of 267 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
+The Phase 3 and Phase 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`) and Step 4 (`16954f6` and `a63c742`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 349 of 349 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
 
 ---
 
@@ -48,17 +48,47 @@ Phase 3 backend is complete: Step 1 (`2f04c21`), Step 2 (`f42240c`) and Step 3 (
 
 ### SEC – Authentication, authorization and users (Phase 2)
 
+Status: authentication approach decided by the developer on 2026-12-18 (Q-01): TechGauge manages its own accounts. Users log in with email and password; the backend issues a JWT access token and a refresh token (developer's decision on 2026-12-18, replacing an earlier session-cookie proposal). There is no external identity provider and no Keycloak. Users can have several application roles (Q-06). One new dependency, `spring-boot-starter-oauth2-resource-server` (approved); BCrypt is part of Spring Security. Decisions D1-D19 below were approved by the developer on 2026-12-18, including the 10-second grace period (D13); implementation is split into Step 5 (users) and Step 6 (login), each reviewed and approved before the next.
+
+**Accounts and roles**
+- D1 Module: package `user` owns accounts and roles (entity, repository, service, user administration API, `UserAccountLookup` contract). Package `security` owns login, tokens, refresh, logout and the current user; it uses `UserAccountLookup`. `security` and `user` then refer to each other (the annotations one way, the lookup the other); this cycle is accepted and documented.
+- D2 Tables (migration 005): `app_user` (`user` is reserved in PostgreSQL): id, email (stored in lowercase, unique, at most 254), first_name and last_name (100 each, required), password_hash, must_change_password, password_changed_at, failed_login_attempts, locked_until, active, version, created_at, updated_at. `app_user_role` (user_id, role, assigned_at), primary key (user_id, role), check on the four role codes. No `external_id` until SSO is needed (a later migration).
+- D3 Roles: the four application roles are a code enum (HR, INTERVIEWER, TECHNICAL_ADMIN, HIRING_MANAGER) because the authorization annotations refer to them; `database-design.md` §4.2 ROLE table is not created. A user has one to four roles. Access is removed by deactivating the user, never by deleting. `assigned_by` waits for audit logging (Phase 10).
+- D4 Passwords: hashed with Spring's delegating encoder (BCrypt, `{bcrypt}` prefix, so the algorithm can change later). Length 12 to 64 characters and at most 72 UTF-8 bytes (the BCrypt limit). Must differ from the email. No composition rules. Passwords and hashes are never returned or logged.
+- D5 Temporary passwords: an administrator sets the initial password and resets forgotten ones; both are temporary (`must_change_password`). There is no email-based reset. Until the user changes it, the access token grants no application roles, so only `GET /me`, the password change, refresh and logout work.
+- D6 First administrator: at startup, if no active TECHNICAL_ADMIN exists and `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` are set, that account is created with TECHNICAL_ADMIN and a temporary password. Otherwise a warning is logged. Nothing in code or Git; `.env.example` gets empty entries.
+- D7 Last administrator: at least one active TECHNICAL_ADMIN must remain. An administrator cannot deactivate themselves or remove their own TECHNICAL_ADMIN role. The check locks the active administrator rows, so two concurrent demotions cannot both succeed.
+
+**User administration API** (TECHNICAL_ADMIN only, per `api-design.md` §8)
+- D8 `GET /users` (paged; filters `role`, `active`, `search` on name and email; sort by `lastName` (default), `email`, `createdAt`), `GET /users/{id}`, `POST /users` (email, names, roles, temporary password), `PUT /users/{id}` (email, names, version), `PUT /users/{id}/roles` (roles, version), `PATCH /users/{id}/status` (active, version), `POST /users/{id}/password-reset` (temporary password, version; also clears a lockout). All changes use the version check as in the other modules. Responses never contain password data; they show `mustChangePassword` and whether the account is locked.
+
+**Login and tokens** (choices approved by the developer on 2026-12-18: the dependency, HS256, 15 minutes and 8 hours, the per-request check)
+- D9 Access token: a JWT signed with HS256, valid for 15 minutes. Claims: `sub` (user ID), `roles`, `mustChangePassword`, `iat`, `exp`. Created and checked with `spring-boot-starter-oauth2-resource-server` (approved new dependency; Spring's JWT support, no third-party JWT library). The key comes from `TECHGAUGE_JWT_SECRET` (at least 256 bits); the backend refuses to start without it. Tests use a generated key; `.env.example` gets an empty entry. Changing the key logs everybody out.
+- D10 Refresh token: a random 256-bit value, not a JWT. Valid for 8 hours from login; using it does not extend that. Stored only as a SHA-256 hash in `refresh_token` (migration 006: id, user_id, family_id, token_hash unique, expires_at, used_at, revoked_at, created_at). Every login starts a family.
+- D11 In the browser: the access token is kept in memory only (never in `localStorage`) and sent as `Authorization: Bearer`. The refresh token is a cookie: `HttpOnly`, `SameSite=Strict`, path `/api/v1/auth`, `Secure` except in the local profile. After a page reload the frontend calls `/auth/refresh`.
+- D12 Endpoints: `POST /auth/login` (public; email and password; returns the access token, its expiry and the current user, and sets the refresh cookie), `POST /auth/refresh` (public; uses the cookie; returns a new access token and rotates the cookie), `POST /auth/logout` (revokes the family and clears the cookie; 204), `GET /me` (current user with roles and `mustChangePassword`), `PUT /me/password` (current and new password; returns new tokens). `GET /me/permissions` is dropped until resource-level permissions exist.
+- D13 Rotation: each refresh marks the used token and issues a new one in the same family. If a used token comes back after a 10-second grace period, the whole family is revoked (likely theft) and the caller gets 401. Within the grace period the request gets a fresh access token without another rotation, so two tabs refreshing at once are not logged out. The frontend also runs only one refresh at a time. Expired and revoked tokens are deleted by a daily cleanup job.
+- D14 CSRF and CORS: the backend becomes stateless (no HTTP session) and CSRF protection is switched off, because another site cannot add the `Authorization` header. The refresh cookie is protected by `SameSite=Strict` and its path. The frontend is served from the same origin (Vite proxy locally), so no CORS configuration is needed. The modules' "writes require a CSRF token" tests become "requests require a valid token" (missing, expired, wrong signature).
+- D15 Failed logins: always 401 with the same message ("Invalid email or password."), also for unknown, locked and deactivated accounts. After 5 consecutive failures the account is locked for 15 minutes. The counter is updated with a single atomic SQL update, so concurrent attempts are all counted; a successful login resets it. Rate limiting per IP is left to the reverse proxy (Phase 10).
+- D16 Per-request check (approved): every request with a valid token loads the user by ID (one query by primary key) and takes the roles from the database, not from the token. A deactivated user, or a token issued before the latest password change, gets 401. Role changes and deactivation therefore apply immediately. A password change, a password reset and deactivation also revoke all of the user's refresh tokens.
+- D17 Errors and annotations: invalid, expired or missing tokens get the existing 401 problem response (the resource server's own entry point is replaced by `SecurityProblemHandler`). Anonymous callers keep getting 401, not 403, because the filter chain requires authentication before method security runs (SEC-04). Public endpoints are marked with `@PublicEndpoint` and endpoints for any logged-in user with `@Authenticated`, so `SecurityConfigTests` still requires an explicit authorization on every endpoint.
+- D18 Logging: successful and failed logins, lockouts, refresh-token reuse and administrative changes are logged with user ID or email, never passwords or tokens. A proper audit log is Phase 10.
+- D19 Later: SSO can replace the password login without changing roles or authorization checks (an `external_id` column and a different login step). `CLAUDE.md` still says "Plan for OIDC/SSO"; the developer decides whether to update it.
+
 | ID | Title | Priority | Status | Dependencies | Notes |
 |---|---|---|---|---|---|
 | SEC-01 | Spring Security deny-by-default baseline and problem responses | Critical | 🟢 Done | none | `SecurityConfig`, `SecurityProblemHandler`, `AnyApplicationRole`, `TechnicalAdminOnly`. Tests: `SecurityConfigTests`, `SecurityProblemHandlerTests`. |
-| SEC-02 | Select identity provider and authentication approach | Critical | 🔴 Blocked | none | Decision needed from the developer (Q-01). |
-| SEC-03 | OIDC/SSO integration (resource server or login flow, token handling) | Critical | 🔴 Blocked | SEC-02 | No temporary authentication or bypass is allowed. |
-| SEC-04 | Anonymous callers get 401, not 403, when method security denies access | High | 🔴 Blocked | SEC-03 | Roadmap Phase 2 task. See `SecurityConfig`. |
-| SEC-05 | Current-user context, `GET /me`, `GET /me/permissions` | High | 🔴 Blocked | SEC-03 | |
-| SEC-06 | User persistence, activation and deactivation (migration, API, tests) | High | 🔴 Blocked | SEC-03 | Depends on the "multiple roles per user" decision (Q-06). |
-| SEC-07 | Application role assignment (`PUT /users/{id}/roles`) | High | 🔴 Blocked | SEC-06 | |
-| SEC-08 | User management screens | Medium | ⚪ Deferred | SEC-07, FRN-01 | |
-| SEC-09 | Authorization test matrix for all roles on all implemented endpoints | High | 🟡 Planned | SEC-03 | Grows with each module. Partly met: the seniority, competency and engineering role API tests check every application role on every endpoint with mock users. Real-token tests wait for SEC-03. |
+| SEC-02 | Authentication approach and design decisions D1-D19 | Critical | 🟢 Done | none | Approach decided 2026-12-18 (own accounts, JWT access token and refresh token, multiple roles). D1-D19 approved 2026-12-18. |
+| SEC-03 | Migration 005 (`app_user`, `app_user_role`), `ApplicationRole` enum, entity, repository | Critical | In Progress | SEC-02 | Step 5. The `UserAccountLookup` contract moves to Step 6, its first user. |
+| SEC-06 | User administration API: list, get, create, update, activate and deactivate, password reset (D8) | High | In Progress | SEC-03 | Step 5. |
+| SEC-07 | Role assignment (`PUT /users/{id}/roles`) and the last-administrator rule (D7) | High | In Progress | SEC-06 | Step 5. |
+| SEC-10 | First administrator from environment variables (D6) | High | In Progress | SEC-03 | Step 5. |
+| SEC-05 | Migration 006 (`refresh_token`), JWT issuing and checking, login, refresh with rotation, logout, stateless configuration without CSRF, `GET /me`, `PUT /me/password` (D9-D14, D17) | Critical | 🟡 Planned | Step 5 | Step 6. |
+| SEC-11 | Lockout after failed logins, per-request account check, refresh-token revocation and cleanup (D13, D15, D16) | High | 🟡 Planned | SEC-05 | Step 6. |
+| SEC-04 | Anonymous callers get 401, not 403 (D14) | High | 🟡 Planned | SEC-05 | Step 6. Tests for every endpoint without a token. |
+| SEC-12 | Tests: persistence (every constraint), user API with the role matrix, last-administrator concurrency, login (success, failures, lockout), tokens (expired, wrong signature, no roles with a temporary password), refresh (rotation, reuse detection, grace period, expiry), access ending on deactivation and password change, migration rollback | Critical | In Progress | SEC-03 | Steps 5 and 6. Step 5 part done. |
+| SEC-08 | User management screens | Medium | ⚪ Deferred | SEC-07, FRN-02 | Part of the frontend. |
+| SEC-09 | Authorization test matrix for all roles on all implemented endpoints | High | 🟡 Planned | SEC-05 | Grows with each module. Partly met: the seniority, competency, engineering role and question API tests check every application role on every endpoint with mock users. After Step 6, add tests with real tokens. |
 
 ### SEN – Seniority levels (Phase 3)
 
@@ -102,7 +132,7 @@ Status: ROL-01 to ROL-07 Done: reviewed (APPROVED WITH COMMENTS, low items fixed
 
 ### QBK – Question bank (Phase 4)
 
-Status: decisions D1-D12 approved by the developer on 2026-12-18. QBK-02 to QBK-07 implemented on 2026-12-18 as Step 4, reviewed on 2026-12-18 (approved with comments; the low items are fixed), uncommitted; 349 of 349 tests passing. Package `questionbank`, migration 004. Access per `api-design.md` §8: TECHNICAL_ADMIN only ("No default access" for HR and HIRING_MANAGER; interviewers see questions only through assigned interviews in Phase 7). Approved decisions:
+Status: decisions D1-D12 approved by the developer on 2026-12-18. QBK-02 to QBK-07 implemented on 2026-12-18 as Step 4 (commits `16954f6` and `a63c742`), reviewed (approved with comments; the low items are fixed) and approved; 349 of 349 tests passing. Migration 004 applied to the Compose database. Package `questionbank`, migration 004. Access per `api-design.md` §8: TECHNICAL_ADMIN only ("No default access" for HR and HIRING_MANAGER; interviewers see questions only through assigned interviews in Phase 7). Approved decisions:
 
 - D1 Versioning: `question` holds metadata; `question_version` holds immutable content. The current version is `question.current_version_number` (unique `(question_id, version_number)`), instead of a `current_version_id` foreign key that would make the two tables reference each other.
 - D2 Versioned content: question text, expected answer, rubric, practical scenario, follow-up questions. Metadata (editable, not versioned): title, competency, type, difficulty, estimated duration, seniority levels, tags. Interviews will snapshot both, so later edits never change history.
@@ -120,24 +150,22 @@ Status: decisions D1-D12 approved by the developer on 2026-12-18. QBK-02 to QBK-
 | ID | Title | Priority | Status | Dependencies |
 |---|---|---|---|---|
 | QBK-01 | Phase 4 design decisions (versioning, status workflow, rubric, tags, seniority applicability, limits) | Critical | 🟢 Done | COM-03, SEN-05 |
-| QBK-02 | Migration 004: `question`, `question_version`, `question_seniority_level`, `question_tag`, `question_version_follow_up` with FKs, checks and indexes | Critical | In Progress | QBK-01 |
-| QBK-03 | Enums (`QuestionType`, `QuestionDifficulty`, `QuestionStatus`), entities and repositories | Critical | In Progress | QBK-02 |
-| QBK-04 | Question service: create (DRAFT with version 1), update metadata, status transitions, list with filters and pagination (no N+1) | Critical | In Progress | QBK-03 |
-| QBK-05 | Content versions: create a version (version check, number increment), list versions, get a version | Critical | In Progress | QBK-04 |
-| QBK-06 | REST API and DTOs per `api-design.md` §5.6; list omits expected answers and rubrics | Critical | In Progress | QBK-05 |
-| QBK-07 | Tests: service, API with the per-role matrix, persistence (every constraint), concurrency (two versions on the same question version), migration rollback | Critical | In Progress | QBK-06 |
+| QBK-02 | Migration 004: `question`, `question_version`, `question_seniority_level`, `question_tag`, `question_version_follow_up` with FKs, checks and indexes | Critical | 🟢 Done | QBK-01 |
+| QBK-03 | Enums (`QuestionType`, `QuestionDifficulty`, `QuestionStatus`), entities and repositories | Critical | 🟢 Done | QBK-02 |
+| QBK-04 | Question service: create (DRAFT with version 1), update metadata, status transitions, list with filters and pagination (no N+1) | Critical | 🟢 Done | QBK-03 |
+| QBK-05 | Content versions: create a version (version check, number increment), list versions, get a version | Critical | 🟢 Done | QBK-04 |
+| QBK-06 | REST API and DTOs per `api-design.md` §5.6; list omits expected answers and rubrics | Critical | 🟢 Done | QBK-05 |
+| QBK-07 | Tests: service, API with the per-role matrix, persistence (every constraint), concurrency (two versions on the same question version), migration rollback | Critical | 🟢 Done | QBK-06 |
 | QBK-08 | Question bank screens | Medium | ⚪ Deferred | FRN-02 |
 
 ### FRN – Frontend (Phases 3-9)
 
-| ID | Title | Priority | Status | Notes |
-|---|---|---|---|---|
-Timing (agreed with the developer on 2026-12-18): the first frontend slice starts right after the Phase 4 backend. It covers the admin area (seniority levels, competencies, engineering roles, questions). From Phase 5 on, backend and frontend are built together per module.
+Timing (agreed with the developer on 2026-12-18): the first frontend slice starts right after the Phase 4 backend. It covers the admin area (seniority levels, competencies, engineering roles, questions). From Phase 5 on, backend and frontend are built together per module. Updated 2026-12-18: login (Steps 5 and 6) comes before FRN-02, so the frontend is built against real tokens from the start; the FRN-01 decisions can be made in parallel.
 
 | ID | Title | Priority | Status | Notes |
 |---|---|---|---|---|
-| FRN-01 | Frontend foundation decisions: authentication (real OIDC if Q-01 is decided, otherwise screens tested with a mocked `fetch` and no backend connection), react-router (new dependency, needs approval), optional OpenAPI-generated types (`openapi-typescript`, needs approval), feature folder structure | High | ⚪ Deferred | After the Phase 4 backend. No temporary authentication or security bypass. |
-| FRN-02 | Layout and routing, API client layer, problem-detail error handling (field errors from `errors[]`), shared UI (loading, error, empty states, pagination), optimistic-locking conflict handling | High | ⚪ Deferred | FRN-01 |
+| FRN-01 | Frontend foundation decisions: login page and token handling (access token in memory, one refresh at a time, retry once after refresh, login page when refresh fails, password change when required), react-router (new dependency, needs approval), optional OpenAPI-generated types (`openapi-typescript`, needs approval), feature folder structure | High | 🔵 Ready | Can be decided now. New dependencies need the developer's approval. No temporary authentication or security bypass. |
+| FRN-02 | Layout and routing, API client layer, problem-detail error handling (field errors from `errors[]`), shared UI (loading, error, empty states, pagination), optimistic-locking conflict handling, login and logout | High | ⚪ Deferred | FRN-01, SEC-05 |
 | FRN-03 | Admin screens: seniority levels, competencies, engineering roles (covers SEN-06, COM-07, ROL-08) | Medium | ⚪ Deferred | FRN-02 |
 | FRN-04 | Question bank screens (QBK-08) | Medium | ⚪ Deferred | FRN-02, QBK-06 |
 
@@ -163,22 +191,22 @@ Ticket breakdown happens when the chapter is the next to start.
 - Step 2 (commit `f42240c`), approved 2026-12-18: COM-01 to COM-05. Review APPROVED WITH COMMENTS, low items fixed. Migration 002 applied to the Compose database and checked live.
 - Step 3 (commit `f2f16c9`), approved 2026-12-18: ROL-01 to ROL-07, SEN-05, COM-06. Review APPROVED WITH COMMENTS, low items fixed. 267 of 267 tests passing. Migration 003 applied to the Compose database and checked live (10 changesets executed; unauthenticated reads 401, writes without CSRF 403, OpenAPI complete).
 
+- Step 4 (commits `16954f6` and `a63c742`; the first is mislabeled "Engineering roles (Phase 3, Step 3)" and the second adds the OpenAPI tests), approved 2026-12-18: QBK-01 to QBK-07. Review APPROVED WITH COMMENTS, low items fixed (an edit without changes keeps the question's version; an empty `tag` filter is ignored; tags may not have surrounding whitespace). Beyond D1-D12: the shared `SeniorityLevelReference` gained `displayOrder`; the version history is sorted by `versionNumber` only. 349 of 349 tests passing. Migration 004 applied to the Compose database and checked live (19 changesets executed; unauthenticated reads 401, writes without CSRF 403, OpenAPI lists all 8 operations and the list item has no content).
+
 ## 4. Current work
 
-- Step 4 (question bank, QBK-02 to QBK-07) is implemented, reviewed and uncommitted. Review fixes: an edit without changes keeps the question's version; an empty `tag` filter is ignored; tags may no longer have surrounding whitespace. Implementation details beyond D1-D12: the shared `SeniorityLevelReference` gained `displayOrder` (levels are listed in display order); the version history is sorted by `versionNumber` only, ascending by default.
-- Migration 004 must not be applied to the shared Compose database until Step 4 is approved.
+- Step 5 (users: SEC-03, SEC-06, SEC-07, SEC-10, Step 5 part of SEC-12) is implemented, reviewed (approved with comments; the medium items and most low items are fixed) and uncommitted. 442 of 442 tests passing. Package `user`, migration 005 (not yet applied to the Compose database). Beyond D1-D19: the caller's identity for the self rules (D7) is the principal name, which will be the user ID once login exists; a caller without a user ID is refused (403). Emails are limited to printable ASCII, so that Java's and PostgreSQL's lowercase conversions agree. `UserAccountLookup` moves to Step 6. Review items left as they are: the advisory lock key is a constant in the repository; the password policy has no list of common passwords (revisit for the Step 6 password change). The administrator rules are serialized with a PostgreSQL transaction-level advisory lock; without it, all four concurrency tests (deactivation, role removal, both mixed, first-administrator creation) failed in every repetition.
+- Migration 005 must not be applied to the shared Compose database until Step 5 is approved.
 
 ## 5. Blocked
 
-| Item | Reason |
-|---|---|
-| SEC-02 to SEC-07 | OIDC provider not chosen. |
+Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice until 2026-12-18; the approach is now decided (own accounts).
 
 ## 6. Missing tasks (required by the documentation, absent from the roadmap)
 
 - DBI-04: credential rotation after the secret exposure.
 - SEC-09: a per-endpoint authorization test matrix, which the roadmap mentions only generally.
-- Migration policy: migrations 001 to 003 are executed on the shared database and immutable, so every schema change adds a new migration.
+- Migration policy: migrations 001 to 004 are executed on the shared database and immutable, so every schema change adds a new migration.
 - OpenAPI documentation check for each new module (Definition of Done requires updated API docs). Swagger UI is `local` profile only.
 - CI pipeline (Phase 10) must include the Docker-dependent Testcontainers build.
 
@@ -192,20 +220,23 @@ Ticket breakdown happens when the chapter is the next to start.
 6. Section 16 timeline: added a "User management" row marked "To be estimated"; no estimate has been agreed yet.
 7. Section 18 (2026-12-18): engineering roles row set to "Backend done, commit f2f16c9, 267 tests passing"; competencies row now names commit f42240c.
 8. Step 4 (2026-12-18): Section 18 gained a question bank row after the engineering roles row. Design documents updated to match the implementation: `database-design.md` §6.1-6.3 (`current_version_number` instead of `current_version_id`, `created_by` deferred to user management, five rubric columns, follow-up table, status transitions) and `api-design.md` §5.6 (rules, `seniorityLevelId` filter, operations) and §5.3 (`displayOrder` in seniority level references).
+9. After Step 4 was committed (2026-12-18): Section 18 question bank row set to "Backend done, commits 16954f6 and a63c742, 349 tests passing, migration 004 applied"; Phase 4 backend tasks now name the delivering step and point to D1-D12.
+10. Authentication decision (2026-12-18): Phase 2 tasks rewritten for own accounts with JWT access tokens and refresh tokens (Steps 5 and 6) instead of OIDC; the dependency note on the identity provider replaced; Section 18 authentication row updated.
+11. Step 5 (2026-12-18): Section 18 gained a user management row. After the Step 5 review: Phase 3 frontend note and the Section 16 estimate note no longer refer to OIDC; `requirements.md` §4.1 and §9 updated (provider and multiple roles resolved); `CLAUDE.md` §5 describes the approved authentication approach (developer's request). Design documents updated: `api-design.md` §5.1 (authentication decision) and §5.2 (implemented user endpoints and rules), §12; `database-design.md` §4.1-4.3 (`app_user`, no ROLE table, `app_user_role`); `architecture.md` §10 and the technology table (authentication approach), §16 (identity provider removed from open decisions).
 
 ## 8. Open questions
 
-- Q-01: Which OIDC/SSO provider? (blocks SEC-02 and later). Should be decided during Phase 4, so the first frontend slice can use real authentication.
-- Q-02: Frontend timing decided on 2026-12-18 (first slice after the Phase 4 backend). Still open: react-router and OpenAPI-generated types (FRN-01).
+- Q-01: Resolved on 2026-12-18: no external identity provider. TechGauge manages its own accounts with email and password, and issues JWT access tokens and refresh tokens (SEC section). SSO can replace the login later (D16).
+- Q-02: Frontend timing decided on 2026-12-18 (first slice after the Phase 4 backend, with login first). Still open: react-router and OpenAPI-generated types (FRN-01).
 - Q-03: Resolved on 2026-12-18: the exposed password is for local development only; accepted risk (DBI-04).
 - Q-04: Should `.claude/agents/*` be committed? (the reviewer agent already is)
 - Q-05: Adopt JSpecify `@NullMarked` package-wide? (optional, low)
-- Q-06: Can users have multiple application roles? (affects SEC-06 and SEC-07)
+- Q-06: Resolved on 2026-12-18: yes, a user has one to four application roles.
 - Q-07: Resolved on 2026-12-18: Step 2 authorized, implemented and approved.
 
 ## 9. Recommended next ticket
 
-**Commit Step 4 (QBK-02 to QBK-07)** after the developer's approval, then apply migration 004 to the Compose database.
+**Review of Step 5 (users)**, then the developer's approval and commit, then applying migration 005. After that, Step 6 (login: SEC-05, SEC-11, SEC-04, with tests).
 
-- After that: the first frontend slice (FRN-01), per the agreed timing.
-- In parallel: decide the OIDC provider (Q-01) before the first frontend slice.
+- In parallel: the FRN-01 decisions (react-router, optional `openapi-typescript`, folder structure).
+- After Step 6: FRN-02, the frontend foundation with the real login.

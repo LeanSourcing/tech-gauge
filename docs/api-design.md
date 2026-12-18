@@ -154,9 +154,7 @@ Responsibilities:
 - Retrieve current authenticated user.
 - Retrieve current user's application permissions.
 
-Authentication endpoints depend on the selected OIDC/SSO integration.
-
-Do not implement a separate password-based login API without an explicit authentication decision.
+Authentication decision (2026-12-18): TechGauge manages its own accounts. Users log in with email and password; the backend issues a JWT access token and a refresh token. The login endpoints (`/api/v1/auth/login`, `/auth/refresh`, `/auth/logout`), `GET /me` and `PUT /me/password` are planned for Step 6 (decisions D9-D19 in `backlog.md`, SEC section). `GET /me/permissions` is dropped until resource-level permissions exist.
 
 ### 5.2 User Management
 
@@ -164,12 +162,24 @@ Do not implement a separate password-based login API without an explicit authent
 GET    /api/v1/users
 GET    /api/v1/users/{userId}
 POST   /api/v1/users
-PATCH  /api/v1/users/{userId}
+PUT    /api/v1/users/{userId}
 PUT    /api/v1/users/{userId}/roles
 PATCH  /api/v1/users/{userId}/status
+POST   /api/v1/users/{userId}/password-reset
 ```
 
-Access: Technical Administrator, with appropriately restricted administrative operations.
+Access: Technical Administrator only. Implemented in Step 5.
+
+Rules:
+- Users: `email` (printable ASCII, unique, stored in lowercase, at most 254 characters), `firstName` and `lastName` (at most 100 characters each), `roles` (one or more of HR, INTERVIEWER, TECHNICAL_ADMIN, HIRING_MANAGER; duplicates ignored).
+- Passwords: 12 to 64 characters and at most 72 bytes in UTF-8 (the BCrypt limit), not blank and not the email address. Passwords set by an administrator (`temporaryPassword` on create and on password reset) are temporary: the user must change them. A password reset also ends a lockout.
+- Responses never contain password data. They include `active`, `mustChangePassword` and `locked` (temporarily blocked after failed logins).
+- `PUT /users/{id}` changes the email and names. `PUT /users/{id}/roles` replaces the roles. Every change requires the user's `version`.
+- At least one active technical administrator must remain (409). Administrators cannot deactivate themselves or remove their own TECHNICAL_ADMIN role (409). These checks are serialized, so two concurrent changes cannot remove the last administrator.
+- Users are deactivated, never deleted.
+- The caller must be identified by a user ID (the principal name). Any other caller is refused with 403, so the rules about one's own account cannot be skipped.
+
+List filters: `role`, `active` and `search` (full name or email). Sort fields: `lastName` (default), `email`, `createdAt`.
 
 ### 5.3 Engineering Roles
 
@@ -553,8 +563,7 @@ The OpenAPI specification should be generated from the backend API implementatio
 
 ## 12. Open API Decisions
 
-- Final authentication and logout flow.
-- OIDC callback and token handling.
+- Final authentication and logout flow. Decided 2026-12-18: own accounts with JWT access tokens and refresh tokens (`backlog.md`, SEC section).
 - Exact pagination response format.
 - Whether API versioning uses URL prefixes only.
 - Whether evaluation corrections use PUT, PATCH or a separate revision endpoint.

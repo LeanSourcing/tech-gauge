@@ -204,9 +204,11 @@ Security principles:
 - Restrict access to expected answers and evaluation rubrics.
 - Maintain audit logs for important operations.
 
-Plan for OIDC/SSO integration.
+Authentication (decided by the developer on 2026-12-18): TechGauge manages its own user accounts. Users log in with email and password; the backend issues a short-lived JWT access token (HS256, 15 minutes) and a rotated refresh token (8 hours, stored only as a hash, in an `HttpOnly` cookie). There is no external identity provider. Users can have several application roles. The approved design decisions are listed in `docs/backlog.md` (SEC section).
 
-Do not invent an authentication provider or implement a production authentication flow without approval.
+Company SSO may replace the password login later; keep roles and authorization checks independent of how users log in.
+
+Do not change the authentication approach, add an identity provider, or introduce temporary authentication or security bypasses without approval.
 
 ## 6. Backend Development Guidelines
 

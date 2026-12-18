@@ -115,7 +115,7 @@ The system must support:
 - Authentication integration.
 - Audit history for important user-management operations.
 
-User identity and authentication should be designed to support future OIDC/SSO integration.
+Authentication (decided 2026-12-18): TechGauge manages its own accounts with email and password, and issues JWT access tokens and refresh tokens. User identity and roles are kept independent of the login, so that company SSO can replace the password login later.
 
 ### 4.2 Role and Seniority Management
 
@@ -532,8 +532,8 @@ Advanced analytics, calendar integrations and AI-assisted features are outside t
 
 The following decisions should be finalized before implementing the corresponding functionality:
 
-- Which OIDC/SSO provider will be used?
-- Can users have multiple application roles?
+- Which OIDC/SSO provider will be used? Resolved on 2026-12-18: none for now; TechGauge manages its own accounts (see §4.1).
+- Can users have multiple application roles? Resolved on 2026-12-18: yes.
 - Can interviewers edit submitted evaluations?
 - What is the approval process for evaluation corrections?
 - Can an interview have multiple interview sessions?

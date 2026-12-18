@@ -416,7 +416,7 @@ The database model must preserve historical interview snapshots.
 
 Use Spring Security.
 
-The intended production authentication approach is OIDC/SSO, subject to confirmation of the identity provider.
+Authentication approach (decided 2026-12-18): TechGauge manages its own accounts. Users log in with email and password, and the backend issues a short-lived JWT access token and a rotated refresh token. There is no external identity provider; company SSO can replace the password login later without changing roles or authorization checks. Details: `backlog.md`, SEC section (D1-D19).
 
 The application must distinguish authentication from authorization.
 
@@ -505,7 +505,7 @@ Do not introduce Kubernetes, message brokers, Redis or distributed infrastructur
 | ORM | Spring Data JPA |
 | Migrations | Liquibase |
 | API | REST |
-| Authentication | OIDC/SSO planned, provider not selected. Until then all endpoints except health (and local API docs) reject unauthenticated requests, and no login mechanism exists |
+| Authentication | Own accounts with JWT access tokens and refresh tokens (decided 2026-12-18; login planned for Step 6). User accounts and roles exist (Step 5). Until login exists, all endpoints except health (and local API docs) reject unauthenticated requests |
 | Testing | Unit + integration + frontend tests |
 | Deployment | Docker planned |
 | Messaging | Not required initially |
@@ -514,7 +514,6 @@ Do not introduce Kubernetes, message brokers, Redis or distributed infrastructur
 
 ## 16. Open Architecture Decisions
 
-- Identity provider and OIDC integration details.
 - Frontend routing library.
 - UI component library and visual design system.
 - Frontend state management requirements.

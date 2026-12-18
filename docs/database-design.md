@@ -94,7 +94,6 @@ Suggested fields:
 | Field | Type | Description |
 |---|---|---|
 | id | UUID | Primary key |
-| external_id | VARCHAR | Identity provider subject, if applicable |
 | email | VARCHAR | Unique email |
 | first_name | VARCHAR | First name |
 | last_name | VARCHAR | Last name |
@@ -102,9 +101,22 @@ Suggested fields:
 | created_at | TIMESTAMP | Creation timestamp |
 | updated_at | TIMESTAMP | Last update |
 
-Authentication-related fields depend on the selected authentication approach.
+Implemented in migration 005 (`005-create-user-tables.yaml`) as table `app_user` (`user` is reserved in PostgreSQL). TechGauge manages its own accounts (decision of 2026-12-18), so the table stores password hashes.
 
-Do not store external identity provider passwords.
+| Column | Type | Rules |
+|---|---|---|
+| email | varchar(254) | Required, printable ASCII (checked by the service), stored in lowercase (check `ck_app_user_email`), unique (`uq_app_user_email`). |
+| first_name, last_name | varchar(100) | Required, not blank. |
+| password_hash | varchar(255) | Required. BCrypt with the algorithm prefix (for example `{bcrypt}`). |
+| must_change_password | boolean | True for passwords set by an administrator. |
+| password_changed_at | timestamptz | Tokens issued before this time are rejected (Step 6). |
+| failed_login_attempts | int | At least 0. Reset by a successful login or a password reset. |
+| locked_until | timestamptz | Set after repeated failed logins (Step 6). |
+| active | boolean | Users are deactivated, never deleted. |
+| version | bigint | Optimistic locking. |
+
+Differences from the suggested fields:
+- No `external_id` (identity provider subject). A later migration adds it if company SSO replaces the password login.
 
 ### 4.2 ROLE
 
@@ -123,6 +135,8 @@ Suggested fields:
 - description
 - created_at
 
+Not created as a table. The four application roles are fixed in code (`ApplicationRole`) because the authorization annotations refer to them; the database checks the codes in `app_user_role`.
+
 ### 4.3 USER_ROLE
 
 Associates users with application roles.
@@ -134,6 +148,8 @@ Suggested fields:
 - assigned_by
 
 A user may have multiple roles if this is enabled by the authorization model.
+
+Implemented in migration 005 as `app_user_role (user_id, role, assigned_at)`: primary key on `(user_id, role)`, foreign key to `app_user`, check `ck_app_user_role_role` on the four role codes, index on `role`. `assigned_at` is filled by the database and kept while the role remains. Users can have several roles (decision of 2026-12-18); the service requires at least one. `assigned_by` waits for audit logging (Phase 10).
 
 ## 5. Engineering Roles and Competencies
 
