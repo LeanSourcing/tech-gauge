@@ -1,0 +1,170 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-engineering-role-table
+      author: techgauge
+      changes:
+        - createTable:
+            tableName: engineering_role
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_engineering_role
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(2000)
+              - column:
+                  name: seniority_level_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_engineering_role_seniority_level
+                    referencedTableName: seniority_level
+                    referencedColumnNames: id
+              - column:
+                  name: default_duration_minutes
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: engineering_role
+            indexName: ix_engineering_role_seniority_level
+            columns:
+              - column:
+                  name: seniority_level_id
+
+  - changeSet:
+      id: 003-add-engineering-role-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table engineering_role
+              add constraint ck_engineering_role_name check (btrim(name) <> ''),
+              add constraint ck_engineering_role_default_duration
+              check (default_duration_minutes between 15 and 480)
+      rollback:
+        - sql:
+            sql: >-
+              alter table engineering_role
+              drop constraint ck_engineering_role_name,
+              drop constraint ck_engineering_role_default_duration
+
+  - changeSet:
+      id: 003-add-engineering-role-active-name-index
+      author: techgauge
+      comment: Names are unique among active engineering roles, ignoring case.
+      changes:
+        - sql:
+            sql: create unique index uq_engineering_role_active_name on engineering_role (lower(name)) where active
+      rollback:
+        - sql:
+            sql: drop index uq_engineering_role_active_name
+
+  - changeSet:
+      id: 003-create-engineering-role-competency-table
+      author: techgauge
+      comment: The primary key also ensures that a competency appears only once per role.
+      changes:
+        - createTable:
+            tableName: engineering_role_competency
+            columns:
+              - column:
+                  name: engineering_role_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_engineering_role_competency_role
+                    referencedTableName: engineering_role
+                    referencedColumnNames: id
+              - column:
+                  name: competency_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_engineering_role_competency_competency
+                    referencedTableName: competency
+                    referencedColumnNames: id
+              - column:
+                  name: weight
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: mandatory
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: minimum_score
+                  type: int
+              - column:
+                  name: expected_score
+                  type: int
+              - column:
+                  name: display_order
+                  type: int
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: engineering_role_competency
+            columnNames: engineering_role_id, competency_id
+            constraintName: pk_engineering_role_competency
+        - createIndex:
+            tableName: engineering_role_competency
+            indexName: ix_engineering_role_competency_competency
+            columns:
+              - column:
+                  name: competency_id
+
+  - changeSet:
+      id: 003-add-engineering-role-competency-checks
+      author: techgauge
+      comment: The total weight per role spans several rows and is enforced by the service.
+      changes:
+        - sql:
+            sql: >-
+              alter table engineering_role_competency
+              add constraint ck_engineering_role_competency_weight check (weight between 1 and 100),
+              add constraint ck_engineering_role_competency_minimum_score
+              check (minimum_score is null or (mandatory and minimum_score between 1 and 5)),
+              add constraint ck_engineering_role_competency_expected_score
+              check (expected_score is null or (expected_score between 1 and 5
+              and (minimum_score is null or expected_score >= minimum_score))),
+              add constraint ck_engineering_role_competency_display_order check (display_order >= 0)
+      rollback:
+        - sql:
+            sql: >-
+              alter table engineering_role_competency
+              drop constraint ck_engineering_role_competency_weight,
+              drop constraint ck_engineering_role_competency_minimum_score,
+              drop constraint ck_engineering_role_competency_expected_score,
+              drop constraint ck_engineering_role_competency_display_order

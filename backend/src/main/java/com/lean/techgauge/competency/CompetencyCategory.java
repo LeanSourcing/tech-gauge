@@ -1,7 +1,7 @@
 package com.lean.techgauge.competency;
 
 /** The fixed list of competency categories. Adding a value also requires a migration of the database check. */
-enum CompetencyCategory {
+public enum CompetencyCategory {
     BACKEND,
     FRONTEND,
     DATA,

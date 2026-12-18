@@ -67,7 +67,7 @@ Step 1 (commit `2f04c21`) is committed and pushed. Evidence: `gradlew clean buil
 | SEN-02 | Entity, repository, service, DTOs | Critical | 🟢 Done | `seniority/SeniorityLevel*`, `Create/UpdateSeniorityLevelRequest`. |
 | SEN-03 | REST API (list, get, create, PUT, PATCH status) with validation and role rules | Critical | 🟢 Done | `SeniorityLevelController`. Tests: `SeniorityLevelApiTests` (30 test methods). |
 | SEN-04 | Persistence and concurrency tests (optimistic locking) | High | 🟢 Done | `SeniorityLevelPersistenceTests`, `SeniorityLevelConcurrencyTests`, `SeniorityLevelServiceTests`. |
-| SEN-05 | Public `SeniorityLevelLookup` contract for engineeringrole | High | 🟡 Planned | Created in ROL-01 (Step 3). Approved decision. |
+| SEN-05 | Public `SeniorityLevelLookup` contract for engineeringrole | High | 🟢 Done | `SeniorityLevelLookup`, `SeniorityLevelReference`, `SeniorityLevelLookupService` (ROL-01). |
 | SEN-06 | Seniority screens | Medium | ⚪ Deferred | Frontend deferred. |
 
 ### COM – Competencies (Phase 3, Step 2)
@@ -81,22 +81,22 @@ Status: COM-01 to COM-05 Done (Step 2, approved on 2026-12-18). "Expected profic
 | COM-03 | Competency service: create, update (PUT), status change, list with filters `category`, `active`, `search`, pagination and sort | Critical | 🟢 Done | COM-02, FND-05 | Reuses `PageQuery`, `SearchPattern`, `TextRules`. Deactivated, never deleted. Conflicts return 409. |
 | COM-04 | Competency REST API and DTOs; list DTO omits evaluation criteria | Critical | 🟢 Done | COM-03 | `GET/POST/PUT/PATCH` per `api-design.md` 5.5. Details with criteria are TECHNICAL_ADMIN only. Lists readable by the four roles. Writes TECHNICAL_ADMIN only. |
 | COM-05 | Competency tests: service, API, persistence, concurrency, authorization per role | Critical | 🟢 Done | COM-04 | Follows the seniority test set. Every role is tested for every endpoint. |
-| COM-06 | Public `CompetencyLookup` contract for engineeringrole | High | 🟡 Planned | COM-03 | Created in ROL-01 (Step 3). |
+| COM-06 | Public `CompetencyLookup` contract for engineeringrole | High | 🟢 Done | COM-03 | `CompetencyLookup`, `CompetencyReference` (without evaluation criteria), `CompetencyLookupService` (ROL-01). `CompetencyCategory` is now public because the reference exposes it. |
 | COM-07 | Competency screens | Medium | ⚪ Deferred | FRN-01 | |
 
 ### ROL – Engineering roles (Phase 3, Step 3)
 
-All tickets: not started. Decisions: migration 003; one seniority level per role; each competency at most once per role; weights are whole percentages 1-100, total never above 100 and exactly 100 for an active role; new roles start inactive; `minimumScore` is optional and only for mandatory competencies; `expectedScore` is optional and at least `minimumScore`; both scores are 1-5; default duration 15-480 minutes; replacing the competency set checks and increments the role version in the same transaction; inactive competencies or levels cannot be newly selected, but existing uses continue and are flagged; `GET /engineering-roles/{id}/competencies` is dropped (details include competencies).
+Status: ROL-01 to ROL-07 implemented on 2026-12-18, awaiting developer review. Implementation choices: names unique among active roles, ignoring case (as for competencies); name 100, description 2000; at most 50 competencies per role; `engineering_role_competency` uses the composite key (role, competency) instead of an `id` column; display order is the list order. Decisions: migration 003; one seniority level per role; each competency at most once per role; weights are whole percentages 1-100, total never above 100 and exactly 100 for an active role; new roles start inactive; `minimumScore` is optional and only for mandatory competencies; `expectedScore` is optional and at least `minimumScore`; both scores are 1-5; default duration 15-480 minutes; replacing the competency set checks and increments the role version in the same transaction; inactive competencies or levels cannot be newly selected, but existing uses continue and are flagged; `GET /engineering-roles/{id}/competencies` is dropped (details include competencies).
 
 | ID | Title | Priority | Status | Dependencies |
 |---|---|---|---|---|
-| ROL-01 | `SeniorityLevelLookup` and `CompetencyLookup` public contracts | Critical | 🟡 Planned | SEN-02, COM-03 |
-| ROL-02 | Migration 003 `engineering_role` and `engineering_role_competency` (unique role+competency, FKs, indexes, check constraints) | Critical | 🟡 Planned | COM-01, SEN-01 |
-| ROL-03 | Entities and repositories | Critical | 🟡 Planned | ROL-02 |
-| ROL-04 | Role service: create (inactive), update, status change, activation rule (weights total 100) | Critical | 🟡 Planned | ROL-01, ROL-03 |
-| ROL-05 | Competency set replacement (`PUT /engineering-roles/{id}/competencies`) with version check and increment, weight and score validation, inactive-reference rule and flagging | Critical | 🟡 Planned | ROL-04 |
-| ROL-06 | Role REST API, DTOs, role-based access | Critical | 🟡 Planned | ROL-05 |
-| ROL-07 | Role tests: weights (boundaries, over 100, activation), scores, duplicates, version conflicts, inactive references, authorization | Critical | 🟡 Planned | ROL-06 |
+| ROL-01 | `SeniorityLevelLookup` and `CompetencyLookup` public contracts | Critical | 🟢 Done | SEN-02, COM-03 |
+| ROL-02 | Migration 003 `engineering_role` and `engineering_role_competency` (unique role+competency, FKs, indexes, check constraints) | Critical | 🟢 Done | COM-01, SEN-01 |
+| ROL-03 | Entities and repositories | Critical | 🟢 Done | ROL-02 |
+| ROL-04 | Role service: create (inactive), update, status change, activation rule (weights total 100) | Critical | 🟢 Done | ROL-01, ROL-03 |
+| ROL-05 | Competency set replacement (`PUT /engineering-roles/{id}/competencies`) with version check and increment, weight and score validation, inactive-reference rule and flagging | Critical | 🟢 Done | ROL-04 |
+| ROL-06 | Role REST API, DTOs, role-based access | Critical | 🟢 Done | ROL-05 |
+| ROL-07 | Role tests: weights (boundaries, over 100, activation), scores, duplicates, version conflicts, inactive references, authorization | Critical | 🟢 Done | ROL-06 |
 | ROL-08 | Role and competency screens (frontend) | Medium | ⚪ Deferred | FRN-01 |
 
 ### FRN – Frontend (Phases 3-9)
@@ -168,9 +168,7 @@ Step 1 (commit `2f04c21`) was approved by the developer on 2026-12-18: FND-01 to
 
 ## 9. Recommended next ticket
 
-**ROL-01 – `SeniorityLevelLookup` and `CompetencyLookup` public contracts**, the first ticket of Step 3.
+**Review of Step 3 (ROL-01 to ROL-07)**, then the developer's approval and commit.
 
-- Its dependencies, SEN-02 and COM-03, are Done.
-- The engineering role module needs these contracts before migration 003 and the role service.
-- It does not depend on OIDC.
-- Per CLAUDE.md, the developer approves the Step 3 implementation plan before work starts.
+- Migration 003 must not be applied to the shared Compose database until Step 3 is approved, because an executed migration can no longer be changed.
+- After approval, Phase 4 (question bank) is next, per the roadmap.

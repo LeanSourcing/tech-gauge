@@ -160,6 +160,19 @@ Suggested fields:
 
 Each engineering role has exactly one seniority level.
 
+Implemented in migration 003 (`003-create-engineering-role-tables.yaml`):
+
+| Column | Type | Rules |
+|---|---|---|
+| name | varchar(100) | Required, not blank. Unique among active roles, ignoring case (partial unique index `uq_engineering_role_active_name` on `lower(name) where active`). |
+| description | varchar(2000) | Optional. |
+| seniority_level_id | uuid | Required. Foreign key to `seniority_level`, indexed. |
+| default_duration_minutes | int | Required, 15–480. |
+| active | boolean | New roles start inactive. |
+| version | bigint | Optimistic locking. Also incremented when the competency set changes. |
+
+The module refers to seniority levels and competencies by ID only (no JPA relation across modules); the database foreign keys enforce the references. Seniority levels and competencies are never deleted, so the references stay valid.
+
 ### 5.2 SENIORITY_LEVEL
 
 Defines the configurable seniority taxonomy. Implemented in migration 001.
@@ -238,6 +251,12 @@ Business rules:
 - minimum_score is the minimum acceptable assessment score. It is optional and allowed only for mandatory competencies.
 - expected_score is the expected proficiency for the role. It is optional and cannot be lower than minimum_score.
 - Both scores use the 1–5 scale.
+
+Implementation notes (migration 003):
+- The table has no `id` column. The composite primary key `(engineering_role_id, competency_id)` identifies a row and enforces that a competency appears once per role. The rows are only ever read and replaced as part of their role (a JPA element collection), so a surrogate key is not needed.
+- `display_order` (0-based) is the position in the list sent by the client.
+- Check constraints cover the weight range, both score ranges, `minimum_score` only when mandatory, and `expected_score >= minimum_score`. The total weight spans several rows and is enforced by the service.
+- `competency_id` is indexed for lookups from the competency side.
 
 ## 6. Question Bank
 

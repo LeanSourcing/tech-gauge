@@ -3,3 +3,5 @@ databaseChangeLog:
       file: db/changelog/changes/001-create-seniority-level-table.yaml
   - include:
       file: db/changelog/changes/002-create-competency-table.yaml
+  - include:
+      file: db/changelog/changes/003-create-engineering-role-tables.yaml

@@ -191,6 +191,19 @@ Responsibilities:
 
 The role details include its competencies. Replacing the competency set requires the current role version and increments it in the same transaction, so two updates based on the same version cannot both succeed.
 
+Reads (list and details) are available to all application roles; writes are restricted to Technical Administrators. Responses never include competency evaluation criteria.
+
+List filters: `active`, `seniorityLevelId` and `search` (name). Sort fields: `name` (default), `defaultDurationMinutes`, `createdAt`. The list does not include competencies.
+
+Role responses contain `seniorityLevel` (`id`, `code`, `name`, `active`). Details also contain `totalWeight` and `competencies` in display order, each with `competency` (`id`, `name`, `category`, `active`), `weight`, `mandatory`, `minimumScore` and `expectedScore`. An `active: false` reference was deactivated after it was selected; it remains in use until it is replaced.
+
+Rules:
+- New roles start inactive. Activation returns 409 unless the competency weights total 100. A role can be activated while it still uses a seniority level or competencies that were deactivated after they were selected; the responses flag them with `active: false`.
+- Names are unique among active roles, ignoring case: renaming an active role or activating a role so that two active roles would share a name returns 409.
+- POST and PUT require an existing, active seniority level. A role may keep its current level after the level is deactivated.
+- `PUT /competencies` takes `{"version": n, "competencies": [...]}` with at most 50 items; the list order becomes the display order. Each item has `competencyId`, `weight` (1–100), `mandatory`, and optional `minimumScore` and `expectedScore` (1–5). Rule violations return 400 with all invalid fields in list order, for example `competencies[2].minimumScore`: unknown, duplicate or newly selected inactive competencies; `minimumScore` on an optional competency; `expectedScore` below `minimumScore`; weights totalling more than 100, or not exactly 100 for an active role.
+- PUT on the role replaces `name`, `description`, `seniorityLevelId` and `defaultDurationMinutes`; the status and the competency set have their own endpoints.
+
 ### 5.4 Seniority Levels
 
 ```text

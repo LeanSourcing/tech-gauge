@@ -47,12 +47,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler implemen
     record FieldProblem(String field, String message) {
     }
 
+    private static final Comparator<FieldProblem> FIELD_ORDER =
+            Comparator.comparing(FieldProblem::field).thenComparing(FieldProblem::message);
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         List<FieldProblem> errors = ex.getBindingResult().getFieldErrors().stream()
                 .map(ApiExceptionHandler::toFieldProblem)
-                .sorted(Comparator.comparing(FieldProblem::field).thenComparing(FieldProblem::message))
+                .sorted(FIELD_ORDER)
                 .toList();
         return handleExceptionInternal(ex, validationProblem(errors), headers, status, request);
     }
@@ -86,7 +89,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler implemen
 
     @ExceptionHandler
     ProblemDetail handleInvalidField(InvalidFieldException ex) {
-        return validationProblem(List.of(new FieldProblem(ex.getField(), ex.getMessage())));
+        return validationProblem(ex.getViolations().stream()
+                .map(violation -> new FieldProblem(violation.field(), violation.message()))
+                .toList());
     }
 
     @ExceptionHandler
