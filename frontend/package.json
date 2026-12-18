@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "lint:docker": "docker run --rm -v .:/app -v /app/node_modules -w /app node:24-alpine sh -c \"npm ci --ignore-scripts --no-audit --no-fund && npm run lint\"",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"

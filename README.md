@@ -34,3 +34,5 @@ run `docker compose down -v`, which deletes the local data.
 
 - Backend: `cd backend`, then `./gradlew build` (Docker must be running)
 - Frontend: `cd frontend`, then `npm test`, `npm run build` and `npm run lint`
+  - If Windows Smart App Control blocks oxlint's native module, run `npm run lint:docker` instead. It runs the same lint in a Linux container (Docker required) using the versions in `package-lock.json`.
+  - GitHub Actions (`.github/workflows/frontend.yml`) runs lint, tests and the build for every push to `main` and every pull request that changes the frontend.

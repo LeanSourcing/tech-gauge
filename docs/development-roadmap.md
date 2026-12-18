@@ -162,14 +162,36 @@ Create the foundation of the technical assessment framework.
 
 ### Backend Tasks
 
-- Implement engineering role management.
-- Implement seniority levels.
-- Implement competency management.
-- Implement role-to-competency relationships.
-- Implement competency weights.
-- Implement mandatory competency thresholds.
-- Implement validation rules.
-- Add unit and integration tests.
+The backend is delivered in three steps. Each step includes its migration, tests and documentation updates and is reviewed and approved before the next one starts.
+
+Step 1 – Shared API building blocks and seniority levels (done, commit `2f04c21`):
+- Implement shared error handling (RFC 9457), pagination, search and text validation.
+- Implement seniority levels (migration 001).
+- Add unit, integration, persistence and authorization tests.
+
+Step 2 – Competencies:
+- Implement competency management (migration 002) with the fixed category list.
+- Restrict the competency details endpoint, which includes the evaluation criteria, to Technical Administrators.
+- Add unit, integration, persistence and authorization tests.
+
+Step 3 – Engineering roles:
+- Create the public `SeniorityLevelLookup` and `CompetencyLookup` contracts used by the engineering role module.
+- Implement engineering role management (migration 003).
+- Implement role-to-competency relationships with weights and mandatory competency thresholds.
+- Implement the validation rules below.
+- Add unit, integration, persistence and authorization tests.
+
+Approved engineering role rules:
+- Each engineering role has exactly one seniority level.
+- Competencies are reusable; a competency can appear only once per role.
+- Weights are whole percentages from 1 to 100. Their total can never exceed 100 and must equal 100 for an active role.
+- New roles start inactive.
+- `minimumScore` is the minimum acceptable assessment score. It is optional and allowed only for mandatory competencies.
+- `expectedScore` is the expected proficiency for the role. It is optional and must not be lower than `minimumScore`.
+- Both scores range from 1 to 5.
+- The default interview duration is between 15 and 480 minutes.
+- Replacing a role's competency set requires the current role version and increments it in the same transaction, so two updates based on the same version cannot both succeed.
+- Inactive competencies and seniority levels cannot be newly selected; existing uses remain and are flagged.
 
 ### Frontend Tasks
 
@@ -473,6 +495,8 @@ Security:
 - Review sensitive information exposure.
 - Review input validation.
 - Review secrets management.
+- Confirm that the database password committed in early Git history (commit `b4b76ae`) has been rotated.
+- Decide whether Claude Code agent definitions (`.claude/agents/`) are committed to the repository.
 - Review authentication integration.
 
 Audit:
@@ -619,6 +643,7 @@ Initial planning estimate for one experienced developer using AI-assisted develo
 |---|---:|
 | Foundation and infrastructure | 3–4 days |
 | Authentication and authorization (excluding user management) | 2–4 days |
+| User management | To be estimated |
 | Competencies and roles | 2–3 days |
 | Question bank | 3–4 days |
 | Interview templates | 2–3 days |
@@ -662,7 +687,7 @@ Update this section as development progresses.
 
 | Item | Status |
 |---|---|
-| Root Git repository | In progress / verify |
+| Root Git repository | Created and pushed |
 | IntelliJ project | Created |
 | Spring Boot backend | Created |
 | React frontend | Created |
@@ -671,8 +696,10 @@ Update this section as development progresses.
 | CLAUDE.md | Initial version prepared |
 | Product documentation | Initial version prepared |
 | Authentication | Deny-by-default baseline only, identity provider not selected |
-| Seniority levels | Backend implemented, awaiting review |
-| Competencies, engineering roles | Not started |
+| Shared API building blocks (error handling, pagination, search, text validation) | Done, commit `2f04c21` |
+| Seniority levels (Phase 3, Step 1) | Backend done, commit `2f04c21`, 115 tests passing |
+| Competencies (Phase 3, Step 2) | Not started, decisions approved |
+| Engineering roles (Phase 3, Step 3) | Not started, decisions approved |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.
