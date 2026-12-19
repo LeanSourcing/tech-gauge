@@ -1,0 +1,20 @@
+.state {
+  margin: var(--space-4) 0;
+  color: var(--color-text-muted);
+}
+
+.error {
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius);
+  background: var(--color-danger-surface);
+}
+
+.error p {
+  margin: 0 0 var(--space-2);
+}
+
+.error p:last-child {
+  margin-bottom: 0;
+}

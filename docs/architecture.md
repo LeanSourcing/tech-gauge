@@ -88,8 +88,11 @@ The application should be independently testable at module level while remaining
 | TypeScript | Static typing |
 | Vite | Development server and build |
 | React Hooks | Component state and lifecycle |
+| React Router (8.x, declarative mode) | Routing and route guards (approved 2026-12-19, FRN-01) |
+| CSS modules | Component styles, built into Vite |
+| Vitest, React Testing Library, `user-event`, `jest-dom` | Frontend tests |
 
-Additional frontend libraries should be introduced only when a concrete requirement justifies them.
+Additional frontend libraries should be introduced only when a concrete requirement justifies them. Decided against for now (FRN-01, 2026-12-19): a server-state library (TanStack Query), a form library, a component library, generated API types and MSW; each has a revisit point in `backlog.md` (FRN section).
 
 ### Testing
 
@@ -321,53 +324,37 @@ The remaining module dependency graph should be refined during implementation.
 
 ## 7. Frontend Architecture
 
-The frontend should be organized by business features.
-
-Suggested structure:
+The frontend is organized by business features (decided 2026-12-19, FRN-01 D11 in `backlog.md`).
 
 ```text
 frontend/src/
-├── app/
-│   ├── App.tsx
-│   ├── routes/
-│   └── providers/
-│
+├── main.tsx
+├── app/                    # App, routes, route guards (RequireAuth, RequireRole), layout and navigation,
+│                           # error boundary, home, 403 and 404 pages
+├── shared/
+│   ├── api/                # fetch wrapper, problem details, pagination, in-memory token, refresh
+│   ├── components/         # LoadingState, ErrorState, EmptyState, Pagination, FormField, ConflictMessage
+│   ├── hooks/              # data loading (useAsync)
+│   └── config.ts           # API base path (/api/v1), page size
 ├── features/
-│   ├── authentication/
-│   ├── dashboard/
-│   ├── candidates/
-│   ├── competencies/
-│   ├── question-bank/
-│   ├── interview-templates/
-│   ├── interviews/
-│   ├── evaluations/
-│   ├── reports/
-│   └── user-management/
-│
-├── components/
-│   ├── common/
-│   └── layout/
-│
-├── services/
-│   └── api/
-│
-├── hooks/
-├── types/
-├── utils/
-└── main.tsx
+│   ├── auth/               # login, logout, password change, current user
+│   ├── seniority/
+│   ├── competency/
+│   ├── engineeringrole/
+│   ├── questionbank/
+│   └── user/
+│       (each: api.ts, types.ts, hooks, components/, pages/, tests next to the code)
+└── test/                   # test setup, render helpers, fetch stubs
 ```
 
-Responsibilities:
+Rules:
 
-- `app`: application initialization, routing and providers.
-- `features`: feature-specific UI and behavior.
-- `components`: reusable UI components.
-- `services/api`: backend communication.
-- `hooks`: reusable React hooks.
-- `types`: shared frontend TypeScript types.
-- `utils`: generic utilities.
-
-Avoid placing business logic inside presentation components.
+- Feature folders are named after the backend modules. Features import from `shared` and from `auth` (the current user) only, never from each other. `shared` never imports from features; the layout and navigation, which need the current user, are in `app/`.
+- API calls live in each feature's `api.ts` and use the shared client; components never call `fetch` directly.
+- API types are written by hand per feature and match the backend DTOs.
+- The access token is kept in memory only. The refresh token is an `HttpOnly` cookie that the frontend cannot read.
+- Route guards only shape the UI; the backend enforces all access.
+- Business logic stays out of presentation components.
 
 ## 8. API Communication
 
@@ -382,7 +369,7 @@ Use a centralized API client.
 
 Do not hardcode backend URLs throughout components.
 
-Configure the frontend development proxy or an environment-based API base URL.
+The frontend uses relative URLs under `/api/v1`. In development the Vite proxy forwards `/api` to the backend, so the frontend and the API share one origin (no CORS) and the refresh token cookie works.
 
 All API operations must handle:
 - Loading states.
@@ -514,9 +501,7 @@ Do not introduce Kubernetes, message brokers, Redis or distributed infrastructur
 
 ## 16. Open Architecture Decisions
 
-- Frontend routing library.
-- UI component library and visual design system.
-- Frontend state management requirements.
+- UI component library and visual design system (none for now; revisit for complex widgets).
 - Exact API versioning strategy.
 - Deployment environment.
 - File and CV storage strategy.

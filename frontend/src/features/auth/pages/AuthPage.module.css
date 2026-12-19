@@ -1,0 +1,23 @@
+.page {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8) var(--space-4);
+}
+
+.card {
+  width: 100%;
+  max-width: 26rem;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.card h1 {
+  margin-top: 0;
+}
+
+.success {
+  margin: var(--space-4) 0;
+  color: var(--color-success);
+}

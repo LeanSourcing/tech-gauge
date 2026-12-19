@@ -1,0 +1,38 @@
+import { describe, expect, test } from 'vitest'
+import { ApiError, errorMessage, fieldErrors } from './problem'
+
+const invalid = new ApiError(400, {
+  detail: 'The request contains invalid data.',
+  errors: [
+    { field: 'name', message: 'must not be blank' },
+    { field: 'name', message: 'is too long' },
+    { field: 'rubric[1].description', message: 'is required' },
+  ],
+})
+
+describe('fieldErrors', () => {
+  test('keeps the first message per form field and lists the others', () => {
+    expect(fieldErrors(invalid, ['name', 'code'])).toEqual({
+      byField: { name: 'must not be blank' },
+      other: ['rubric[1].description: is required'],
+    })
+  })
+
+  test('is empty for other errors', () => {
+    expect(fieldErrors(new Error('x'), ['name'])).toEqual({ byField: {}, other: [] })
+    expect(fieldErrors(new ApiError(409, { detail: 'Conflict' }), ['name'])).toEqual({ byField: {}, other: [] })
+  })
+})
+
+describe('errorMessage', () => {
+  test.each([
+    [new ApiError(0, null), 'The server cannot be reached. Check your connection and try again.'],
+    [new ApiError(500, { detail: 'NullPointerException at line 42' }), 'Something went wrong on the server. Try again later.'],
+    [new ApiError(403, { detail: 'Access is denied.' }), 'You do not have permission to do this.'],
+    [new ApiError(401, { detail: 'Invalid email or password.' }), 'Invalid email or password.'],
+    [new ApiError(404, null), 'The request failed. Try again.'],
+    [new TypeError('x is undefined'), 'Something went wrong. Try again.'],
+  ])('%s', (error, message) => {
+    expect(errorMessage(error)).toBe(message)
+  })
+})

@@ -11,7 +11,9 @@ See [docs](docs) for requirements, architecture, database, API and roadmap.
 
 ## Run locally
 
-1. Copy `.env.example` to `.env` and set `DB_PASSWORD`. The file is ignored by Git.
+1. Copy `.env.example` to `.env` and set `DB_PASSWORD`, `TECHGAUGE_JWT_SECRET` (for example the output of
+   `openssl rand -base64 32`), and `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` for the first administrator.
+   The file is ignored by Git.
 2. Start PostgreSQL on port 5433: `docker compose up -d`
 3. Start the backend: `cd backend`, then `./gradlew bootRun`
 4. Start the frontend: `cd frontend`, then `npm install` and `npm run dev`
@@ -25,7 +27,8 @@ See [docs](docs) for requirements, architecture, database, API and roadmap.
 `bootRun` uses the `local` Spring profile by default. When running `BackendApplication` from IntelliJ,
 set the active profile to `local` in the run configuration.
 
-There is no login yet: the identity provider has not been selected, so all other endpoints return 401.
+Open http://localhost:5173 and log in as the first administrator. The administrator password from `.env` is
+temporary: the app asks for a new one at the first login. See `frontend/README.md`.
 
 PostgreSQL applies the `.env` credentials only when its volume is first created. After changing them,
 run `docker compose down -v`, which deletes the local data.

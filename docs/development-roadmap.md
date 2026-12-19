@@ -694,7 +694,7 @@ Update this section as development progresses.
 | Liquibase | Enabled and verified |
 | CLAUDE.md | Initial version prepared |
 | Product documentation | Initial version prepared |
-| Authentication | Deny-by-default baseline only. Approach decided 2026-12-18: own accounts with JWT access tokens and refresh tokens, multiple roles per user; Steps 5 (users) and 6 (login) planned |
+| Authentication | Done: own accounts with JWT access tokens and rotated refresh tokens, multiple roles per user (Steps 5 and 6) |
 | Shared API building blocks (error handling, pagination, search, text validation) | Done, commit `2f04c21` |
 | Seniority levels (Phase 3, Step 1) | Backend done, commit `2f04c21`, 115 tests passing |
 | Competencies (Phase 3, Step 2) | Backend done, commit `f42240c`, approved 2026-12-18, migration 002 applied |
@@ -702,6 +702,7 @@ Update this section as development progresses.
 | Question bank (Phase 4, Step 4) | Backend done, commits `16954f6` and `a63c742`, 349 tests passing, migration 004 applied |
 | User management (Phase 2, Step 5) | Backend done, commit `4b4e4b5`, 442 tests passing, migration 005 applied |
 | Login (Phase 2, Step 6) | Backend done, commit `14b87bb`, 485 tests passing, migration 006 applied |
+| Frontend foundation (FRN-02, Step 7) | Implemented and reviewed, 61 frontend tests passing, awaiting commit |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

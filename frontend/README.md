@@ -1,32 +1,47 @@
-# React + TypeScript + Vite
+# TechGauge frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19, TypeScript, Vite and React Router 8 (declarative mode). The decisions behind this setup are recorded in
+`docs/backlog.md` (FRN section, D1-D14) and `docs/architecture.md` §7.
 
-Currently, two official plugins are available:
+## Run against the local backend
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Start PostgreSQL and the backend as described in the root `README.md`. `.env` needs `TECHGAUGE_JWT_SECRET`, and
+   `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` for the first administrator.
+2. `npm install`, then `npm run dev`, and open http://localhost:5173.
+3. Log in as the first administrator. The password from `.env` is temporary: the app asks for a new one first.
 
-## React Compiler
+The Vite dev server forwards `/api` to http://localhost:8080. The frontend and the API therefore share one origin, and
+the browser sends the refresh token cookie (`HttpOnly`, `SameSite=Strict`, path `/api/v1/auth`) to the login endpoints.
+The backend's `local` profile leaves out the cookie's `Secure` flag, because the dev server uses plain HTTP.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Commands
 
-## Expanding the Oxlint configuration
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Development server with hot reload |
+| `npm test` | Unit and component tests (Vitest, React Testing Library) |
+| `npm run build` | Type check and production build |
+| `npm run lint` | oxlint. If Windows Smart App Control blocks it, use `npm run lint:docker` |
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Structure
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```text
+src/
+├── app/        # App, routes, route guards, layout, navigation, error boundary, home, 403 and 404 pages
+├── shared/     # API client, shared components and hooks; never imports from features
+├── features/   # one folder per backend module: api.ts, types.ts, pages/, tests next to the code
+└── test/       # test setup, fetch stubs, fixtures, renderApp
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Login handling
+
+- The access token is kept in memory only. After a page load, the app restores the login with `POST /auth/refresh`.
+- A 401 from any other endpoint starts one shared refresh and repeats the request once. If the login has ended, the
+  login page opens and returns to the requested page afterwards.
+- While a user has a temporary password, only the password change is available.
+- Route guards and the navigation only shape the UI. The backend checks every request.
+
+## Tests
+
+Tests stub `fetch` (`src/test/fetchStub.ts`) and render the whole app with `renderApp(path)`, so they cover routing,
+the login handling and the API calls together. Query elements by role and label.

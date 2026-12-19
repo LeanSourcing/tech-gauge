@@ -13,14 +13,14 @@ Priority values: Critical, High, Medium, Low.
 
 | Phase | Chapter | State |
 |---|---|---|
-| 0 | FND – Foundation | Backend and frontend skeletons exist. Frontend is the Vite template only. |
+| 0 | FND – Foundation | Backend and frontend skeletons exist. Frontend is the Vite template only; its foundation is planned as FRN-02 (Step 7). |
 | 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migrations 001 (seniority levels), 002 (competencies), 003 (engineering roles), 004 (question bank), 005 (users) and 006 (refresh tokens, `app_user.tokens_valid_from`), all applied to the Compose database. |
 | 2 | SEC – Authentication and authorization | Backend Done. Own accounts with JWT access tokens and rotated refresh tokens, multiple roles (decided 2026-12-18, D1-D19). Step 5 (users, `4b4e4b5`) and Step 6 (login, `14b87bb`) Done. Open: SEC-08 (screens, with the frontend) and SEC-09 (role matrix with real tokens). |
 | 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Frontend deferred to the first frontend slice after Phase 4 (FRN). |
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Frontend in the first frontend slice (FRN-04). |
 | 5-11 | TPL, CAN, INT, EVA, RPT, AUD, AI | Not started. |
 
-The Phase 3 and Phase 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`) and Step 4 (`16954f6` and `a63c742`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 349 of 349 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
+The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
 
 ---
 
@@ -160,14 +160,48 @@ Status: decisions D1-D12 approved by the developer on 2026-12-18. QBK-02 to QBK-
 
 ### FRN – Frontend (Phases 3-9)
 
-Timing (agreed with the developer on 2026-12-18): the first frontend slice starts right after the Phase 4 backend. It covers the admin area (seniority levels, competencies, engineering roles, questions). From Phase 5 on, backend and frontend are built together per module. Updated 2026-12-18: login (Steps 5 and 6) comes before FRN-02, so the frontend is built against real tokens from the start; the FRN-01 decisions can be made in parallel.
+Timing (agreed with the developer on 2026-12-18): the first frontend slice starts after the Phase 4 backend and the login (Steps 5 and 6), so the frontend is built against real tokens from the start. It covers the admin area (seniority levels, competencies, engineering roles, questions). From Phase 5 on, backend and frontend are built together per module.
+
+Status: FRN-01 decisions D1-D14 approved by the developer on 2026-12-19 (recommended by the planner, checked against the code; React Router 8 confirmed by the developer). FRN-02 (Step 7) approved and implemented on 2026-12-19, reviewed (APPROVED WITH COMMENTS, items fixed), uncommitted.
+
+Current frontend (checked 2026-12-19): React 19.3, TypeScript 7, Vite 8 (dev proxy `/api` to `http://localhost:8080`), Vitest 5 with jsdom, React Testing Library, oxlint (FND-04: `npm run lint:docker`, and CI on Node 24). `src/` is still the Vite template.
+
+- D1 Routing: `react-router` (new dependency, approved), declarative mode (`BrowserRouter`, `Routes`, `Route`, `Outlet`, `Navigate`; `MemoryRouter` in tests), imported from the single `react-router` package. Version: the current major, 8.x (8.5.5 on 2026-12-19). The planner recommended v7, but v8 has been stable since June 2026, keeps declarative mode, and its documentation calls the upgrade from v7 non-breaking; it needs React 19.2.7+ and Node 22.22+ (both met). No data router (loaders and actions) for now.
+- D2 Route guards: `RequireAuth` (sends anonymous users to `/login`, remembering the requested page), `RequireRole` (shows a 403 page) and a forced redirect to `/change-password` while `mustChangePassword` is true. Guards only shape the UI; the backend enforces access, and 401 and 403 responses are always handled.
+- D3 API types: written by hand per feature (`features/<feature>/types.ts`), matching the backend DTOs; no generated types and no `openapi-fetch` for now. Revisit `openapi-typescript` (dev dependency, needs approval) when the types drift or the question bank forms start (FRN-04).
+- D4 API client: a small typed wrapper over `fetch` in `shared/api` with relative URLs under `/api/v1` (one constant in `shared/config.ts`, no environment variable until a deployment needs another origin). Errors become an `ApiError` with the status and the RFC 9457 problem detail, including `errors[]`.
+- D5 Tokens (backend decisions D11-D14): the access token is kept in memory only, in a module of `shared/api` (never in `localStorage`, `sessionStorage`, logs or URLs). On page load the app calls `POST /auth/refresh` (the browser sends the `HttpOnly` cookie) and shows a loading screen until it knows whether the user is logged in. A 401 from any other endpoint starts one shared refresh (concurrent 401s wait for the same one) and retries the request once; login, refresh and logout are never retried; a failed refresh logs the user out locally and shows the login page. Logout calls `POST /auth/logout` and clears the local state even if the call fails. The login and refresh responses already contain the user (`user.mustChangePassword`, roles), and `PUT /me/password` returns new tokens, so no extra call is needed after a password change. Each tab refreshes on its own (the backend's 10-second grace period covers simultaneous refreshes); logging out all tabs at once is deferred.
+- D6 Current user: an `AuthProvider` (React context) holds the status (loading, anonymous, authenticated) and the current user; no state management library.
+- D7 Data loading: small hooks of our own (loading, error, data, reload, abort when the component unmounts), including one for paged lists. No TanStack Query until a screen needs shared caching or invalidation across screens; that need must be shown first.
+- D8 Forms: controlled components and a shared `FormField` (label, `aria-invalid`, error text linked with `aria-describedby`). Client checks only for required fields and lengths; the backend is the source of truth. `errors[]` are mapped to fields; errors without a matching field go to a summary with `role="alert"`. Updates send `version`; a 409 shows a conflict message with a reload action. No form library for now (revisit for the question form, FRN-04).
+- D9 Styling: plain CSS with CSS modules (built into Vite) and CSS variables for colours, spacing and the focus ring. Semantic HTML, the native `<dialog>` for confirmations. No component library for now (revisit for complex widgets such as multi-selects).
+- D10 Accessibility: visible focus, a skip link, `aria-live` for loading and error messages, focus moves to the page heading after navigation, tables with headers, password fields with `autocomplete` (`current-password`, `new-password`).
+- D11 Folder structure (replaces the suggestion in `architecture.md` §7): `app/` (App, providers, routes, guards), `shared/` (`api/`, `components/`, `layout/`, `hooks/`, `utils/`, `config.ts`), `features/<feature>/` with `api.ts`, `types.ts`, hooks, `components/` and `pages/`, and tests next to the code, `test/` (setup, render helpers, fetch stubs). Feature folders are named after the backend modules (`auth`, `seniority`, `competency`, `engineeringrole`, `questionbank`, `user`). Features import from `shared` and from `auth` (current user) only, never from each other.
+- D12 Testing: Vitest and React Testing Library, querying by role and label. New dev dependencies (approved): `@testing-library/user-event` (realistic typing and clicks) and `@testing-library/jest-dom` (matchers such as `toBeInTheDocument` and `toHaveAccessibleName`; 8.x supports Vitest 5). API calls are mocked by stubbing `fetch` with a small helper; MSW is reconsidered when there are several feature test suites (FRN-03).
+- D13 Errors and pages: one top-level error boundary with a reload action, a 404 page and a 403 page. Server errors (5xx) and network failures show a generic message with a retry, never the raw `detail`.
+- D14 Language and dates: English only, no i18n. Dates are formatted with `Intl.DateTimeFormat` in the browser's locale and time zone (the backend sends ISO-8601 timestamps); no date library.
+
+FRN-02 plan (Step 7, frontend foundation; approved 2026-12-19, implemented):
+
+1. Dependencies and clean-up: add `react-router` (8.x), and as dev dependencies `@testing-library/user-event` and `@testing-library/jest-dom` (registered in `src/test/setup.ts`). Remove the Vite template (`App.css`, `assets/`, template markup and test) and create the folder structure (D11).
+2. `shared/api`: `http.ts` (JSON requests, `ApiError` from problem details), `problem.ts` (problem detail and field error types, `errors[]` to a field map), `pagination.ts` (`PageResponse`), the in-memory token store and the shared refresh with one retry. Unit tests: problem parsing, field mapping, the Authorization header, one refresh for several concurrent 401s, retry once, no retry for the auth endpoints, logout after a failed refresh, network errors.
+3. `features/auth`: API calls (login, refresh, logout, `/me`, password change), `AuthProvider` (refresh on page load), `LoginPage`, `ChangePasswordPage` (forced and voluntary), logout. Tests: startup with and without a valid cookie, login success, the generic login error, field errors, the forced password change, logout.
+4. `app/`: routes, `RequireAuth`, `RequireRole`, the layout (header with the user's name and logout, navigation that shows only the areas the user's roles can use), home page, 403 and 404 pages, error boundary. Tests: each guard, the navigation per role, the unknown route.
+5. Shared UI: `LoadingState`, `ErrorState` (with retry), `EmptyState`, `Pagination`, `FormField`, the conflict message (409). Tests for each.
+6. First screen, as a proof of the pattern: the seniority level list (`GET /api/v1/seniority-levels`: all roles; search, active filter, pagination; loading, error and empty states). Creating and editing levels stay in FRN-03.
+7. Documentation: `architecture.md` §3 and §7 (done with this plan), the frontend README (how to run against the local backend), backlog and roadmap.
+
+Done when `npm run build`, `npm test` and `npm run lint:docker` pass, CI passes, and a manual check against the local backend shows: login, reloading the page without being logged out, the seniority list, logout, the forced password change for a user with a temporary password, and a user without the technical administrator role not seeing administrator navigation. The manual check needs `TECHGAUGE_JWT_SECRET` and the administrator variables in `.env`.
+
+Not in FRN-02: create and edit screens (FRN-03, FRN-04), user management screens (SEC-08), logging out all tabs at once, generated API types, MSW.
 
 | ID | Title | Priority | Status | Notes |
 |---|---|---|---|---|
-| FRN-01 | Frontend foundation decisions: login page and token handling (access token in memory, one refresh at a time, retry once after refresh, login page when refresh fails, password change when required), react-router (new dependency, needs approval), optional OpenAPI-generated types (`openapi-typescript`, needs approval), feature folder structure | High | 🔵 Ready | Can be decided now. New dependencies need the developer's approval. No temporary authentication or security bypass. |
-| FRN-02 | Layout and routing, API client layer, problem-detail error handling (field errors from `errors[]`), shared UI (loading, error, empty states, pagination), optimistic-locking conflict handling, login and logout | High | ⚪ Deferred | FRN-01, SEC-05 |
-| FRN-03 | Admin screens: seniority levels, competencies, engineering roles (covers SEN-06, COM-07, ROL-08) | Medium | ⚪ Deferred | FRN-02 |
-| FRN-04 | Question bank screens (QBK-08) | Medium | ⚪ Deferred | FRN-02, QBK-06 |
+| FRN-01 | Frontend foundation decisions (D1-D14) | High | 🟢 Done | Approved by the developer on 2026-12-19. |
+| FRN-02 | Frontend foundation (Step 7): dependencies, folder structure, API client with token refresh, login, logout and password change, route guards, layout and role-based navigation, error and 404/403 pages, shared UI, seniority level list | High | In Progress | FRN-01, SEC-05. Implemented and reviewed, uncommitted (§4). |
+| FRN-03 | Admin screens: seniority levels (create, edit, status), competencies, engineering roles (covers SEN-06, COM-07, ROL-08) | Medium | 🟡 Planned | FRN-02. Reconsider MSW here. |
+| FRN-04 | Question bank screens (QBK-08) | Medium | 🟡 Planned | FRN-02, QBK-06. Reconsider a form library and generated types here. |
+| FRN-05 | Log out all open tabs at once (for example `BroadcastChannel`, never carrying tokens) | Low | ⚪ Deferred | FRN-02. Known risk until then: all tabs share one rotating refresh cookie. Two tabs refreshing within the 10-second grace period are fine; a tab that presents a rotated token after the grace period ends the login family for every tab (by design, as theft detection), and the user has to log in again. |
 
 ### Later chapters (not started)
 
@@ -196,7 +230,10 @@ Ticket breakdown happens when the chapter is the next to start.
 
 ## 4. Current work
 
-- Nothing in progress. Next: the FRN-01 decisions (§9).
+- FRN-02 (Step 7, frontend foundation) is implemented, reviewed and uncommitted. 61 of 61 frontend tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. Installed: `react-router` 8.5.5, and as dev dependencies `@testing-library/user-event` 14.6.15 and `@testing-library/jest-dom` 8.0.0.
+- Checked live on 2026-12-19 through the Vite dev server against the local backend (temporary check user, deleted afterwards): the app and a deep link are served; login sets the refresh cookie for `localhost`, path `/api/v1/auth`; a temporary-password token gets 403 on the seniority list; the password change, the refresh with the cookie (page reload), the seniority list, 403 on the users endpoint for HR, logout and the rejected refresh after logout all behaved as designed. The screens themselves have not been checked in a browser yet (developer).
+- Review of FRN-02 on 2026-12-19: APPROVED WITH COMMENTS, no blocking or major items. Fixed: the page to return to after the login is accepted only as a path within the application (never `//` or `/\`); a page number past the end offers the first page; an unknown status in the address is ignored; the search box follows the address; a refresh that finishes after a logout is ignored (a counter changes with every logout); new tests for these, for the next login after a logout starting on the home page, and for a user without roles getting the no-access page. The two-tab risk is noted at FRN-05. Each new guard was removed once on purpose and its test failed.
+- Beyond the plan: the layout and navigation are in `app/`, not `shared/layout`, because they need the current user and `shared` never imports from features. `useAsync` takes a key that names the request instead of a dependency list (no state set synchronously in effects; `load` is called through `useEffectEvent`). No `/me` call and no date formatting yet: login, refresh and password change already return the user, and no screen shows dates. `public/icons.svg` (Vite template) removed. The root README no longer says there is no login.
 - Developer action before running the backend locally: set `TECHGAUGE_JWT_SECRET` (for example `openssl rand -base64 32`), `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` in `.env`. The backend does not start without the secret; without the administrator variables it warns that no administrator exists.
 
 ## 5. Blocked
@@ -237,4 +274,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-**FRN-01: frontend decisions** (react-router, optional `openapi-typescript`, folder structure), for the developer to approve. Then **FRN-02**, the frontend foundation with the real login (access token in memory, refresh on page load, the refresh cookie handled by the browser).
+The developer's check of FRN-02 (Step 7) in a browser, then the commit. After that: FRN-03 (create and edit screens for seniority levels, competencies and engineering roles).
