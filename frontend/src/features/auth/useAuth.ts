@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { AuthState } from './session'
+import type { ApplicationRole } from './types'
 
 export interface AuthContextValue {
   state: AuthState
@@ -18,4 +19,10 @@ export function useAuth(): AuthContextValue {
     throw new Error('useAuth must be used inside AuthProvider')
   }
   return value
+}
+
+/** Whether the logged-in user has the role. Only shapes the UI: the backend enforces access. */
+export function useHasRole(role: ApplicationRole): boolean {
+  const { state } = useAuth()
+  return state.status === 'authenticated' && state.user.roles.includes(role)
 }

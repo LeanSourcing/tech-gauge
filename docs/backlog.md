@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-19, against commit `14b87bb` (Step 6, login), approved by the developer and applied to the Compose database.
+**Last synchronized:** 2026-12-19, against commit `2b6a587` (Step 7, frontend foundation, FRN-02).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -13,10 +13,10 @@ Priority values: Critical, High, Medium, Low.
 
 | Phase | Chapter | State |
 |---|---|---|
-| 0 | FND – Foundation | Backend and frontend skeletons exist. Frontend is the Vite template only; its foundation is planned as FRN-02 (Step 7). |
+| 0 | FND – Foundation | Backend and frontend skeletons exist. Frontend foundation Done (FRN-02, Step 7, `2b6a587`). |
 | 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migrations 001 (seniority levels), 002 (competencies), 003 (engineering roles), 004 (question bank), 005 (users) and 006 (refresh tokens, `app_user.tokens_valid_from`), all applied to the Compose database. |
 | 2 | SEC – Authentication and authorization | Backend Done. Own accounts with JWT access tokens and rotated refresh tokens, multiple roles (decided 2026-12-18, D1-D19). Step 5 (users, `4b4e4b5`) and Step 6 (login, `14b87bb`) Done. Open: SEC-08 (screens, with the frontend) and SEC-09 (role matrix with real tokens). |
-| 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Frontend deferred to the first frontend slice after Phase 4 (FRN). |
+| 3 | SEN, COM, ROL | Backend Done (Steps 1-3). The seniority list exists (FRN-02); the admin screens are planned as FRN-03 (Steps 8-10). |
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Frontend in the first frontend slice (FRN-04). |
 | 5-11 | TPL, CAN, INT, EVA, RPT, AUD, AI | Not started. |
 
@@ -99,7 +99,7 @@ Status: authentication approach decided by the developer on 2026-12-18 (Q-01): T
 | SEN-03 | REST API (list, get, create, PUT, PATCH status) with validation and role rules | Critical | 🟢 Done | `SeniorityLevelController`. Tests: `SeniorityLevelApiTests` (30 test methods). |
 | SEN-04 | Persistence and concurrency tests (optimistic locking) | High | 🟢 Done | `SeniorityLevelPersistenceTests`, `SeniorityLevelConcurrencyTests`, `SeniorityLevelServiceTests`. |
 | SEN-05 | Public `SeniorityLevelLookup` contract for engineeringrole | High | 🟢 Done | `SeniorityLevelLookup`, `SeniorityLevelReference`, `SeniorityLevelLookupService` (ROL-01). |
-| SEN-06 | Seniority screens | Medium | ⚪ Deferred | Frontend deferred. |
+| SEN-06 | Seniority screens | Medium | In Progress | The list exists (FRN-02, `2b6a587`); details, create, edit and status implemented and reviewed in FRN-03 Step 8, uncommitted (§4). |
 
 ### COM – Competencies (Phase 3, Step 2)
 
@@ -113,7 +113,7 @@ Status: COM-01 to COM-05 Done (Step 2, approved on 2026-12-18). "Expected profic
 | COM-04 | Competency REST API and DTOs; list DTO omits evaluation criteria | Critical | 🟢 Done | COM-03 | `GET/POST/PUT/PATCH` per `api-design.md` 5.5. Details with criteria are TECHNICAL_ADMIN only. Lists readable by the four roles. Writes TECHNICAL_ADMIN only. |
 | COM-05 | Competency tests: service, API, persistence, concurrency, authorization per role | Critical | 🟢 Done | COM-04 | Follows the seniority test set. Every role is tested for every endpoint. |
 | COM-06 | Public `CompetencyLookup` contract for engineeringrole | High | 🟢 Done | COM-03 | `CompetencyLookup`, `CompetencyReference` (without evaluation criteria), `CompetencyLookupService` (ROL-01). `CompetencyCategory` is now public because the reference exposes it. |
-| COM-07 | Competency screens | Medium | ⚪ Deferred | FRN-01 | |
+| COM-07 | Competency screens | Medium | 🟡 Planned | FRN-03 Step 8 | FRN-03 Step 9. |
 
 ### ROL – Engineering roles (Phase 3, Step 3)
 
@@ -128,7 +128,7 @@ Status: ROL-01 to ROL-07 Done: reviewed (APPROVED WITH COMMENTS, low items fixed
 | ROL-05 | Competency set replacement (`PUT /engineering-roles/{id}/competencies`) with version check and increment, weight and score validation, inactive-reference rule and flagging | Critical | 🟢 Done | ROL-04 |
 | ROL-06 | Role REST API, DTOs, role-based access | Critical | 🟢 Done | ROL-05 |
 | ROL-07 | Role tests: weights (boundaries, over 100, activation), scores, duplicates, version conflicts, inactive references, authorization | Critical | 🟢 Done | ROL-06 |
-| ROL-08 | Role and competency screens (frontend) | Medium | ⚪ Deferred | FRN-01 |
+| ROL-08 | Role and competency screens (frontend) | Medium | 🟡 Planned | FRN-03 Step 9 (FRN-03 Step 10) |
 
 ### QBK – Question bank (Phase 4)
 
@@ -162,9 +162,9 @@ Status: decisions D1-D12 approved by the developer on 2026-12-18. QBK-02 to QBK-
 
 Timing (agreed with the developer on 2026-12-18): the first frontend slice starts after the Phase 4 backend and the login (Steps 5 and 6), so the frontend is built against real tokens from the start. It covers the admin area (seniority levels, competencies, engineering roles, questions). From Phase 5 on, backend and frontend are built together per module.
 
-Status: FRN-01 decisions D1-D14 approved by the developer on 2026-12-19 (recommended by the planner, checked against the code; React Router 8 confirmed by the developer). FRN-02 (Step 7) approved and implemented on 2026-12-19, reviewed (APPROVED WITH COMMENTS, items fixed), uncommitted.
+Status: FRN-01 decisions D1-D14 approved by the developer on 2026-12-19 (recommended by the planner, checked against the code; React Router 8 confirmed by the developer). FRN-02 (Step 7) Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `2b6a587` on 2026-12-19. FRN-03 plan and decisions F1-F8 approved by the developer on 2026-12-19; Step 8 implemented and reviewed (APPROVED WITH COMMENTS, items fixed), uncommitted.
 
-Current frontend (checked 2026-12-19): React 19.3, TypeScript 7, Vite 8 (dev proxy `/api` to `http://localhost:8080`), Vitest 5 with jsdom, React Testing Library, oxlint (FND-04: `npm run lint:docker`, and CI on Node 24). `src/` is still the Vite template.
+Current frontend (checked 2026-12-19): React 19.3, TypeScript 7, Vite 8 (dev proxy `/api` to `http://localhost:8080`), Vitest 5 with jsdom, React Testing Library, oxlint (FND-04: `npm run lint:docker`, and CI on Node 24), React Router 8. `src/` has the FRN-02 foundation: `app/`, `shared/`, `features/auth` and `features/seniority` (list only).
 
 - D1 Routing: `react-router` (new dependency, approved), declarative mode (`BrowserRouter`, `Routes`, `Route`, `Outlet`, `Navigate`; `MemoryRouter` in tests), imported from the single `react-router` package. Version: the current major, 8.x (8.5.5 on 2026-12-19). The planner recommended v7, but v8 has been stable since June 2026, keeps declarative mode, and its documentation calls the upgrade from v7 non-breaking; it needs React 19.2.7+ and Node 22.22+ (both met). No data router (loaders and actions) for now.
 - D2 Route guards: `RequireAuth` (sends anonymous users to `/login`, remembering the requested page), `RequireRole` (shows a 403 page) and a forced redirect to `/change-password` while `mustChangePassword` is true. Guards only shape the UI; the backend enforces access, and 401 and 403 responses are always handled.
@@ -195,11 +195,75 @@ Done when `npm run build`, `npm test` and `npm run lint:docker` pass, CI passes,
 
 Not in FRN-02: create and edit screens (FRN-03, FRN-04), user management screens (SEC-08), logging out all tabs at once, generated API types, MSW.
 
+FRN-03 plan (Steps 8-10, admin screens; approved 2026-12-19, Step 8 implemented):
+
+Checked against the backend on 2026-12-19. The endpoints exist and need no change, except for proposal F1:
+- Seniority levels: list and details for every role; create, edit (`PUT`, with `version`; the code cannot change) and status (`PATCH /status`) for TECHNICAL_ADMIN.
+- Competencies: list (filters `active`, `category`, `search`) for every role; details (with evaluation criteria), create, edit and status for TECHNICAL_ADMIN only.
+- Engineering roles:
+  - list (filters `active`, `seniorityLevelId`, `search`) and details (with the competency set and `totalWeight`) for every role;
+  - create (always inactive), edit, status and `PUT /competencies` (the whole ordered set, with `version`) for TECHNICAL_ADMIN.
+  - Activation needs weights totalling exactly 100.
+  - Inactive levels and competencies cannot be newly selected, but existing uses stay and are flagged `active: false`.
+- Every 409 has the same shape: a stale `version`, a duplicate name or code, and an activation with weights not totalling 100 all differ only in the `detail` text.
+
+Proposed decisions:
+- F1 Telling conflicts apart (small backend change in `common`, no migration):
+  - A stale version gets the problem `type` `urn:techgauge:problem:stale-version`. Other 409s keep the default type.
+  - The frontend shows `ConflictMessage` with "Load the latest version" only for that type, and shows the `detail` of other 409s next to the form.
+  - Alternative without a backend change: show the `detail` for every 409, always with a reload button. This is less clear for the user, and matching on the message text would be fragile.
+- F2 Screens are pages with their own addresses, not dialogs: `/<area>`, `/<area>/new`, `/<area>/:id` (details) and `/<area>/:id/edit`.
+  - After saving, the app goes to the details page.
+  - The native `<dialog>` (D9) is used only to confirm a deactivation.
+- F3 Status changes are made on the details page: "Deactivate", with a confirmation, and "Activate".
+  - For a role whose weights do not total 100, "Activate" is disabled with the reason shown. The backend still checks.
+- F4 Admin actions (New, Edit, the status buttons, the competency set editor) are shown only to TECHNICAL_ADMIN.
+  - The routes `new` and `edit` are wrapped in `RequireRole(['TECHNICAL_ADMIN'])`, as is the competency details page, because its endpoint is admin-only.
+  - For other roles, rows in the competency list do not link to details.
+  - The backend remains the enforcement point.
+- F5 Edit forms load the item and then render the form with `key={version}`, so "Load the latest version" resets the form to the new data.
+  - Forms send the whole object as the backend expects (`PUT` replaces, and an empty description is sent as `null`).
+  - Client checks only cover required fields, lengths, the code pattern and number ranges (D8). Everything else comes from the backend's `errors[]`.
+- F6 The role competency editor (role details, admin only) works on a local copy of the set and saves it with one `PUT /competencies`. Each row has:
+  - the competency (name, category, "inactive" flag), weight 1-100, mandatory, minimum score 1-5 (only when mandatory) and expected score 1-5;
+  - "Move up", "Move down" and "Remove" buttons; no drag and drop, no new dependency.
+  - Above the rows, an "Add competency" select lists active competencies not yet in the set. It loads `GET /competencies?active=true&size=100`. A search field replaces it if there are ever more than 100.
+  - A live total ("Total weight: 85 of 100") with `aria-live`.
+  - Errors with a field path such as `competencies[2].weight` are shown on the matching row.
+  - The level select on the role form loads `GET /seniority-levels?active=true&size=100`. The current level stays selectable after it has been deactivated.
+- F7 Shared additions:
+  - `FormField` gains `textarea` and `select` variants, with the same labelling.
+  - `ConfirmDialog` uses `<dialog>`: focus moves into it, Escape closes it, and focus returns to the button that opened it.
+  - `isStaleVersion(error)` goes in `problem.ts`.
+  - A small `useSubmit` hook (pending state and error), only if the first form shows the same code repeating. No form library (D8).
+- F8 Tests keep the `fetch` stubs. MSW is not needed yet: each suite's stubs fit in a few lines, so no new dependency.
+  - Unsaved-changes warnings are left out: React Router's blocker needs a data router (D1).
+  - Sorting by column is left out; the lists use the backend's default order.
+
+Steps (each one is planned, reviewed and committed on its own):
+1. Step 8, seniority levels (SEN-06): F1 backend change with its test, F7 shared additions, then the seniority screens.
+   - Screens: list rows link to details (all roles); details; create; edit; status with confirmation.
+   - Navigation and routes for "New" and "Edit" (admin only).
+   - Tests: the admin can create, edit and change the status; other roles see no admin actions; the backend's field errors and the duplicate-code 409 are shown on the form; a stale version shows the reload action and reloading resets the form; the deactivation confirmation can be cancelled.
+2. Step 9, competencies (COM-07):
+   - List with the category filter, for all roles; the category label map lives in `features/competency/types.ts`.
+   - Details, create, edit and status (admin only).
+   - The evaluation criteria appear only on admin pages.
+   - Tests as in Step 8, plus: non-admin users cannot open details, and the list never shows criteria.
+3. Step 10, engineering roles (ROL-08):
+   - List with the level filter; details with the competency set (all roles); create and edit (admin only).
+   - Status with the activation rule; the competency editor (F6).
+   - Tests: add, remove and reorder rows; the running total; the minimum score only for mandatory rows; row errors from the backend; activation disabled until the total is 100 and the backend's 409 when it differs; the flagged inactive references; a stale version.
+
+Each step is done when `npm run build`, `npm test` and `npm run lint:docker` pass (and `gradlew clean build` for Step 8), and a manual check against the local backend as administrator and as a non-admin role confirms the screens.
+
+Not in FRN-03: the question bank screens (FRN-04), user management screens (SEC-08), sorting by column, unsaved-changes warnings, generated API types, MSW.
+
 | ID | Title | Priority | Status | Notes |
 |---|---|---|---|---|
 | FRN-01 | Frontend foundation decisions (D1-D14) | High | 🟢 Done | Approved by the developer on 2026-12-19. |
-| FRN-02 | Frontend foundation (Step 7): dependencies, folder structure, API client with token refresh, login, logout and password change, route guards, layout and role-based navigation, error and 404/403 pages, shared UI, seniority level list | High | In Progress | FRN-01, SEC-05. Implemented and reviewed, uncommitted (§4). |
-| FRN-03 | Admin screens: seniority levels (create, edit, status), competencies, engineering roles (covers SEN-06, COM-07, ROL-08) | Medium | 🟡 Planned | FRN-02. Reconsider MSW here. |
+| FRN-02 | Frontend foundation (Step 7): dependencies, folder structure, API client with token refresh, login, logout and password change, route guards, layout and role-based navigation, error and 404/403 pages, shared UI, seniority level list | High | 🟢 Done | FRN-01, SEC-05. Commit `2b6a587`, reviewed and approved 2026-12-19. |
+| FRN-03 | Admin screens: seniority levels (create, edit, status), competencies, engineering roles (covers SEN-06, COM-07, ROL-08) | Medium | In Progress | FRN-02. Plan approved (Steps 8-10, F1-F8). Step 8 implemented and reviewed, uncommitted (§4). MSW reconsidered: not needed yet (F8). |
 | FRN-04 | Question bank screens (QBK-08) | Medium | 🟡 Planned | FRN-02, QBK-06. Reconsider a form library and generated types here. |
 | FRN-05 | Log out all open tabs at once (for example `BroadcastChannel`, never carrying tokens) | Low | ⚪ Deferred | FRN-02. Known risk until then: all tabs share one rotating refresh cookie. Two tabs refreshing within the 10-second grace period are fine; a tab that presents a rotated token after the grace period ends the login family for every tab (by design, as theft detection), and the user has to log in again. |
 
@@ -228,12 +292,25 @@ Ticket breakdown happens when the chapter is the next to start.
 - Step 5 (users: SEC-03, SEC-06, SEC-07, SEC-10, Step 5 part of SEC-12), commit `4b4e4b5`, approved 2026-12-19. Review APPROVED WITH COMMENTS; the medium items and most low items are fixed. 442 of 442 tests passing. Package `user`, migration 005, applied to the Compose database and checked live on 2026-12-19 (23 changesets executed; unauthenticated reads 401, writes without CSRF 403, OpenAPI lists all 7 operations without password fields). No administrator exists yet: the developer sets `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` in `.env`. Beyond D1-D19: the caller's identity for the self rules (D7) is the principal name, which will be the user ID once login exists; a caller without a user ID is refused (403). Emails are limited to printable ASCII, so that Java's and PostgreSQL's lowercase conversions agree. `UserAccountLookup` moves to Step 6. Review items left as they are: the advisory lock key is a constant in the repository; the password policy has no list of common passwords (revisit for the Step 6 password change). The administrator rules are serialized with a PostgreSQL transaction-level advisory lock; without it, all four concurrency tests (deactivation, role removal, both mixed, first-administrator creation) failed in every repetition.
 - Step 6 (login: SEC-05, SEC-11, SEC-04, Step 6 part of SEC-12), commit `14b87bb` (labeled like Step 5, "SEC – Authentication, authorization and users (Phase 2)"), approved 2026-12-19. Review APPROVED WITH COMMENTS; all medium items and the low items L1, L2, L3 and L7 fixed (L4 and L6 left as they are, L5 is the approved grace period). 485 of 485 tests passing. Migration 006 applied to the Compose database and checked live on 2026-12-19 (26 changesets executed; `refresh_token` and `app_user.tokens_valid_from` as designed; anonymous and invalid-token requests 401; login, `/me`, refresh with rotation and grace period, logout and deactivation behaved as designed with a temporary check user, which was deleted afterwards; OpenAPI lists the 5 endpoints without password or refresh token fields). Beyond D9-D19: the Boot 4 name of the approved dependency is `spring-boot-starter-security-oauth2-resource-server` (the old name is deprecated). `UserAccountLookup` and `UserCredentials` are the user module's public contracts; hashes never leave the module. Refresh tokens are not revoked one by one on deactivation and password resets; they are rejected because the user is inactive or the token is older than `tokens_valid_from`. Public endpoints ignore the `Authorization` header, so an expired access token sent along does not block the refresh. The authorization annotations (`TechnicalAdminOnly`, `AnyApplicationRole`, `Authenticated`, `PublicEndpoint`) and `CurrentUser` are in `common`, so that `security` depends on `user` and not the other way round. `@EnableScheduling` is in the new `config` package. Within the 10-second grace period, a copied refresh token also gets an access token (no new refresh token); this is the accepted cost of D13. The failed-login counter is updated with single SQL statements and `UserAccount` uses dynamic updates, so administrators' edits never overwrite it. Tests get a fresh signing key per run. The modules' CSRF tests were replaced by one test that sends missing, malformed, wrongly signed, expired, other-issuer, unknown-user, deactivated-user and pre-password-change tokens to every protected endpoint.
 
+- Step 7 (frontend foundation: FRN-02), commit `2b6a587` (labeled "FRN"), approved 2026-12-19. Review APPROVED WITH COMMENTS, no blocking or major items; the minor items were fixed before the commit. 61 of 61 frontend tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. Installed: `react-router` 8.5.5, and as dev dependencies `@testing-library/user-event` 14.6.15 and `@testing-library/jest-dom` 8.0.0. Checked live through the Vite dev server against the local backend with a temporary check user, deleted afterwards. Beyond the plan: the layout and navigation are in `app/`, not `shared/layout`, because they need the current user and `shared` never imports from features; `useAsync` takes a key that names the request; no `/me` call and no date formatting yet. A refresh that finishes after a logout is ignored, and the page to return to after the login must be a path within the application. The two-tab refresh risk is noted at FRN-05.
+
 ## 4. Current work
 
-- FRN-02 (Step 7, frontend foundation) is implemented, reviewed and uncommitted. 61 of 61 frontend tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. Installed: `react-router` 8.5.5, and as dev dependencies `@testing-library/user-event` 14.6.15 and `@testing-library/jest-dom` 8.0.0.
-- Checked live on 2026-12-19 through the Vite dev server against the local backend (temporary check user, deleted afterwards): the app and a deep link are served; login sets the refresh cookie for `localhost`, path `/api/v1/auth`; a temporary-password token gets 403 on the seniority list; the password change, the refresh with the cookie (page reload), the seniority list, 403 on the users endpoint for HR, logout and the rejected refresh after logout all behaved as designed. The screens themselves have not been checked in a browser yet (developer).
-- Review of FRN-02 on 2026-12-19: APPROVED WITH COMMENTS, no blocking or major items. Fixed: the page to return to after the login is accepted only as a path within the application (never `//` or `/\`); a page number past the end offers the first page; an unknown status in the address is ignored; the search box follows the address; a refresh that finishes after a logout is ignored (a counter changes with every logout); new tests for these, for the next login after a logout starting on the home page, and for a user without roles getting the no-access page. The two-tab risk is noted at FRN-05. Each new guard was removed once on purpose and its test failed.
-- Beyond the plan: the layout and navigation are in `app/`, not `shared/layout`, because they need the current user and `shared` never imports from features. `useAsync` takes a key that names the request instead of a dependency list (no state set synchronously in effects; `load` is called through `useEffectEvent`). No `/me` call and no date formatting yet: login, refresh and password change already return the user, and no screen shows dates. `public/icons.svg` (Vite template) removed. The root README no longer says there is no login.
+- FRN-03 Step 8 (seniority level screens, SEN-06) is implemented, reviewed and uncommitted.
+  - Backend (F1): a 409 for a stale `version` has the problem `type` `urn:techgauge:problem:stale-version` (`ConflictException.STALE_VERSION_TYPE`); other 409s have no `type` (Spring 7 leaves it out; RFC 9457 reads that as `about:blank`). No migration. `gradlew clean build`: 486 of 486 tests passing. `api-design.md` §9 documents the type.
+  - Shared frontend: `TextAreaField` and `SelectField` next to `FormField`; `ConfirmDialog` (native `<dialog>`, focus on Cancel, Escape cancels, focus returns to the opener); `isStaleVersion`; `ChangeStatusRequest`; `useHasRole` in `auth`; base styles for text areas and a `secondary` button and link style. `useSubmit` was not needed: one form serves both create and edit.
+  - Seniority screens: the list links each name to its details and shows "New seniority level" to administrators; details for every role; create, edit (code read-only) and status (deactivation asks first) for TECHNICAL_ADMIN, with the `new` and `edit` routes behind `RequireRole`. After saving, the details page shows a confirmation.
+  - Frontend checks: 85 of 85 tests passing (24 new in Step 8), `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. Removing the form key, the stale-version check or the admin-only routes each made the related tests fail.
+  - Review of Step 8 on 2026-12-19: APPROVED WITH COMMENTS, no blocking or major items. Fixed:
+    - After a status change, the details page shows the level returned by the change instead of loading it again, so the old status and button no longer linger, and a second click cannot send an outdated version. The buttons are disabled while the level loads.
+    - Load errors are shown on the details and edit pages also when older data is on screen (for example when loading the latest version fails).
+    - The "created" or "saved" message is removed from the history entry after it is shown, so a browser reload or going back does not repeat it.
+    - The message area (`role="status"`) is always present and filled when a message appears, so screen readers announce status changes.
+    - The display order is limited to 2147483647 in the form, as in the backend.
+    - Tests added: the lengths and display order checks, the message shown once, a failed load of the latest version with retry, unknown levels on the details and edit pages, a non-stale failure of a status change, the dialog while the change runs, and the default problem type of other 409s. Removing the history clean-up, the use of the returned level or the display order limit each made the related tests fail.
+    - Left as it is: the disabled Cancel button while the dialog is busy (the focus returns to the opener when it closes); the dialog does not close on a backdrop click.
+  - Checked live on 2026-12-19 through the Vite dev server against the local backend with two temporary check users (administrator and HR) and a temporary level, all deleted afterwards: create 201; duplicate code 409 without the stale type; update 200; stale update and stale status change 409 with the stale type; deactivation 200; HR can read the level and gets 403 on create, update and status; an unknown ID is 404; the `new`, details and `edit` addresses serve the app. The screens have not been checked in a browser yet (developer).
+  - jsdom has no modal dialogs; `src/test/setup.ts` adds a minimal `showModal` and `close`, and the tests simulate Escape with a `cancel` event.
 - Developer action before running the backend locally: set `TECHGAUGE_JWT_SECRET` (for example `openssl rand -base64 32`), `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` in `.env`. The backend does not start without the secret; without the administrator variables it warns that no administrator exists.
 
 ## 5. Blocked
@@ -265,7 +342,7 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 ## 8. Open questions
 
 - Q-01: Resolved on 2026-12-18: no external identity provider. TechGauge manages its own accounts with email and password, and issues JWT access tokens and refresh tokens (SEC section). SSO can replace the login later (D16).
-- Q-02: Frontend timing decided on 2026-12-18 (first slice after the Phase 4 backend, with login first). Still open: react-router and OpenAPI-generated types (FRN-01).
+- Q-02: Resolved on 2026-12-19: React Router 8 (FRN-01 D1); hand-written API types for now, generated types reconsidered for FRN-04 (D3).
 - Q-03: Resolved on 2026-12-18: the exposed password is for local development only; accepted risk (DBI-04).
 - Q-04: Should `.claude/agents/*` be committed? (the reviewer agent already is)
 - Q-05: Adopt JSpecify `@NullMarked` package-wide? (optional, low)
@@ -274,4 +351,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-The developer's check of FRN-02 (Step 7) in a browser, then the commit. After that: FRN-03 (create and edit screens for seniority levels, competencies and engineering roles).
+The developer's check of FRN-03 Step 8 in a browser, then the commit. After that: Step 9, competency screens (COM-07).

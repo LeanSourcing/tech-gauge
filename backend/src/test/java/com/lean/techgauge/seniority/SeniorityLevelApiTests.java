@@ -231,7 +231,9 @@ class SeniorityLevelApiTests {
         UUID id = existing("SENIOR", "Senior", 3, true);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE))).andExpect(status().isOk());
-        mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE))).andExpect(status().isConflict());
+        mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("urn:techgauge:problem:stale-version"));
     }
 
     @Test

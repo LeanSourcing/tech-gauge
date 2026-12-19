@@ -540,7 +540,7 @@ Suggested error categories:
 
 Use consistent response formats.
 
-Updates and status changes include the `version` the client last read. If the record has changed since, the API returns 409.
+Updates and status changes include the `version` the client last read. If the record has changed since, the API returns 409 with the problem `type` `urn:techgauge:problem:stale-version`, so that clients can offer to reload the record. Other conflicts (duplicates, business rules) have no `type` (RFC 9457: `about:blank`) and are explained by their `detail`.
 
 Log technical details internally without exposing sensitive data.
 

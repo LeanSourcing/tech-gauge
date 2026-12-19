@@ -101,7 +101,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler implemen
 
     @ExceptionHandler
     ProblemDetail handleConflict(ConflictException ex) {
-        return problem(HttpStatus.CONFLICT, ex.getMessage());
+        ProblemDetail problem = problem(HttpStatus.CONFLICT, ex.getMessage());
+        if (ex.getType() != null) {
+            problem.setType(ex.getType());
+        }
+        return problem;
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)

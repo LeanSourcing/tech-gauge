@@ -50,3 +50,16 @@ export function problemResponse(
 export function networkFailure(): never {
   throw new TypeError('Failed to fetch')
 }
+
+/** The 409 for a stale `version`: someone else saved the item first. */
+export function staleVersionResponse(): Response {
+  return new Response(
+    JSON.stringify({
+      type: 'urn:techgauge:problem:stale-version',
+      title: 'Conflict',
+      status: 409,
+      detail: 'The record was changed by someone else. Reload it and try again.',
+    }),
+    { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+  )
+}

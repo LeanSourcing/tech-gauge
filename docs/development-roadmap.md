@@ -702,7 +702,8 @@ Update this section as development progresses.
 | Question bank (Phase 4, Step 4) | Backend done, commits `16954f6` and `a63c742`, 349 tests passing, migration 004 applied |
 | User management (Phase 2, Step 5) | Backend done, commit `4b4e4b5`, 442 tests passing, migration 005 applied |
 | Login (Phase 2, Step 6) | Backend done, commit `14b87bb`, 485 tests passing, migration 006 applied |
-| Frontend foundation (FRN-02, Step 7) | Implemented and reviewed, 61 frontend tests passing, awaiting commit |
+| Frontend foundation (FRN-02, Step 7) | Done, commit `2b6a587`, 61 frontend tests passing |
+| Admin screens (FRN-03, Steps 8-10) | Plan approved; Step 8 (seniority levels) implemented and reviewed, 85 frontend and 486 backend tests passing, awaiting commit |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

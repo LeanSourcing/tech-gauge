@@ -333,7 +333,8 @@ frontend/src/
 │                           # error boundary, home, 403 and 404 pages
 ├── shared/
 │   ├── api/                # fetch wrapper, problem details, pagination, in-memory token, refresh
-│   ├── components/         # LoadingState, ErrorState, EmptyState, Pagination, FormField, ConflictMessage
+│   ├── components/         # LoadingState, ErrorState, EmptyState, Pagination, FormField (also TextAreaField,
+│   │                       # SelectField), ConflictMessage, ConfirmDialog
 │   ├── hooks/              # data loading (useAsync)
 │   └── config.ts           # API base path (/api/v1), page size
 ├── features/
@@ -354,6 +355,7 @@ Rules:
 - API types are written by hand per feature and match the backend DTOs.
 - The access token is kept in memory only. The refresh token is an `HttpOnly` cookie that the frontend cannot read.
 - Route guards only shape the UI; the backend enforces all access.
+- Admin screens are pages with their own addresses (`/<area>`, `/<area>/new`, `/<area>/:id`, `/<area>/:id/edit`); dialogs are used only to confirm deactivations. Only a 409 with the stale-version problem type offers "Load the latest version"; edit forms are keyed by the version, so reloading starts them again with the new values.
 - Business logic stays out of presentation components.
 
 ## 8. API Communication

@@ -49,19 +49,23 @@ h1:focus {
 
 input,
 select,
+textarea,
 button {
   font: inherit;
 }
 
 input,
-select {
+select,
+textarea {
   padding: var(--space-2);
   border: 1px solid var(--color-text-muted);
   border-radius: var(--radius);
   background: var(--color-surface);
 }
 
-input[aria-invalid='true'] {
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
   border-color: var(--color-danger);
 }
 
@@ -72,6 +76,21 @@ button {
   color: var(--color-primary-text);
   background: var(--color-primary);
   cursor: pointer;
+}
+
+/* A less prominent action, such as Cancel or Edit next to the main action */
+.secondary {
+  border-color: var(--color-text-muted);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+a.secondary {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-text-muted);
+  border-radius: var(--radius);
+  text-decoration: none;
 }
 
 button:disabled {

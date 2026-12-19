@@ -43,8 +43,21 @@ class ApiExceptionHandlerTests {
     }
 
     @Test
-    void mapsOptimisticLockingFailuresToConflict() {
-        assertThat(handler.handleOptimisticLocking().getStatus()).isEqualTo(409);
+    void mapsOptimisticLockingFailuresToAStaleVersionConflict() {
+        ProblemDetail problem = handler.handleOptimisticLocking();
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+        assertThat(problem.getType()).isEqualTo(ConflictException.STALE_VERSION_TYPE);
+    }
+
+    @Test
+    void keepsTheDefaultTypeForOtherConflicts() {
+        ProblemDetail problem = handler.handleConflict(new ConflictException("A level with code X already exists."));
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+        // No type: omitted from the response, which RFC 9457 defines as "about:blank"
+        assertThat(problem.getType()).isNull();
+        assertThat(problem.getDetail()).isEqualTo("A level with code X already exists.");
     }
 
     @Test

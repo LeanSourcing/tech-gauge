@@ -13,6 +13,9 @@ export interface ProblemDetail {
   errors?: FieldViolation[]
 }
 
+/** The problem type of a 409 for a stale `version`: someone else saved the item first. */
+export const STALE_VERSION_TYPE = 'urn:techgauge:problem:stale-version'
+
 /** A failed API call. Status 0 means the server could not be reached. */
 export class ApiError extends Error {
   readonly status: number
@@ -47,6 +50,11 @@ export function fieldErrors(error: unknown, fields: readonly string[]): FieldErr
     }
   }
   return result
+}
+
+/** Whether the request failed because someone else saved the item first; reloading it is the way out. */
+export function isStaleVersion(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 409 && error.problem?.type === STALE_VERSION_TYPE
 }
 
 /** A message for the user. Server errors never show the server's own text. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { ApiError, errorMessage, fieldErrors } from './problem'
+import { ApiError, errorMessage, fieldErrors, isStaleVersion, STALE_VERSION_TYPE } from './problem'
 
 const invalid = new ApiError(400, {
   detail: 'The request contains invalid data.',
@@ -34,5 +34,15 @@ describe('errorMessage', () => {
     [new TypeError('x is undefined'), 'Something went wrong. Try again.'],
   ])('%s', (error, message) => {
     expect(errorMessage(error)).toBe(message)
+  })
+})
+
+describe('isStaleVersion', () => {
+  test('recognizes only the stale-version conflict', () => {
+    expect(isStaleVersion(new ApiError(409, { type: STALE_VERSION_TYPE, detail: 'Changed by someone else.' }))).toBe(true)
+    expect(isStaleVersion(new ApiError(409, { detail: 'A level with code X already exists.' }))).toBe(false)
+    expect(isStaleVersion(new ApiError(409, null))).toBe(false)
+    expect(isStaleVersion(new ApiError(400, { type: STALE_VERSION_TYPE }))).toBe(false)
+    expect(isStaleVersion(new Error('other'))).toBe(false)
   })
 })

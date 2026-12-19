@@ -1,11 +1,13 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test, vi } from 'vitest'
 import { ApiError } from '../api/problem'
+import { ConfirmDialog } from './ConfirmDialog'
 import { ConflictMessage } from './ConflictMessage'
 import { EmptyState } from './EmptyState'
 import { ErrorState } from './ErrorState'
-import { FormField } from './FormField'
+import { FormField, SelectField, TextAreaField } from './FormField'
 import { LoadingState } from './LoadingState'
 import { Pagination } from './Pagination'
 
@@ -47,6 +49,79 @@ describe('FormField', () => {
     const input = screen.getByRole('textbox', { name: 'Name' })
     expect(input).not.toHaveAttribute('aria-invalid')
     expect(input).not.toHaveAttribute('aria-describedby')
+  })
+})
+
+describe('TextAreaField and SelectField', () => {
+  test('are labelled like FormField', () => {
+    render(
+      <>
+        <TextAreaField label="Description" hint="Optional." error="is too long" />
+        <SelectField label="Category" error="is required">
+          <option value="">Choose</option>
+        </SelectField>
+      </>,
+    )
+
+    const textarea = screen.getByRole('textbox', { name: 'Description' })
+    expect(textarea).toHaveAttribute('aria-invalid', 'true')
+    expect(textarea).toHaveAccessibleDescription('Optional. is too long')
+    expect(screen.getByRole('combobox', { name: 'Category' })).toHaveAccessibleDescription('is required')
+  })
+})
+
+describe('ConfirmDialog', () => {
+  function Example({ onConfirm }: { onConfirm: () => void }) {
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Deactivate
+        </button>
+        <ConfirmDialog
+          open={open}
+          title="Deactivate this item?"
+          message="It can be activated again."
+          confirmLabel="Yes, deactivate"
+          onConfirm={onConfirm}
+          onCancel={() => setOpen(false)}
+        />
+      </>
+    )
+  }
+
+  test('asks first, focusing Cancel, and returns the focus when cancelled', async () => {
+    const onConfirm = vi.fn()
+    render(<Example onConfirm={onConfirm} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    const dialog = screen.getByRole('dialog', { name: 'Deactivate this item?' })
+    expect(dialog).toHaveAccessibleDescription('It can be activated again.')
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Deactivate' })).toHaveFocus()
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  test('Escape cancels', async () => {
+    render(<Example onConfirm={vi.fn()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  test('confirms', async () => {
+    const onConfirm = vi.fn()
+    render(<Example onConfirm={onConfirm} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, deactivate' }))
+
+    expect(onConfirm).toHaveBeenCalledOnce()
   })
 })
 
