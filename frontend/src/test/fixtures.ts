@@ -1,5 +1,6 @@
 import type { PageResponse } from '../shared/api/pagination'
 import type { CurrentUser, TokenResponse } from '../features/auth/types'
+import type { Competency } from '../features/competency/types'
 import type { SeniorityLevel } from '../features/seniority/types'
 
 export function currentUser(overrides: Partial<CurrentUser> = {}): CurrentUser {
@@ -33,4 +34,17 @@ export function seniorityLevel(overrides: Partial<SeniorityLevel> = {}): Seniori
 
 export function page<T>(content: T[], pageNumber = 0, totalPages = 1): PageResponse<T> {
   return { content, page: pageNumber, size: 20, totalElements: content.length, totalPages }
+}
+
+export function competency(overrides: Partial<Competency> = {}): Competency {
+  return {
+    id: '00000000-0000-0000-0000-0000000000c1',
+    name: 'Java and JVM',
+    description: 'Language and runtime',
+    category: 'BACKEND',
+    evaluationCriteria: 'Explains garbage collection trade-offs.',
+    active: true,
+    version: 0,
+    ...overrides,
+  }
 }

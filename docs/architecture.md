@@ -334,8 +334,10 @@ frontend/src/
 ├── shared/
 │   ├── api/                # fetch wrapper, problem details, pagination, in-memory token, refresh
 │   ├── components/         # LoadingState, ErrorState, EmptyState, Pagination, FormField (also TextAreaField,
-│   │                       # SelectField), ConflictMessage, ConfirmDialog
-│   ├── hooks/              # data loading (useAsync)
+│   │                       # SelectField), ConflictMessage, ConfirmDialog, PagedList, StatusFeedback
+│   ├── hooks/              # data loading (useAsync), list parameters in the address (useListParams),
+│   │                       # status changes (useStatusChange), one-time messages (useNavigationNotice)
+│   ├── styles/             # CSS shared by the list, details and form pages
 │   └── config.ts           # API base path (/api/v1), page size
 ├── features/
 │   ├── auth/               # login, logout, password change, current user

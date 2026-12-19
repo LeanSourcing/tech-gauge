@@ -3,7 +3,8 @@ import { errorMessage, fieldErrors, isStaleVersion } from '../../../shared/api/p
 import { ConflictMessage } from '../../../shared/components/ConflictMessage'
 import { FormField, TextAreaField } from '../../../shared/components/FormField'
 import { CODE_MAX_LENGTH, CODE_PATTERN, DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH, type SeniorityLevel } from '../types'
-import styles from './SeniorityLevelForm.module.css'
+import styles from '../../../shared/styles/pages.module.css'
+import formStyles from './SeniorityLevelForm.module.css'
 
 const FIELDS = ['code', 'name', 'description', 'displayOrder'] as const
 /** The largest `Integer` the backend accepts. */
@@ -99,13 +100,13 @@ export function SeniorityLevelForm({ level, submitLabel, onSubmit, onCancel, onR
     <form noValidate onSubmit={handleSubmit} className={styles.form}>
       {stale && onReload && <ConflictMessage onReload={onReload} />}
       {formError && (
-        <p role="alert" className={styles.formError}>
+        <p role="alert" className={styles.error}>
           {formError}
         </p>
       )}
       {level ? (
         <p>
-          <span className={styles.label}>Code</span> {level.code} <span className={styles.note}>(cannot be changed)</span>
+          <span className={formStyles.label}>Code</span> {level.code} <span className={styles.muted}>(cannot be changed)</span>
         </p>
       ) : (
         <FormField

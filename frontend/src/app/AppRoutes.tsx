@@ -1,7 +1,11 @@
 import { Route, Routes } from 'react-router'
-import { LoginPage } from '../features/auth/pages/LoginPage'
 import { ChangePasswordPage } from '../features/auth/pages/ChangePasswordPage'
+import { LoginPage } from '../features/auth/pages/LoginPage'
 import { APPLICATION_ROLES } from '../features/auth/types'
+import { CompetencyCreatePage } from '../features/competency/pages/CompetencyCreatePage'
+import { CompetencyDetailsPage } from '../features/competency/pages/CompetencyDetailsPage'
+import { CompetencyEditPage } from '../features/competency/pages/CompetencyEditPage'
+import { CompetencyListPage } from '../features/competency/pages/CompetencyListPage'
 import { SeniorityLevelCreatePage } from '../features/seniority/pages/SeniorityLevelCreatePage'
 import { SeniorityLevelDetailsPage } from '../features/seniority/pages/SeniorityLevelDetailsPage'
 import { SeniorityLevelEditPage } from '../features/seniority/pages/SeniorityLevelEditPage'
@@ -23,10 +27,15 @@ export function AppRoutes() {
           <Route element={<RequireRole roles={APPLICATION_ROLES} />}>
             <Route path="seniority-levels" element={<SeniorityLevelListPage />} />
             <Route path="seniority-levels/:id" element={<SeniorityLevelDetailsPage />} />
+            <Route path="competencies" element={<CompetencyListPage />} />
           </Route>
           <Route element={<RequireRole roles={['TECHNICAL_ADMIN']} />}>
             <Route path="seniority-levels/new" element={<SeniorityLevelCreatePage />} />
             <Route path="seniority-levels/:id/edit" element={<SeniorityLevelEditPage />} />
+            <Route path="competencies/new" element={<CompetencyCreatePage />} />
+            {/* The details contain the evaluation criteria, which only technical administrators may see */}
+            <Route path="competencies/:id" element={<CompetencyDetailsPage />} />
+            <Route path="competencies/:id/edit" element={<CompetencyEditPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>
