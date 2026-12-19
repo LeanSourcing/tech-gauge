@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 
-/** The allowed values of each filter in the address; other values are ignored. */
-export type FilterValues = Record<string, readonly string[]>
+/** The allowed values of each filter in the address, as a list or a check; other values are ignored. */
+export type FilterValues = Record<string, readonly string[] | ((value: string) => boolean)>
 
 /**
  * The search, the filters and the page of a list, kept in the address so that they survive a reload and can be
@@ -15,7 +15,8 @@ export function useListParams<F extends FilterValues>(allowed: F) {
   const filters = Object.fromEntries(
     Object.entries(allowed).map(([name, values]) => {
       const value = params.get(name)
-      return [name, value !== null && values.includes(value) ? value : null]
+      const allowedValue = typeof values === 'function' ? values : (candidate: string) => values.includes(candidate)
+      return [name, value !== null && allowedValue(value) ? value : null]
     }),
   ) as Record<keyof F, string | null>
   const [searchInput, setSearchInput] = useState(search)

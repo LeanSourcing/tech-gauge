@@ -1,29 +1,6 @@
-/** `CompetencyCategory` from the backend: a fixed list. */
-export const COMPETENCY_CATEGORIES = [
-  'BACKEND',
-  'FRONTEND',
-  'DATA',
-  'ARCHITECTURE',
-  'CLOUD_DEVOPS',
-  'SECURITY',
-  'QUALITY',
-  'LEADERSHIP',
-  'SOFT_SKILLS',
-] as const
+import type { CompetencyCategory } from '../../shared/domain/competencyCategory'
 
-export type CompetencyCategory = (typeof COMPETENCY_CATEGORIES)[number]
-
-export const CATEGORY_LABELS: Record<CompetencyCategory, string> = {
-  BACKEND: 'Backend',
-  FRONTEND: 'Frontend',
-  DATA: 'Data',
-  ARCHITECTURE: 'Architecture',
-  CLOUD_DEVOPS: 'Cloud and DevOps',
-  SECURITY: 'Security',
-  QUALITY: 'Quality',
-  LEADERSHIP: 'Leadership',
-  SOFT_SKILLS: 'Soft skills',
-}
+export { CATEGORY_LABELS, COMPETENCY_CATEGORIES, type CompetencyCategory } from '../../shared/domain/competencyCategory'
 
 /** `CompetencySummaryResponse`: a competency in a list, for every role. Never contains the evaluation criteria. */
 export interface CompetencySummary {

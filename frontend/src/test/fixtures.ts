@@ -1,6 +1,7 @@
 import type { PageResponse } from '../shared/api/pagination'
 import type { CurrentUser, TokenResponse } from '../features/auth/types'
 import type { Competency } from '../features/competency/types'
+import type { EngineeringRole } from '../features/engineeringrole/types'
 import type { SeniorityLevel } from '../features/seniority/types'
 
 export function currentUser(overrides: Partial<CurrentUser> = {}): CurrentUser {
@@ -45,6 +46,21 @@ export function competency(overrides: Partial<Competency> = {}): Competency {
     evaluationCriteria: 'Explains garbage collection trade-offs.',
     active: true,
     version: 0,
+    ...overrides,
+  }
+}
+
+export function engineeringRole(overrides: Partial<EngineeringRole> = {}): EngineeringRole {
+  return {
+    id: '00000000-0000-0000-0000-0000000000e1',
+    name: 'Senior Backend Developer',
+    description: 'Builds services',
+    seniorityLevel: { id: '00000000-0000-0000-0000-0000000000a1', code: 'SENIOR', name: 'Senior', displayOrder: 3, active: true },
+    defaultDurationMinutes: 90,
+    active: false,
+    version: 0,
+    totalWeight: 0,
+    competencies: [],
     ...overrides,
   }
 }

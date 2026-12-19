@@ -6,6 +6,11 @@ import { CompetencyCreatePage } from '../features/competency/pages/CompetencyCre
 import { CompetencyDetailsPage } from '../features/competency/pages/CompetencyDetailsPage'
 import { CompetencyEditPage } from '../features/competency/pages/CompetencyEditPage'
 import { CompetencyListPage } from '../features/competency/pages/CompetencyListPage'
+import { EngineeringRoleCreatePage } from '../features/engineeringrole/pages/EngineeringRoleCreatePage'
+import { EngineeringRoleDetailsPage } from '../features/engineeringrole/pages/EngineeringRoleDetailsPage'
+import { EngineeringRoleEditPage } from '../features/engineeringrole/pages/EngineeringRoleEditPage'
+import { EngineeringRoleListPage } from '../features/engineeringrole/pages/EngineeringRoleListPage'
+import { RoleCompetenciesPage } from '../features/engineeringrole/pages/RoleCompetenciesPage'
 import { SeniorityLevelCreatePage } from '../features/seniority/pages/SeniorityLevelCreatePage'
 import { SeniorityLevelDetailsPage } from '../features/seniority/pages/SeniorityLevelDetailsPage'
 import { SeniorityLevelEditPage } from '../features/seniority/pages/SeniorityLevelEditPage'
@@ -28,6 +33,8 @@ export function AppRoutes() {
             <Route path="seniority-levels" element={<SeniorityLevelListPage />} />
             <Route path="seniority-levels/:id" element={<SeniorityLevelDetailsPage />} />
             <Route path="competencies" element={<CompetencyListPage />} />
+            <Route path="engineering-roles" element={<EngineeringRoleListPage />} />
+            <Route path="engineering-roles/:id" element={<EngineeringRoleDetailsPage />} />
           </Route>
           <Route element={<RequireRole roles={['TECHNICAL_ADMIN']} />}>
             <Route path="seniority-levels/new" element={<SeniorityLevelCreatePage />} />
@@ -36,6 +43,9 @@ export function AppRoutes() {
             {/* The details contain the evaluation criteria, which only technical administrators may see */}
             <Route path="competencies/:id" element={<CompetencyDetailsPage />} />
             <Route path="competencies/:id/edit" element={<CompetencyEditPage />} />
+            <Route path="engineering-roles/new" element={<EngineeringRoleCreatePage />} />
+            <Route path="engineering-roles/:id/edit" element={<EngineeringRoleEditPage />} />
+            <Route path="engineering-roles/:id/competencies" element={<RoleCompetenciesPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

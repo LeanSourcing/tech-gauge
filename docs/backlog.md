@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-19, against commit `69f9f4c` (FRN-03 Step 8, seniority level screens).
+**Last synchronized:** 2026-12-20, against commit `4406e52` (FRN-03 Step 9, competency screens).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -16,7 +16,7 @@ Priority values: Critical, High, Medium, Low.
 | 0 | FND – Foundation | Backend and frontend skeletons exist. Frontend foundation Done (FRN-02, Step 7, `2b6a587`). |
 | 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migrations 001 (seniority levels), 002 (competencies), 003 (engineering roles), 004 (question bank), 005 (users) and 006 (refresh tokens, `app_user.tokens_valid_from`), all applied to the Compose database. |
 | 2 | SEC – Authentication and authorization | Backend Done. Own accounts with JWT access tokens and rotated refresh tokens, multiple roles (decided 2026-12-18, D1-D19). Step 5 (users, `4b4e4b5`) and Step 6 (login, `14b87bb`) Done. Open: SEC-08 (screens, with the frontend) and SEC-09 (role matrix with real tokens). |
-| 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Admin screens (FRN-03): seniority levels Done (Step 8, `69f9f4c`), competencies in progress (Step 9), engineering roles planned (Step 10). |
+| 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Admin screens (FRN-03): seniority levels Done (Step 8, `69f9f4c`), competencies Done (Step 9, `4406e52`), engineering roles in progress (Step 10). |
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Frontend in the first frontend slice (FRN-04). |
 | 5-11 | TPL, CAN, INT, EVA, RPT, AUD, AI | Not started. |
 
@@ -113,7 +113,7 @@ Status: COM-01 to COM-05 Done (Step 2, approved on 2026-12-18). "Expected profic
 | COM-04 | Competency REST API and DTOs; list DTO omits evaluation criteria | Critical | 🟢 Done | COM-03 | `GET/POST/PUT/PATCH` per `api-design.md` 5.5. Details with criteria are TECHNICAL_ADMIN only. Lists readable by the four roles. Writes TECHNICAL_ADMIN only. |
 | COM-05 | Competency tests: service, API, persistence, concurrency, authorization per role | Critical | 🟢 Done | COM-04 | Follows the seniority test set. Every role is tested for every endpoint. |
 | COM-06 | Public `CompetencyLookup` contract for engineeringrole | High | 🟢 Done | COM-03 | `CompetencyLookup`, `CompetencyReference` (without evaluation criteria), `CompetencyLookupService` (ROL-01). `CompetencyCategory` is now public because the reference exposes it. |
-| COM-07 | Competency screens | Medium | In Progress | FRN-03 Step 8 | FRN-03 Step 9: implemented and reviewed, uncommitted (§4). |
+| COM-07 | Competency screens | Medium | 🟢 Done | FRN-03 Step 8 | FRN-03 Step 9, commit `4406e52`. |
 
 ### ROL – Engineering roles (Phase 3, Step 3)
 
@@ -128,7 +128,7 @@ Status: ROL-01 to ROL-07 Done: reviewed (APPROVED WITH COMMENTS, low items fixed
 | ROL-05 | Competency set replacement (`PUT /engineering-roles/{id}/competencies`) with version check and increment, weight and score validation, inactive-reference rule and flagging | Critical | 🟢 Done | ROL-04 |
 | ROL-06 | Role REST API, DTOs, role-based access | Critical | 🟢 Done | ROL-05 |
 | ROL-07 | Role tests: weights (boundaries, over 100, activation), scores, duplicates, version conflicts, inactive references, authorization | Critical | 🟢 Done | ROL-06 |
-| ROL-08 | Role and competency screens (frontend) | Medium | 🟡 Planned | FRN-03 Step 9 (FRN-03 Step 10) |
+| ROL-08 | Role and competency screens (frontend) | Medium | In Progress | FRN-03 Step 9 (FRN-03 Step 10: implemented and reviewed, uncommitted, §4) |
 
 ### QBK – Question bank (Phase 4)
 
@@ -162,9 +162,9 @@ Status: decisions D1-D12 approved by the developer on 2026-12-18. QBK-02 to QBK-
 
 Timing (agreed with the developer on 2026-12-18): the first frontend slice starts after the Phase 4 backend and the login (Steps 5 and 6), so the frontend is built against real tokens from the start. It covers the admin area (seniority levels, competencies, engineering roles, questions). From Phase 5 on, backend and frontend are built together per module.
 
-Status: FRN-01 decisions D1-D14 approved by the developer on 2026-12-19 (recommended by the planner, checked against the code; React Router 8 confirmed by the developer). FRN-02 (Step 7) Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `2b6a587` on 2026-12-19. FRN-03 plan and decisions F1-F8 approved by the developer on 2026-12-19; Step 8 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `69f9f4c`. Step 9 implemented and reviewed (APPROVED WITH COMMENTS, items fixed), uncommitted.
+Status: FRN-01 decisions D1-D14 approved by the developer on 2026-12-19 (recommended by the planner, checked against the code; React Router 8 confirmed by the developer). FRN-02 (Step 7) Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `2b6a587` on 2026-12-19. FRN-03 plan and decisions F1-F8 approved by the developer on 2026-12-19; Step 8 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `69f9f4c`. Step 9 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `4406e52`. Step 10 implemented and reviewed (APPROVED WITH COMMENTS, items fixed), uncommitted.
 
-Current frontend (checked 2026-12-19): React 19.3, TypeScript 7, Vite 8 (dev proxy `/api` to `http://localhost:8080`), Vitest 5 with jsdom, React Testing Library, oxlint (FND-04: `npm run lint:docker`, and CI on Node 24), React Router 8. `src/` has the FRN-02 foundation (`app/`, `shared/`, `features/auth`), the seniority level screens (`features/seniority`, Step 8) and the competency screens (`features/competency`, Step 9).
+Current frontend (checked 2026-12-20): React 19.3, TypeScript 7, Vite 8 (dev proxy `/api` to `http://localhost:8080`), Vitest 5 with jsdom, React Testing Library, oxlint (FND-04: `npm run lint:docker`, and CI on Node 24), React Router 8. `src/` has the FRN-02 foundation (`app/`, `shared/`, `features/auth`), the seniority level screens (`features/seniority`, Step 8), the competency screens (`features/competency`, Step 9) and the engineering role screens (`features/engineeringrole`, Step 10).
 
 - D1 Routing: `react-router` (new dependency, approved), declarative mode (`BrowserRouter`, `Routes`, `Route`, `Outlet`, `Navigate`; `MemoryRouter` in tests), imported from the single `react-router` package. Version: the current major, 8.x (8.5.5 on 2026-12-19). The planner recommended v7, but v8 has been stable since June 2026, keeps declarative mode, and its documentation calls the upgrade from v7 non-breaking; it needs React 19.2.7+ and Node 22.22+ (both met). No data router (loaders and actions) for now.
 - D2 Route guards: `RequireAuth` (sends anonymous users to `/login`, remembering the requested page), `RequireRole` (shows a 403 page) and a forced redirect to `/change-password` while `mustChangePassword` is true. Guards only shape the UI; the backend enforces access, and 401 and 403 responses are always handled.
@@ -176,7 +176,7 @@ Current frontend (checked 2026-12-19): React 19.3, TypeScript 7, Vite 8 (dev pro
 - D8 Forms: controlled components and a shared `FormField` (label, `aria-invalid`, error text linked with `aria-describedby`). Client checks only for required fields and lengths; the backend is the source of truth. `errors[]` are mapped to fields; errors without a matching field go to a summary with `role="alert"`. Updates send `version`; a 409 shows a conflict message with a reload action. No form library for now (revisit for the question form, FRN-04).
 - D9 Styling: plain CSS with CSS modules (built into Vite) and CSS variables for colours, spacing and the focus ring. Semantic HTML, the native `<dialog>` for confirmations. No component library for now (revisit for complex widgets such as multi-selects).
 - D10 Accessibility: visible focus, a skip link, `aria-live` for loading and error messages, focus moves to the page heading after navigation, tables with headers, password fields with `autocomplete` (`current-password`, `new-password`).
-- D11 Folder structure (replaces the suggestion in `architecture.md` §7): `app/` (App, providers, routes, guards), `shared/` (`api/`, `components/`, `layout/`, `hooks/`, `utils/`, `config.ts`), `features/<feature>/` with `api.ts`, `types.ts`, hooks, `components/` and `pages/`, and tests next to the code, `test/` (setup, render helpers, fetch stubs). Feature folders are named after the backend modules (`auth`, `seniority`, `competency`, `engineeringrole`, `questionbank`, `user`). Features import from `shared` and from `auth` (current user) only, never from each other.
+- D11 Folder structure (replaces the suggestion in `architecture.md` §7): `app/` (App, providers, routes, guards), `shared/` (`api/`, `components/`, `hooks/`, `domain/` for reference values used by several features, `styles/` for the shared page CSS, `config.ts`; as built, the layout is in `app/` and there is no `utils/` yet), `features/<feature>/` with `api.ts`, `types.ts`, hooks, `components/` and `pages/`, and tests next to the code, `test/` (setup, render helpers, fetch stubs). Feature folders are named after the backend modules (`auth`, `seniority`, `competency`, `engineeringrole`, `questionbank`, `user`). Features import from `shared` and from `auth` (current user) only, never from each other.
 - D12 Testing: Vitest and React Testing Library, querying by role and label. New dev dependencies (approved): `@testing-library/user-event` (realistic typing and clicks) and `@testing-library/jest-dom` (matchers such as `toBeInTheDocument` and `toHaveAccessibleName`; 8.x supports Vitest 5). API calls are mocked by stubbing `fetch` with a small helper; MSW is reconsidered when there are several feature test suites (FRN-03).
 - D13 Errors and pages: one top-level error boundary with a reload action, a 404 page and a 403 page. Server errors (5xx) and network failures show a generic message with a retry, never the raw `detail`.
 - D14 Language and dates: English only, no i18n. Dates are formatted with `Intl.DateTimeFormat` in the browser's locale and time zone (the backend sends ISO-8601 timestamps); no date library.
@@ -195,7 +195,7 @@ Done when `npm run build`, `npm test` and `npm run lint:docker` pass, CI passes,
 
 Not in FRN-02: create and edit screens (FRN-03, FRN-04), user management screens (SEC-08), logging out all tabs at once, generated API types, MSW.
 
-FRN-03 plan (Steps 8-10, admin screens; approved 2026-12-19, Step 8 Done, Step 9 implemented):
+FRN-03 plan (Steps 8-10, admin screens; approved 2026-12-19, Steps 8 and 9 Done, Step 10 implemented):
 
 Checked against the backend on 2026-12-19. The endpoints exist and need no change, except for proposal F1:
 - Seniority levels: list and details for every role; create, edit (`PUT`, with `version`; the code cannot change) and status (`PATCH /status`) for TECHNICAL_ADMIN.
@@ -224,10 +224,10 @@ Proposed decisions:
 - F5 Edit forms load the item and then render the form with `key={version}`, so "Load the latest version" resets the form to the new data.
   - Forms send the whole object as the backend expects (`PUT` replaces, and an empty description is sent as `null`).
   - Client checks only cover required fields, lengths, the code pattern and number ranges (D8). Everything else comes from the backend's `errors[]`.
-- F6 The role competency editor (role details, admin only) works on a local copy of the set and saves it with one `PUT /competencies`. Each row has:
+- F6 The role competency editor (admin only; as built in Step 10, its own page at `/engineering-roles/:id/competencies`, linked from the read-only details, in line with F2) works on a local copy of the set and saves it with one `PUT /competencies`. Each row has:
   - the competency (name, category, "inactive" flag), weight 1-100, mandatory, minimum score 1-5 (only when mandatory) and expected score 1-5;
   - "Move up", "Move down" and "Remove" buttons; no drag and drop, no new dependency.
-  - Above the rows, an "Add competency" select lists active competencies not yet in the set. It loads `GET /competencies?active=true&size=100`. A search field replaces it if there are ever more than 100.
+  - Above the rows, an "Add competency" select lists active competencies not yet in the set. It loads `GET /competencies?active=true&size=100`. A search field replaces it if there are ever more than 100; until then a notice says that only the first 100 are listed.
   - A live total ("Total weight: 85 of 100") with `aria-live`.
   - Errors with a field path such as `competencies[2].weight` are shown on the matching row.
   - The level select on the role form loads `GET /seniority-levels?active=true&size=100`. The current level stays selectable after it has been deactivated.
@@ -252,7 +252,7 @@ Steps (each one is planned, reviewed and committed on its own):
    - Tests as in Step 8, plus: non-admin users cannot open details, and the list never shows criteria.
 3. Step 10, engineering roles (ROL-08):
    - List with the level filter; details with the competency set (all roles); create and edit (admin only).
-   - Status with the activation rule; the competency editor (F6).
+   - Status with the activation rule; the competency editor (F6) on its own page.
    - Tests: add, remove and reorder rows; the running total; the minimum score only for mandatory rows; row errors from the backend; activation disabled until the total is 100 and the backend's 409 when it differs; the flagged inactive references; a stale version.
 
 Each step is done when `npm run build`, `npm test` and `npm run lint:docker` pass (and `gradlew clean build` for Step 8), and a manual check against the local backend as administrator and as a non-admin role confirms the screens.
@@ -263,7 +263,7 @@ Not in FRN-03: the question bank screens (FRN-04), user management screens (SEC-
 |---|---|---|---|---|
 | FRN-01 | Frontend foundation decisions (D1-D14) | High | 🟢 Done | Approved by the developer on 2026-12-19. |
 | FRN-02 | Frontend foundation (Step 7): dependencies, folder structure, API client with token refresh, login, logout and password change, route guards, layout and role-based navigation, error and 404/403 pages, shared UI, seniority level list | High | 🟢 Done | FRN-01, SEC-05. Commit `2b6a587`, reviewed and approved 2026-12-19. |
-| FRN-03 | Admin screens: seniority levels (create, edit, status), competencies, engineering roles (covers SEN-06, COM-07, ROL-08) | Medium | In Progress | FRN-02. Plan approved (Steps 8-10, F1-F8). Step 8 Done (`69f9f4c`); Step 9 implemented and reviewed, uncommitted (§4). MSW reconsidered: not needed yet (F8). |
+| FRN-03 | Admin screens: seniority levels (create, edit, status), competencies, engineering roles (covers SEN-06, COM-07, ROL-08) | Medium | In Progress | FRN-02. Plan approved (Steps 8-10, F1-F8). Steps 8 (`69f9f4c`) and 9 (`4406e52`) Done; Step 10 implemented and reviewed, uncommitted (§4). MSW reconsidered: not needed yet (F8). |
 | FRN-04 | Question bank screens (QBK-08) | Medium | 🟡 Planned | FRN-02, QBK-06. Reconsider a form library and generated types here. |
 | FRN-05 | Log out all open tabs at once (for example `BroadcastChannel`, never carrying tokens) | Low | ⚪ Deferred | FRN-02. Known risk until then: all tabs share one rotating refresh cookie. Two tabs refreshing within the 10-second grace period are fine; a tab that presents a rotated token after the grace period ends the login family for every tab (by design, as theft detection), and the user has to log in again. |
 
@@ -296,33 +296,41 @@ Ticket breakdown happens when the chapter is the next to start.
 
 - FRN-03 Step 8 (seniority level screens: SEN-06, and the F1 backend change), commit `69f9f4c` (labeled "FRN"), approved 2026-12-19. Review APPROVED WITH COMMENTS, no blocking or major items; the minor items were fixed before the commit. 486 of 486 backend tests and 85 of 85 frontend tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. A 409 for a stale `version` has the problem `type` `urn:techgauge:problem:stale-version` (`ConflictException.STALE_VERSION_TYPE`); other 409s have no `type` (Spring 7 leaves it out; RFC 9457 reads that as `about:blank`). Shared frontend: `TextAreaField`, `SelectField`, `ConfirmDialog` (native `<dialog>`; jsdom gets a minimal `showModal` and `close` in the test setup), `isStaleVersion`, `useHasRole`. After a status change, the details page shows the item returned by the backend; the "saved" message is removed from the history entry once shown; the status message area is always present. Checked live through the Vite dev server with temporary check users (administrator and HR) and a temporary level, all deleted afterwards. Left as it is after the review: the dialog's buttons are disabled while its action runs, and it does not close on a backdrop click.
 
+- FRN-03 Step 9 (competency screens: COM-07), commit `4406e52` (labeled "FRN"), approved 2026-12-20. Review APPROVED WITH COMMENTS, no blocking or major items; the minor items were fixed before the commit. 105 of 105 frontend tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors; no backend change. The list is for every role; the details (with evaluation criteria), create, edit and status are for TECHNICAL_ADMIN, and non-administrators never fetch the details. Beyond the plan: the list, notice and status logic of the seniority pages moved to `shared` (`useListParams`, `PagedList`, `useNavigationNotice`, `useStatusChange`, `StatusFeedback`, `shared/styles/pages.module.css`), with the seniority tests unchanged. Long descriptions are cut to three lines in the lists. Checked live through the Vite dev server with temporary check users and competencies, all deleted afterwards.
+
 ## 4. Current work
 
-- FRN-03 Step 9 (competency screens, COM-07) is implemented, reviewed and uncommitted.
-  - Shared parts taken out of the seniority pages, now used by both features (the seniority tests pass unchanged):
-    - `useListParams` keeps the search, the filters (only allowed values) and the page in the address.
-    - `PagedList` shows the loading, error, empty and past-the-end states, the table and the pagination.
-    - `useNavigationNotice` reads the "saved" message once and removes it from the history entry.
-    - `useStatusChange` activates and deactivates an item and shows the item returned by the backend.
-    - `StatusFeedback` holds the status message area and the conflict or error message.
-    - `shared/styles/pages.module.css` replaces the seniority CSS modules.
-  - Competency screens:
-    - The list (search, category and status filters) is for every role. Names link to the details only for technical administrators, because the details endpoint is theirs alone. The list never shows evaluation criteria (the backend's list has none).
-    - Details (with the evaluation criteria), create, edit and status are for TECHNICAL_ADMIN. The `competencies/:id` route is behind `RequireRole`, like `new` and `edit`.
-    - The form checks the name (required, at most 100), the category, the description (at most 2000) and the evaluation criteria (required, at most 4000).
-    - Duplicate names, including when activating a competency again, show the backend's message without the reload action.
-    - "Competencies" is in the navigation for every role.
-  - Frontend checks: 105 of 105 tests passing (20 new in Step 9), `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. Linking names for non-administrators, or opening the details route to every role, each made the related tests fail. No backend change.
-  - Review of Step 9 on 2026-12-20: APPROVED WITH COMMENTS, no blocking or major items. The review confirmed that non-administrators never fetch or see evaluation criteria and that the shared refactor keeps the Step 8 behaviour. Fixed:
-    - Tests added: search and status filter on the competency list; server field errors on the evaluation criteria; the description limit; clearing the description sends `null`; a duplicate name when editing; an unknown competency and a failed load with retry on the details and edit pages; a stale version on a status change. Removing the field mapping of the evaluation criteria made the new field-error test fail.
-    - Long descriptions are cut to three lines in both lists (`clamp` in `pages.module.css`); the details pages show the full text, and screen readers still read all of it.
-    - The style for the seniority form's read-only code label is back in `SeniorityLevelForm.module.css`, out of the shared styles.
-    - The imports in `AppRoutes.tsx` are in order, and this section's description of `src/` is current.
-    - Left as planned: a duplicate name is shown above the form, not on the Name field (F1 shows the detail of other 409s next to the form).
-  - Checked live on 2026-12-19 through the Vite dev server against the local backend with two temporary check users (administrator and HR) and temporary competencies, all deleted afterwards:
-    - Administrator: create 201 with the criteria; a duplicate name (ignoring case) 409 without the stale type; update 200; a stale update 409 with the stale type; deactivation 200; the name of an inactive competency could be reused (201); activating the old one then gave 409 with the duplicate-name message.
-    - HR: the list with the category filter 200, without criteria; the details 403; an update 403.
-    - An unknown category returns 400; the frontend never sends one, because the filter only accepts known values.
+- FRN-03 Step 10 (engineering role screens, ROL-08) is implemented, reviewed and uncommitted. No backend change.
+  - Shared changes:
+    - The competency categories and their labels moved to `shared/domain/competencyCategory.ts`, because roles show them too and features never import from each other. `features/competency/types.ts` re-exports them.
+    - `useListParams` accepts a check function as well as a list of allowed values (the seniority level filter takes level IDs).
+    - The role feature reads seniority levels and competencies for its selects through its own `api.ts` (`listSeniorityLevelOptions`, `listActiveCompetencyOptions`, at most 100 each).
+  - Screens:
+    - List for every role: search, seniority level and status filters in the address (only well-formed level IDs); names link to the details; inactive levels are flagged.
+    - Details for every role: the role, its level and the competency table (category, weight, mandatory, minimum and expected score, inactive competencies flagged) with the total weight.
+    - For TECHNICAL_ADMIN: Edit, Edit competencies, Deactivate (with a confirmation) and Activate. Activate is disabled, with the reason, until the weights total 100 (F3); the backend's refusals (for example a duplicate active name) are shown.
+    - Create and edit (TECHNICAL_ADMIN): name, description, seniority level (active levels only; the current level stays selectable after it was deactivated, marked "inactive") and default duration (15-480 minutes). New roles start inactive, which the confirmation says.
+    - Competency editor (F6), at `/engineering-roles/:id/competencies` (TECHNICAL_ADMIN):
+      - It works on a local copy and saves the whole ordered set with one request.
+      - Each row has a weight (1-100), a mandatory checkbox, a minimum score (only for mandatory competencies; unchecking clears it), an expected score, Move up, Move down and Remove.
+      - "Add competency" lists active competencies not yet in the set; the total weight (only the number) is announced; at most 50 rows.
+      - Checks before saving: weights 1-100, the total at most 100 (exactly 100 for an active role), the expected score not below the minimum.
+      - The backend's errors (`competencies[i].field`) are shown on their rows, matched by competency.
+      - Focus stays on the move button after a move (or the other one at an end) and goes to "Add competency" after a remove; the changes are announced.
+      - Deviation from F6: the editor is its own page, linked from the details, instead of part of the details page. The details stay read-only, like the other areas (F2).
+  - Frontend checks: 131 of 131 tests passing (26 new in Step 10), `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. Enabling Activate below 100, dropping the focus handling, keeping the minimum score of a non-mandatory row, or dropping the total check each made the related tests fail.
+  - Review of Step 10 on 2026-12-20: APPROVED WITH COMMENTS, no blocking or major items. The review confirmed that the editor's checks match the backend, that no evaluation criteria reach the role screens, and that the separate editor page is in line with F2 (recorded in F6). Fixed:
+    - After a removal, the focus moves to "Add competency" once it is enabled again (at 50 rows it was disabled when the focus was set, and the focus was lost); without it, to "Save competencies".
+    - After a failed save, a summary with `role="alert"` says that rows have errors, and the focus moves to the first invalid field. An error about the competency itself describes the row's Remove button.
+    - Only "Total weight: N of 100" is in the live region; the explanation is outside it.
+    - The role form, the level filter and the editor say "Only the first 100 … are listed" when there are more than 100 levels or active competencies.
+    - The backend has no row error for `mandatory` alone; the editor no longer maps one. The hint for an inactive current level is reworded.
+    - Tests added: "Edit competencies" and Deactivate hidden from non-administrators; search and status filter on the role list; a stale version on the role form and on a status change; failed loads of the levels and the competencies with retry; the empty editor; the 50-row limit with the focus after a removal and the 100-option notice; an inactive role over 100; server errors for weight, minimum and expected score and the whole set, with the focus on the first; a removed inactive competency that cannot be added again; mandatory unchecked and checked again. Restoring the old focus after a removal, or dropping the focus on the first error, made the related tests fail.
+    - Left as they are: row errors stay until the next save, as in the other forms; leaving the editor discards unsaved changes without a warning (F8 excludes unsaved-changes warnings; worth revisiting with the question bank forms in FRN-04).
+  - A leading space inside a `<span>` is dropped from accessible names, so "Remove" buttons get an `aria-label` and the "(inactive)" flags have a space before the span. The earlier screens had no such spans.
+  - Checked live on 2026-12-20 through the Vite dev server against the local backend with two temporary check users (administrator and HR) and a temporary level, two competencies and a role, all deleted afterwards:
+    - Administrator: the role was created inactive with total 0; an invalid set gave 400 with `competencies[0].minimumScore`, `competencies[0].expectedScore`, `competencies[1].expectedScore` and `competencies`, the paths the editor maps; a set of 85 was saved in the given order; activation at 85 gave 409 with the backend's reason; a stale set gave 409 with the stale type; at 100 the role was activated.
+    - After a competency was deactivated, HR saw it flagged `active: false` in the role details, which contain no evaluation criteria; the list filtered by level worked; HR got 403 on saving competencies and on editing the role. The active-competency list used by the editor no longer offered the deactivated competency.
   - The screens have not been checked in a browser yet (developer).
 - Developer action before running the backend locally: set `TECHGAUGE_JWT_SECRET` (for example `openssl rand -base64 32`), `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` in `.env`. The backend does not start without the secret; without the administrator variables it warns that no administrator exists.
 
@@ -364,4 +372,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-Review of FRN-03 Step 9 (competency screens and the shared list, notice and status parts), the developer's check in a browser, then the commit. After that: Step 10, engineering role screens with the competency editor (ROL-08).
+The developer's check of FRN-03 Step 10 in a browser (especially the competency editor with the keyboard), then the commit, which completes FRN-03. After that: FRN-04, the question bank screens (QBK-08), with its open decisions (form library, generated API types).

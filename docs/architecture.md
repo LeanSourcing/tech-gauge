@@ -338,6 +338,7 @@ frontend/src/
 │   ├── hooks/              # data loading (useAsync), list parameters in the address (useListParams),
 │   │                       # status changes (useStatusChange), one-time messages (useNavigationNotice)
 │   ├── styles/             # CSS shared by the list, details and form pages
+│   ├── domain/             # reference values used by several features (competency categories)
 │   └── config.ts           # API base path (/api/v1), page size
 ├── features/
 │   ├── auth/               # login, logout, password change, current user
