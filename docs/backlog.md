@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-20, against commit `146853a` (Step 15, numeric identifiers).
+**Last synchronized:** 2026-12-20, against commit `3e52b21` (Step 16, modern visual design).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -580,9 +580,7 @@ Ticket breakdown happens when the chapter is the next to start.
     - To watch: if it recurs on an idle machine, the fixed waits and the 5-second default timeout in the fake-backend tests should be reviewed.
   - Note: JavaScript numbers are exact up to 2^53; identity values stay far below that.
 
-## 4. Current work
-
-- Step 16 (modern visual design) is implemented and reviewed; uncommitted. Approved by the developer on 2026-12-20: the Inter font bundled with the app, light mode only, and a left sidebar.
+- Step 16 (modern visual design), commits `98dc590` and `3e52b21` (both labeled "UI redesign"; the second holds the last review fixes: the quiet loading state, the status-colour test and `architecture.md`), committed by the developer on 2026-12-20. Reviewed (APPROVED WITH COMMENTS, items fixed before the commit). Approved by the developer on 2026-12-20: the Inter font bundled with the app, light mode only, and a left sidebar.
   - New dependency, approved: `@fontsource-variable/inter` 5.3 (OFL-1.1). The font files are served with the app, with no request to Google; only the character sets a page uses are downloaded.
   - `index.css`:
     - new colour settings: slate greys, an indigo accent, and success, warning and danger colours, with text meeting WCAG AA;
@@ -617,13 +615,17 @@ Ticket breakdown happens when the chapter is the next to start.
       - The decorative "TG" logo text is 4.2-4.5:1. It is hidden from screen readers.
       - The content area stays left-aligned next to the sidebar on very wide screens.
   - Checks after the fixes: 244 of 244 frontend tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors.
-  - Not checked by Claude: how it looks in a browser. Worth a look: the sidebar; a list at about 400px wide (scrolling table); a field in focus with Windows high-contrast on. Logging in a temporary user in the developer's browser would also switch the developer's open tabs (FRN-05), so the developer checks it in the running Vite (it reloads changes automatically).
+  - Not checked by Claude: how it looks in a browser; the developer's check is still recommended. Worth a look: the sidebar; a list at about 400px wide (scrolling table); a field in focus with Windows high-contrast on. Logging in a temporary user in the developer's browser would also switch the developer's open tabs (FRN-05), so the developer checks it in the running Vite (it reloads changes automatically).
+
+## 4. Current work
+
+- No step is in progress.
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.
 - FRN-05 is complete (Step 13, `0270cea`); the developer's check with two browser tabs (§3, Step 13 entry) is still recommended.
 - Open decision: Q-08 (should the backend refuse a question version with unchanged content).
-- Developer action before running the backend locally: set `TECHGAUGE_JWT_SECRET` (for example `openssl rand -base64 32`), `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` in `.env`. The backend does not start without the secret; without the administrator variables it warns that no administrator exists.
+- Local setup (done on 2026-12-20): `.env` sets `TECHGAUGE_JWT_SECRET`, `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD`, and points at the developer's local PostgreSQL (port 5432) instead of the Compose database (5433). The administrator password is read only when no active administrator exists, for example after a database reset.
 
 ## 5. Blocked
 
