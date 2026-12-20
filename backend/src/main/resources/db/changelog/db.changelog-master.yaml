@@ -11,3 +11,5 @@ databaseChangeLog:
       file: db/changelog/changes/005-create-user-tables.yaml
   - include:
       file: db/changelog/changes/006-create-refresh-token-table.yaml
+  - include:
+      file: db/changelog/changes/007-seed-development-data.yaml

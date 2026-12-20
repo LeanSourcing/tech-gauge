@@ -23,4 +23,13 @@ class BackendApplicationTests {
         assertThat(jdbcTemplate.queryForObject("select count(*) from seniority_level", Long.class)).isZero();
     }
 
+    @Test
+    void doesNotApplyTheDevelopmentDataWithoutTheSeedContext() {
+        assertThat(jdbcTemplate.queryForList("select id from databasechangelog", String.class))
+                .contains("006-create-refresh-token-table")
+                .doesNotContain("007-seed-development-data");
+        assertThat(jdbcTemplate.queryForObject("select count(*) from competency", Long.class)).isZero();
+        assertThat(jdbcTemplate.queryForObject("select count(*) from engineering_role", Long.class)).isZero();
+    }
+
 }

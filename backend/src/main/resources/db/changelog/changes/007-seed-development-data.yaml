@@ -1,0 +1,121 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-seed-development-data
+      author: techgauge
+      context: seed
+      comment: >-
+        Development data: seniority levels, competencies and engineering roles. Applied only with the Liquibase context
+        "seed", which the local profile turns on; never in production or in tests. The IDs are fixed so that the rows
+        can be recognized and removed by a later changeset.
+      changes:
+        - sql:
+            sql: >-
+              insert into seniority_level (id, code, name, description, display_order, active, version, created_at,
+              updated_at) values
+              ('a0000000-0000-4000-8000-000000000001', 'JUNIOR', 'Junior',
+              'Works on well-defined tasks with guidance.', 1, true, 0, now(), now()),
+              ('a0000000-0000-4000-8000-000000000002', 'MEDIOR', 'Medior',
+              'Delivers features independently within an established design.', 2, true, 0, now(), now()),
+              ('a0000000-0000-4000-8000-000000000003', 'SENIOR', 'Senior',
+              'Owns complex features end to end and guides others.', 3, true, 0, now(), now()),
+              ('a0000000-0000-4000-8000-000000000004', 'LEAD', 'Lead',
+              'Leads the technical direction of a team.', 4, true, 0, now(), now()),
+              ('a0000000-0000-4000-8000-000000000005', 'PRINCIPAL', 'Principal',
+              'Shapes the technical direction across teams.', 5, true, 0, now(), now())
+        - sql:
+            sql: >-
+              insert into competency (id, name, description, category, evaluation_criteria, active, version,
+              created_at, updated_at) values
+              ('b0000000-0000-4000-8000-000000000001', 'Java and JVM',
+              'The Java language, the standard library and the JVM.', 'BACKEND',
+              'Writes idiomatic modern Java; explains memory management, garbage collection and class loading; diagnoses performance problems.',
+              true, 0, now(), now()),
+              ('b0000000-0000-4000-8000-000000000002', 'Spring Framework',
+              'Spring Boot, dependency injection, web, data access and security.', 'BACKEND',
+              'Explains how the container and auto-configuration work; uses transactions, persistence and security correctly; tests Spring applications.',
+              true, 0, now(), now()),
+              ('b0000000-0000-4000-8000-000000000003', 'Concurrency',
+              'Threads, synchronization and concurrent data structures.', 'BACKEND',
+              'Identifies race conditions and deadlocks; chooses between locks, atomics, executors and virtual threads; reasons about the memory model.',
+              true, 0, now(), now()),
+              ('b0000000-0000-4000-8000-000000000004', 'Database Design',
+              'Relational modelling, SQL, indexing and transactions.', 'DATA',
+              'Designs normalized schemas with constraints; writes efficient queries; explains indexes, isolation levels and locking.',
+              true, 0, now(), now()),
+              ('b0000000-0000-4000-8000-000000000005', 'Distributed Systems',
+              'Communication, consistency and failure in systems of many services.', 'ARCHITECTURE',
+              'Explains consistency models, idempotency and retries; designs for partial failure; uses messaging appropriately.',
+              true, 0, now(), now()),
+              ('b0000000-0000-4000-8000-000000000006', 'System Design',
+              'Designing systems that meet functional and non-functional requirements.', 'ARCHITECTURE',
+              'Clarifies requirements; proposes a coherent design; explains trade-offs in scalability, availability and cost.',
+              true, 0, now(), now()),
+              ('b0000000-0000-4000-8000-000000000007', 'Cloud and DevOps',
+              'Containers, cloud platforms, CI/CD and observability.', 'CLOUD_DEVOPS',
+              'Builds and deploys with containers and pipelines; uses monitoring, logging and alerting; understands cloud cost and resilience.',
+              true, 0, now(), now()),
+              ('b0000000-0000-4000-8000-000000000008', 'Security',
+              'Secure design and coding, authentication and authorization.', 'SECURITY',
+              'Recognizes common vulnerabilities; applies authentication, authorization and least privilege; handles secrets safely.',
+              true, 0, now(), now()),
+              ('b0000000-0000-4000-8000-000000000009', 'Leadership',
+              'Technical leadership, mentoring and decision making.', 'LEADERSHIP',
+              'Guides technical decisions; mentors others; communicates clearly with engineers and stakeholders; handles disagreement constructively.',
+              true, 0, now(), now())
+        - sql:
+            sql: >-
+              insert into engineering_role (id, name, description, seniority_level_id, default_duration_minutes,
+              active, version, created_at, updated_at) values
+              ('c0000000-0000-4000-8000-000000000001', 'Senior Software Developer',
+              'Builds and owns backend services.', 'a0000000-0000-4000-8000-000000000003', 90, true, 0, now(), now()),
+              ('c0000000-0000-4000-8000-000000000002', 'Senior Full-Stack Developer',
+              'Builds features across the backend and the frontend.', 'a0000000-0000-4000-8000-000000000003', 90,
+              true, 0, now(), now()),
+              ('c0000000-0000-4000-8000-000000000003', 'Software Architect',
+              'Designs systems and guides technical decisions across teams.', 'a0000000-0000-4000-8000-000000000004',
+              120, true, 0, now(), now()),
+              ('c0000000-0000-4000-8000-000000000004', 'Technical Lead',
+              'Leads a team technically and delivers with it.', 'a0000000-0000-4000-8000-000000000004', 120, true, 0,
+              now(), now())
+        - sql:
+            comment: The weights of each role total 100; a minimum score is set only for mandatory competencies.
+            sql: >-
+              insert into engineering_role_competency (engineering_role_id, competency_id, weight, mandatory,
+              minimum_score, expected_score, display_order) values
+              ('c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 30, true, 3, 4, 0),
+              ('c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000002', 25, true, 3, 4, 1),
+              ('c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000004', 15, false, null, 4, 2),
+              ('c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000003', 15, false, null, 3, 3),
+              ('c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000008', 10, false, null, 3, 4),
+              ('c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000007', 5, false, null, 3, 5),
+              ('c0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000001', 20, true, 3, 4, 0),
+              ('c0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 20, true, 3, 4, 1),
+              ('c0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000004', 15, false, null, 3, 2),
+              ('c0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000006', 15, false, null, 3, 3),
+              ('c0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000008', 10, false, null, 3, 4),
+              ('c0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000007', 10, false, null, 3, 5),
+              ('c0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000009', 10, false, null, 3, 6),
+              ('c0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000006', 25, true, 4, 5, 0),
+              ('c0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000005', 25, true, 4, 4, 1),
+              ('c0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000008', 15, true, 3, 4, 2),
+              ('c0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000004', 15, false, null, 4, 3),
+              ('c0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000007', 10, false, null, 4, 4),
+              ('c0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000009', 10, false, null, 4, 5),
+              ('c0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000009', 25, true, 4, 4, 0),
+              ('c0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000006', 20, true, 3, 4, 1),
+              ('c0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000001', 15, false, null, 4, 2),
+              ('c0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000002', 10, false, null, 4, 3),
+              ('c0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000005', 10, false, null, 4, 4),
+              ('c0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000008', 10, false, null, 3, 5),
+              ('c0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000007', 10, false, null, 3, 6)
+      rollback:
+        - sql:
+            sql: >-
+              delete from engineering_role_competency where engineering_role_id in
+              ('c0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000002',
+              'c0000000-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-000000000004');
+              delete from engineering_role where id in
+              ('c0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000002',
+              'c0000000-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-000000000004');
+              delete from competency where id::text like 'b0000000-0000-4000-8000-00000000000_';
+              delete from seniority_level where id::text like 'a0000000-0000-4000-8000-00000000000_'

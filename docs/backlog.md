@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-20, against commit `53bc1de` (FRN-04 Step 12, question content versions; FRN-04 complete).
+**Last synchronized:** 2026-12-20, against commit `0270cea` (FRN-05 Step 13, open tabs in step with logins and logouts; FRN-05 complete).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -14,7 +14,7 @@ Priority values: Critical, High, Medium, Low.
 | Phase | Chapter | State |
 |---|---|---|
 | 0 | FND – Foundation | Backend and frontend skeletons exist. Frontend foundation Done (FRN-02, Step 7, `2b6a587`). |
-| 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migrations 001 (seniority levels), 002 (competencies), 003 (engineering roles), 004 (question bank), 005 (users) and 006 (refresh tokens, `app_user.tokens_valid_from`), all applied to the Compose database. |
+| 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migrations 001 (seniority levels), 002 (competencies), 003 (engineering roles), 004 (question bank), 005 (users) and 006 (refresh tokens, `app_user.tokens_valid_from`), all applied to the Compose database. Migration 007 (development seed data, context `seed`, local profile only) in Step 14. |
 | 2 | SEC – Authentication and authorization | Backend Done. Own accounts with JWT access tokens and rotated refresh tokens, multiple roles (decided 2026-12-18, D1-D19). Step 5 (users, `4b4e4b5`) and Step 6 (login, `14b87bb`) Done. Open: SEC-08 (screens, with the frontend) and SEC-09 (role matrix with real tokens). |
 | 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Admin screens (FRN-03): seniority levels Done (Step 8, `69f9f4c`), competencies Done (Step 9, `4406e52`), engineering roles Done (Step 10, `8d0c55e`). |
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Screens (FRN-04): Step 11 (questions) Done (`b0ebba0`); Step 12 (versions) Done (`53bc1de`). Phase 4 Done. |
@@ -331,7 +331,7 @@ Each step is done when `npm run build`, `npm test` and `npm run lint:docker` pas
 
 Not in FRN-04: an approval workflow for question changes (D12, open in `requirements.md`), comparing versions, the engineering role filter (Phase 5), sorting by column, generated API types, MSW, a data router.
 
-FRN-05 plan (Step 13, open tabs; approved 2026-12-20, Step 13 implemented; see §4 for two deviations: the event `login-ended` and the redirect for T5):
+FRN-05 plan (Step 13, open tabs; approved 2026-12-20, Step 13 Done in `0270cea`; see §4 for two deviations: the event `login-ended` and the redirect for T5):
 
 Current behaviour, checked in the code on 2026-12-20 (`features/auth/session.ts`, `shared/api/http.ts`, SEC D9-D16):
 - Every tab keeps its own access token in memory. The refresh token cookie is shared by all tabs of the browser.
@@ -390,7 +390,7 @@ Not in FRN-05:
 | FRN-02 | Frontend foundation (Step 7): dependencies, folder structure, API client with token refresh, login, logout and password change, route guards, layout and role-based navigation, error and 404/403 pages, shared UI, seniority level list | High | 🟢 Done | FRN-01, SEC-05. Commit `2b6a587`, reviewed and approved 2026-12-19. |
 | FRN-03 | Admin screens: seniority levels (create, edit, status), competencies, engineering roles (covers SEN-06, COM-07, ROL-08) | Medium | 🟢 Done | FRN-02. Plan approved (Steps 8-10, F1-F8). Steps 8 (`69f9f4c`), 9 (`4406e52`) and 10 (`8d0c55e`) Done. MSW reconsidered: not needed yet (F8). |
 | FRN-04 | Question bank screens (QBK-08) | Medium | 🟢 Done | FRN-03. Plan approved (Steps 11 and 12, Q1-Q9). Steps 11 (`b0ebba0`) and 12 (`53bc1de`) Done. |
-| FRN-05 | Keep open tabs in step with logins and logouts (`BroadcastChannel`, never carrying tokens) | Low | In Progress | FRN-02. Plan approved (Step 13, T1-T7). Step 13 implemented and reviewed, uncommitted; two-tab browser check pending (§4). Risk before Step 13: logging out in one tab revokes the refresh token, but other open tabs keep working with their access token for up to 15 minutes; all tabs share one rotating refresh cookie (two tabs refreshing within the 10-second grace period are fine; a tab that presents a rotated token after the grace period ends the login family for every tab, by design, as theft detection). |
+| FRN-05 | Keep open tabs in step with logins and logouts (`BroadcastChannel`, never carrying tokens) | Low | 🟢 Done | FRN-02. Plan approved (Step 13, T1-T7). Step 13 Done (`0270cea`); see §3. |
 
 ### Later chapters (not started)
 
@@ -429,9 +429,7 @@ Ticket breakdown happens when the chapter is the next to start.
 
 - FRN-04 Step 12 (question content versions; completes QBK-08 and FRN-04), commit `53bc1de` (labeled "FRN"), approved 2026-12-20. Review APPROVED WITH COMMENTS, no blocking items; the items were fixed before the commit. 200 of 200 frontend tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors; no backend change. New version (prefilled from the current content, sent with the question's `version`, reset after a conflict, refused for archived questions and for unchanged content as sent), history (newest first, paged, current marked) and read-only version view, all for TECHNICAL_ADMIN only. Checked live through the Vite dev server with temporary check users and data, all deleted afterwards. Open: Q-08 (whether the backend should also refuse an unchanged version).
 
-## 4. Current work
-
-- FRN-05 Step 13 (open tabs in step with logins and logouts) is implemented, reviewed and uncommitted; the two-tab browser check is pending. No backend change and no new dependency.
+- FRN-05 Step 13 (open tabs in step with logins and logouts; completes FRN-05), commit `0270cea` (labeled "FRN"), committed by the developer on 2026-12-20. No backend change and no new dependency.
   - `features/auth/tabSync.ts`:
     - opens the `BroadcastChannel` `techgauge-auth` while the application is mounted (`AuthProvider`), not when the module loads;
     - sends event names only, and passes on only known event names;
@@ -499,11 +497,29 @@ Ticket breakdown happens when the chapter is the next to start.
       - A logout when the server cannot be reached still tells the other tabs (T2). They log out locally, but the cookie may still be valid, and a reload there restores the login.
       - Some "nothing happens" checks in the tests wait a fixed 20-100 ms.
       - The navigation notices of the earlier pages (`StatusFeedback` after create and save) are still in their region when the page appears. Moving them to `LiveStatus` is a small follow-up for a later step.
-  - Not yet done: the check with two tabs of a real browser. It needs a browser, so it is left to the developer:
+  - The check with two tabs of a real browser was left to the developer and has not been reported as done. It needs a browser:
     - log out in one tab: the other shows the login page with the message at once;
     - log in in one tab: the other, on the login page, logs in;
     - change a temporary password in one tab: the other leaves the password change;
     - the user switch cannot be produced through the screens in a normal session (a logout in one tab now logs out the others, and a new tab picks up the existing login); it is covered by the tests and can be skipped.
+
+## 4. Current work
+
+- Step 14 (development seed data; approved 2026-12-20 as recommended) is implemented and uncommitted. Not reviewed yet.
+  - Migration 007 `007-seed-development-data.yaml`, Liquibase context `seed`, data only:
+    - five seniority levels (`JUNIOR`, `MEDIOR`, `SENIOR`, `LEAD`, `PRINCIPAL`);
+    - the nine competencies of `CLAUDE.md`;
+    - four active engineering roles: Senior Software Developer and Senior Full-Stack Developer (`SENIOR`, 90 minutes), Software Architect and Technical Lead (`LEAD`, 120 minutes). Weights total 100, and each role has mandatory competencies with minimum scores.
+    - Fixed UUIDs, and a rollback that deletes the rows.
+  - `application.properties`: `spring.liquibase.contexts=main`; `application-local.properties`: `main,seed`. Recorded in `database-design.md` §1.
+  - Tests:
+    - `BackendApplicationTests` checks that the seed is not applied without the context.
+    - `DevelopmentSeedTests` (3) applies it in its own container with a rollback test, and checks the content, the role rules (weights total 100, mandatory minimums, only active data) and reading a role through the API.
+    - Removing `contexts=main` made both `BackendApplicationTests` tests fail.
+  - Backend `./gradlew build` passing, 490 tests.
+  - Applied to the developer's local PostgreSQL (port 5432, which `.env` now points at instead of the Compose database): 44 rows; all four roles total 100.
+  - Known gap: there is no frontend competency, so the Senior Full-Stack Developer role has none. A "Frontend Development" competency can be added through the screens, or in a later seed changeset.
+- FRN-05 is complete (Step 13, `0270cea`); the developer's check with two browser tabs (§3, Step 13 entry) is still recommended.
 - Open decision: Q-08 (should the backend refuse a question version with unchanged content).
 - Developer action before running the backend locally: set `TECHGAUGE_JWT_SECRET` (for example `openssl rand -base64 32`), `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` in `.env`. The backend does not start without the secret; without the administrator variables it warns that no administrator exists.
 
@@ -546,4 +562,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-The developer's check of FRN-05 Step 13 with two browser tabs, then the commit, which completes FRN-05. The decision on Q-08 can be taken at any time.
+Phases 0-4 have their backend and screens. The next chapter in the order of CLAUDE.md §12 is TPL – Interview templates (Phase 5): break it into tickets with the planner, take its design decisions, then plan the backend step. Before that, the developer's check of FRN-05 with two browser tabs. The decision on Q-08 can be taken at any time.
