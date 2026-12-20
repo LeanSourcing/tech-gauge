@@ -713,7 +713,7 @@ Update this section as development progresses.
 | Modern visual design (Step 16: Inter font, sidebar layout, design settings in `index.css`, status badges) | Done: `98dc590` and `3e52b21`; reviewed; 244 frontend tests passing; browser check by the developer recommended |
 | Question bank seed data (Step 17: 18 questions, two per competency; migration 008, local profile only) | Done: `9305950`; reviewed; applied and checked in the local database; 495 backend tests passing |
 | Questions on the competency details page (Step 18: the competency's questions, linked to the filtered question bank) | Done: `6de421e`; reviewed; 250 frontend tests passing; browser check by the developer recommended |
-| Interview templates backend (Step 19: TPL-01 to TPL-08; migration 009) | Implemented and reviewed; uncommitted; 575 backend tests passing |
+| Interview templates backend (Step 19: TPL-01 to TPL-08; migration 009) | Done: `6531858`; reviewed and checked live (25 of 25); 575 backend tests passing |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.
