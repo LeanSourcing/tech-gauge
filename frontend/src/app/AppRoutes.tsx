@@ -15,6 +15,9 @@ import { QuestionCreatePage } from '../features/questionbank/pages/QuestionCreat
 import { QuestionDetailsPage } from '../features/questionbank/pages/QuestionDetailsPage'
 import { QuestionEditPage } from '../features/questionbank/pages/QuestionEditPage'
 import { QuestionListPage } from '../features/questionbank/pages/QuestionListPage'
+import { QuestionVersionCreatePage } from '../features/questionbank/pages/QuestionVersionCreatePage'
+import { QuestionVersionPage } from '../features/questionbank/pages/QuestionVersionPage'
+import { QuestionVersionsPage } from '../features/questionbank/pages/QuestionVersionsPage'
 import { SeniorityLevelCreatePage } from '../features/seniority/pages/SeniorityLevelCreatePage'
 import { SeniorityLevelDetailsPage } from '../features/seniority/pages/SeniorityLevelDetailsPage'
 import { SeniorityLevelEditPage } from '../features/seniority/pages/SeniorityLevelEditPage'
@@ -55,6 +58,9 @@ export function AppRoutes() {
             <Route path="questions/new" element={<QuestionCreatePage />} />
             <Route path="questions/:id" element={<QuestionDetailsPage />} />
             <Route path="questions/:id/edit" element={<QuestionEditPage />} />
+            <Route path="questions/:id/versions" element={<QuestionVersionsPage />} />
+            <Route path="questions/:id/versions/new" element={<QuestionVersionCreatePage />} />
+            <Route path="questions/:id/versions/:versionId" element={<QuestionVersionPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

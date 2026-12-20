@@ -4,7 +4,7 @@ import type { ApplicationRole } from '../../auth/types'
 import { jsonResponse, problemResponse, staleVersionResponse, stubFetch, type RecordedRequest } from '../../../test/fetchStub'
 import { page, question, tokens } from '../../../test/fixtures'
 import { renderApp } from '../../../test/renderApp'
-import type { CompetencyReference, Question, QuestionStatus } from '../types'
+import type { CompetencyReference, Question, QuestionStatus, QuestionVersion } from '../types'
 
 const QUESTION = '00000000-0000-0000-0000-0000000000f1'
 const SENIOR = { id: '00000000-0000-0000-0000-0000000000a1', code: 'SENIOR', name: 'Senior', displayOrder: 3, active: true }
@@ -14,6 +14,8 @@ const JAVA: CompetencyReference = { id: '00000000-0000-0000-0000-0000000000c1', 
 const SQL: CompetencyReference = { id: '00000000-0000-0000-0000-0000000000c2', name: 'Database Design', category: 'DATA', active: false }
 const LEADERSHIP: CompetencyReference = { id: '00000000-0000-0000-0000-0000000000c3', name: 'Leadership', category: 'LEADERSHIP', active: true }
 const PATH = /^\/api\/v1\/questions(?:\/([^/]+))?(\/status)?$/
+const VERSIONS = /^\/api\/v1\/questions\/([^/]+)\/versions(?:\/([^/]+))?$/
+const EARLIER_VERSION = '00000000-0000-0000-0000-0000000000f0'
 const TRANSITIONS: Record<QuestionStatus, QuestionStatus[]> = { DRAFT: ['ACTIVE', 'ARCHIVED'], ACTIVE: ['ARCHIVED'], ARCHIVED: ['ACTIVE'] }
 
 /**
@@ -25,6 +27,8 @@ function backend(
   override: (request: RecordedRequest) => Response | undefined = () => undefined,
 ) {
   const questions = new Map<string, Question>([[QUESTION, question()]])
+  /** The content versions of each question, oldest first. */
+  const versions = new Map<string, QuestionVersion[]>([[QUESTION, [question().currentVersion]]])
   const stub = stubFetch((request) => {
     if (request.path === '/api/v1/auth/refresh') {
       return jsonResponse(200, tokens('token-1', { roles }))
@@ -44,8 +48,42 @@ function backend(
     if (!roles.includes('TECHNICAL_ADMIN')) {
       return problemResponse(403, 'Access denied.')
     }
-    const [, id, status] = PATH.exec(request.path) ?? []
     const body = request.body as Record<string, unknown>
+    const versionPath = VERSIONS.exec(request.path)
+    if (versionPath) {
+      const [, questionId, versionId] = versionPath
+      const owner = questions.get(questionId)
+      const history = versions.get(questionId) ?? []
+      if (!owner) {
+        return problemResponse(404, 'Not found.')
+      }
+      if (request.method === 'GET') {
+        if (versionId) {
+          const found = history.find((item) => item.id === versionId)
+          return found ? jsonResponse(200, found) : problemResponse(404, 'The question version was not found.')
+        }
+        const newestFirst = [...history].reverse().map(({ id: vid, versionNumber, createdAt }) => ({ id: vid, versionNumber, createdAt }))
+        return jsonResponse(200, page(newestFirst))
+      }
+      if (body.version !== owner.version) {
+        return staleVersionResponse()
+      }
+      if (owner.status === 'ARCHIVED') {
+        return problemResponse(409, 'An archived question cannot be changed. Reactivate it first.')
+      }
+      const number = owner.currentVersionNumber + 1
+      const created: QuestionVersion = {
+        ...(body.content as Omit<QuestionVersion, 'id' | 'versionNumber' | 'createdAt'>),
+        id: `version-${number}`,
+        versionNumber: number,
+        createdAt: '2026-12-20T12:00:00Z',
+      }
+      versions.set(questionId, [...history, created])
+      const updated = { ...owner, currentVersionNumber: number, currentVersion: created, version: owner.version + 1 }
+      questions.set(questionId, updated)
+      return jsonResponse(201, updated)
+    }
+    const [, id, status] = PATH.exec(request.path) ?? []
     const current = id ? questions.get(id) : undefined
     if (request.method === 'GET') {
       if (id) {
@@ -83,7 +121,7 @@ function backend(
   })
   const requests = (method: string) =>
     stub.requests.filter((request) => request.method === method && request.path.startsWith('/api/v1/questions'))
-  return { ...stub, questions, requests }
+  return { ...stub, questions, versions, requests }
 }
 
 describe('question bank access', () => {
@@ -535,5 +573,232 @@ describe('edit question details', () => {
     expect(junior).not.toBeChecked()
     fireEvent.click(junior)
     expect(junior).toBeChecked()
+  })
+})
+
+/** Version 2 is current; version 1 asked about CMS. */
+function withTwoVersions(state: ReturnType<typeof backend>) {
+  const first: QuestionVersion = { ...question().currentVersion, id: EARLIER_VERSION, questionText: 'How does CMS work?', createdAt: '2026-11-01T08:00:00Z' }
+  const second: QuestionVersion = { ...question().currentVersion, versionNumber: 2 }
+  state.versions.set(QUESTION, [first, second])
+  state.questions.set(QUESTION, question({ currentVersionNumber: 2, currentVersion: second, version: 3 }))
+}
+
+describe('question versions', () => {
+  test('a new version starts from the current content and becomes current', async () => {
+    const { requests } = backend()
+    const { user } = renderApp(`/questions/${QUESTION}`)
+
+    await user.click(await screen.findByRole('link', { name: 'New version' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'New version of Garbage collection' })).toBeInTheDocument()
+    expect(screen.getByText(/Saving creates version 2 and makes it current/)).toBeInTheDocument()
+    const text = screen.getByLabelText('Question text')
+    expect(text).toHaveValue('How does the G1 collector decide what to collect?')
+    expect(screen.getByLabelText('Score 5 (highest)')).toHaveValue('Explains trade-offs.')
+    expect(screen.getByLabelText('Follow-up question 1')).toHaveValue('What about ZGC?')
+    expect(screen.queryByLabelText('Title')).not.toBeInTheDocument()
+    await user.clear(text)
+    await user.type(text, 'How does ZGC work?')
+    await user.click(screen.getByRole('button', { name: 'Save as version 2' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Version 2 has been saved and is now the current version.')
+    expect(screen.getByText('How does ZGC work?')).toBeInTheDocument()
+    expect(requests('POST')[0]).toMatchObject({
+      path: `/api/v1/questions/${QUESTION}/versions`,
+      body: {
+        version: 0,
+        content: {
+          questionText: 'How does ZGC work?',
+          expectedAnswer: 'Regions with the most garbage first.',
+          rubric: question().currentVersion.rubric,
+          practicalScenario: null,
+          followUpQuestions: ['What about ZGC?'],
+        },
+      },
+    })
+  })
+
+  test('does not save a version without changes', async () => {
+    const { requests } = backend()
+    const { user } = renderApp(`/questions/${QUESTION}/versions/new`)
+
+    await user.click(await screen.findByRole('button', { name: 'Save as version 2' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Change the content before saving a new version.')
+    expect(requests('POST')).toHaveLength(0)
+  })
+
+  test('a change of spaces alone is no change', async () => {
+    const { requests } = backend()
+    const { user } = renderApp(`/questions/${QUESTION}/versions/new`)
+
+    await user.type(await screen.findByLabelText('Expected answer'), '   ')
+    await user.type(screen.getByLabelText('Practical scenario (optional)'), ' ')
+    await user.click(screen.getByRole('button', { name: 'Save as version 2' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Change the content before saving a new version.')
+    expect(requests('POST')).toHaveLength(0)
+  })
+
+  test('explains when the question was archived after the form was opened', async () => {
+    const { questions } = backend()
+    const { user } = renderApp(`/questions/${QUESTION}/versions/new`)
+
+    await user.type(await screen.findByLabelText('Expected answer'), ' More.')
+    questions.set(QUESTION, question({ status: 'ARCHIVED' }))
+    await user.click(screen.getByRole('button', { name: 'Save as version 2' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('An archived question cannot be changed. Reactivate it first.')
+  })
+
+  test('shows the server errors of the content on their fields', async () => {
+    backend(['TECHNICAL_ADMIN'], (request) =>
+      request.method === 'POST'
+        ? problemResponse(400, 'The request contains invalid data.', [
+            { field: 'content.rubric.score2', message: 'must contain visible characters' },
+            { field: 'content.followUpQuestions[0]', message: 'size must be between 0 and 1000' },
+          ])
+        : undefined,
+    )
+    const { user } = renderApp(`/questions/${QUESTION}/versions/new`)
+
+    await user.type(await screen.findByLabelText('Expected answer'), ' More.')
+    await user.click(screen.getByRole('button', { name: 'Save as version 2' }))
+
+    const score = screen.getByLabelText('Score 2')
+    await waitFor(() => expect(score).toHaveAccessibleDescription('must contain visible characters'))
+    expect(score).toHaveFocus()
+    expect(screen.getByLabelText('Follow-up question 1')).toHaveAccessibleDescription('size must be between 0 and 1000')
+  })
+
+  test('after someone else saved first, starts again from the latest content', async () => {
+    const state = backend()
+    const { user } = renderApp(`/questions/${QUESTION}/versions/new`)
+
+    await user.type(await screen.findByLabelText('Expected answer'), ' Mine.')
+    withTwoVersions(state)
+    state.questions.set(QUESTION, question({ currentVersionNumber: 2, version: 3, currentVersion: { ...question().currentVersion, versionNumber: 2, expectedAnswer: 'Theirs.' } }))
+    await user.click(screen.getByRole('button', { name: 'Save as version 2' }))
+    await user.click(await screen.findByRole('button', { name: 'Load the latest version' }))
+
+    await waitFor(() => expect(screen.getByLabelText('Expected answer')).toHaveValue('Theirs.'))
+    expect(screen.getByRole('button', { name: 'Save as version 3' })).toBeInTheDocument()
+  })
+
+  test('an archived question offers no new version', async () => {
+    const { questions } = backend()
+    questions.set(QUESTION, question({ status: 'ARCHIVED' }))
+    renderApp(`/questions/${QUESTION}`)
+
+    expect(await screen.findByRole('link', { name: 'Version history' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'New version' })).not.toBeInTheDocument()
+  })
+
+  test('the new version page of an archived question shows no form', async () => {
+    const { questions } = backend()
+    questions.set(QUESTION, question({ status: 'ARCHIVED' }))
+    renderApp(`/questions/${QUESTION}/versions/new`)
+
+    expect(await screen.findByText(/is archived and cannot be changed/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Question text')).not.toBeInTheDocument()
+  })
+
+  test('the history lists the versions newest first and marks the current one', async () => {
+    const state = backend()
+    withTwoVersions(state)
+    const { user } = renderApp(`/questions/${QUESTION}`)
+
+    await user.click(await screen.findByRole('link', { name: 'Version history' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Versions of Garbage collection' })).toBeInTheDocument()
+    const rows = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
+    expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual(['Version 2', 'Version 1'])
+    expect(within(rows[0]).getAllByRole('cell')[1]).toHaveTextContent('Current')
+    expect(within(rows[1]).getAllByRole('cell')[1]).toHaveTextContent('Earlier version')
+    expect(rows[1].querySelector('time')).toHaveAttribute('datetime', '2026-11-01T08:00:00Z')
+    expect(state.requests('GET').find((request) => request.path.endsWith('/versions'))?.query.toString()).toBe(
+      'page=0&size=20&sort=versionNumber&direction=DESC',
+    )
+  })
+
+  test('an earlier version is shown read-only, and says which version is current', async () => {
+    const state = backend()
+    withTwoVersions(state)
+    const { user } = renderApp(`/questions/${QUESTION}/versions`)
+
+    await user.click(await screen.findByRole('link', { name: 'Version 1' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Garbage collection, version 1' })).toBeInTheDocument()
+    expect(screen.getByText('How does CMS work?')).toBeInTheDocument()
+    expect(await screen.findByText(/This is an earlier version; the current version is 2\./)).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Save|Archive|Activate/ })).not.toBeInTheDocument()
+  })
+
+  test('the current version says so', async () => {
+    backend()
+    renderApp(`/questions/${QUESTION}/versions/00000000-0000-0000-0000-0000000000f2`)
+
+    expect(await screen.findByText(/This is the current version\./)).toBeInTheDocument()
+  })
+
+  test('pages through a long history', async () => {
+    const { requests } = backend(['TECHNICAL_ADMIN'], (request) => {
+      if (!request.path.endsWith('/versions')) {
+        return undefined
+      }
+      const pageNumber = Number(request.query.get('page'))
+      const number = pageNumber === 1 ? 1 : 21
+      return jsonResponse(200, { ...page([{ id: `v-${number}`, versionNumber: number, createdAt: '2026-12-01T09:00:00Z' }], pageNumber, 2), totalElements: 21 })
+    })
+    const { user } = renderApp(`/questions/${QUESTION}/versions`)
+
+    expect(await screen.findByRole('link', { name: 'Version 21' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(await screen.findByRole('link', { name: 'Version 1' })).toBeInTheDocument()
+    const history = requests('GET').filter((request) => request.path.endsWith('/versions'))
+    expect(history.at(-1)?.query.get('page')).toBe('1')
+  })
+
+  test('shows one message when the question does not exist', async () => {
+    backend(['TECHNICAL_ADMIN'], (request) =>
+      request.path.startsWith(`/api/v1/questions/${QUESTION}`) ? problemResponse(404, 'The question was not found.') : undefined,
+    )
+    renderApp(`/questions/${QUESTION}/versions`)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The question was not found.')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+
+  test('shows a failure to load the question on a version page and tries again on request', async () => {
+    let failing = true
+    backend(['TECHNICAL_ADMIN'], (request) =>
+      failing && request.path === `/api/v1/questions/${QUESTION}` ? problemResponse(500, 'Internal error') : undefined,
+    )
+    const { user } = renderApp(`/questions/${QUESTION}/versions/00000000-0000-0000-0000-0000000000f2`)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on the server.')
+    expect(screen.getByText('How does the G1 collector decide what to collect?')).toBeInTheDocument()
+    failing = false
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByText(/This is the current version\./)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Garbage collection, version 1')
+  })
+
+  test('explains when a version does not exist', async () => {
+    backend()
+    renderApp(`/questions/${QUESTION}/versions/00000000-0000-0000-0000-000000000999`)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The question version was not found.')
+  })
+
+  test('the version pages are for technical administrators only', async () => {
+    const { requests } = backend(['HR'])
+    renderApp(`/questions/${QUESTION}/versions/${EARLIER_VERSION}`)
+
+    expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument()
+    expect(requests('GET')).toHaveLength(0)
   })
 })

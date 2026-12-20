@@ -104,6 +104,13 @@ export interface QuestionVersion {
   createdAt: string
 }
 
+/** `QuestionVersionSummaryResponse`: a version in the history, without its content. */
+export interface QuestionVersionSummary {
+  id: string
+  versionNumber: number
+  createdAt: string
+}
+
 /** `QuestionResponse`: the question with its current content version. */
 export interface Question extends QuestionSummary {
   currentVersion: QuestionVersion
@@ -145,6 +152,12 @@ export interface CreateQuestionRequest extends QuestionMetadataRequest {
 }
 
 export interface UpdateQuestionRequest extends QuestionMetadataRequest {
+  version: number
+}
+
+/** `version` is the question's version, not a content version number. */
+export interface CreateQuestionVersionRequest {
+  content: QuestionContentRequest
   version: number
 }
 

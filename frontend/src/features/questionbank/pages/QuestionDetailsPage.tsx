@@ -4,12 +4,13 @@ import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { StatusFeedback } from '../../../shared/components/StatusFeedback'
 import { CATEGORY_LABELS } from '../../../shared/domain/competencyCategory'
-import { formatDateTime } from '../../../shared/format/date'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { useStatusChange } from '../../../shared/hooks/useStatusChange'
 import styles from '../../../shared/styles/pages.module.css'
 import { changeQuestionStatus, getQuestion } from '../api'
-import { DIFFICULTY_LABELS, RUBRIC_SCORES, STATUS_ACTIONS, STATUS_LABELS, TYPE_LABELS, type QuestionStatus } from '../types'
+import { DateTime } from '../components/DateTime'
+import { QuestionContent } from '../components/QuestionContent'
+import { DIFFICULTY_LABELS, STATUS_ACTIONS, STATUS_LABELS, TYPE_LABELS, type QuestionStatus } from '../types'
 
 const INACTIVE = (
   <>
@@ -21,10 +22,6 @@ const INACTIVE = (
 /** No transition leads back to DRAFT. Only active questions can be selected for templates (QBK D4). */
 function statusNotice(target: QuestionStatus): string {
   return target === 'ARCHIVED' ? 'The question has been archived.' : 'The question is now active and can be used in interview templates.'
-}
-
-function DateTime({ value }: { value: string }) {
-  return <time dateTime={value}>{formatDateTime(value)}</time>
 }
 
 /** Technical administrators only: the question with its current content, including the expected answer and rubric. */
@@ -93,10 +90,18 @@ export function QuestionDetailsPage() {
           </dl>
           <div className={styles.actions}>
             {data.status !== 'ARCHIVED' && (
-              <Link to="edit" className="secondary">
-                Edit details
-              </Link>
+              <>
+                <Link to="edit" className="secondary">
+                  Edit details
+                </Link>
+                <Link to="versions/new" className="secondary">
+                  New version
+                </Link>
+              </>
             )}
+            <Link to="versions" className="secondary">
+              Version history
+            </Link>
             {STATUS_ACTIONS[data.status].map((action) => (
               <button
                 key={action.target}
@@ -112,46 +117,7 @@ export function QuestionDetailsPage() {
           {data.status === 'ARCHIVED' && (
             <p className={styles.muted}>Archived questions cannot be changed. Reactivate the question to change it.</p>
           )}
-          <h2>Question</h2>
-          <p className={styles.multiline}>{content.questionText}</p>
-          <h2>Expected answer</h2>
-          <p className={styles.multiline}>{content.expectedAnswer}</p>
-          <h2>Rubric</h2>
-          <table>
-            <caption className="visually-hidden">What an answer looks like at each score</caption>
-            <thead>
-              <tr>
-                <th scope="col">Score</th>
-                <th scope="col">Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              {RUBRIC_SCORES.map((score, index) => (
-                <tr key={score}>
-                  <th scope="row">{index + 1}</th>
-                  <td className={styles.multiline}>{content.rubric[score]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <h2>Practical scenario</h2>
-          {content.practicalScenario ? (
-            <p className={styles.multiline}>{content.practicalScenario}</p>
-          ) : (
-            <p className={styles.muted}>No practical scenario.</p>
-          )}
-          <h2>Follow-up questions</h2>
-          {content.followUpQuestions.length > 0 ? (
-            <ol>
-              {content.followUpQuestions.map((text, index) => (
-                <li key={index} className={styles.multiline}>
-                  {text}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className={styles.muted}>No follow-up questions.</p>
-          )}
+          <QuestionContent content={content} />
           <ConfirmDialog
             open={status.confirming}
             title="Archive this question?"

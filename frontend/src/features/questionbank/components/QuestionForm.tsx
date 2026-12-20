@@ -4,7 +4,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ConflictMessage } from '../../../shared/components/ConflictMessage'
 import { useUnsavedChangesWarning } from '../../../shared/hooks/useUnsavedChangesWarning'
 import styles from '../../../shared/styles/pages.module.css'
-import type { CreateQuestionRequest, Question, QuestionMetadataRequest } from '../types'
+import type { CreateQuestionRequest, Question, QuestionContentRequest, QuestionMetadataRequest } from '../types'
 import { ContentFields } from './ContentFields'
 import { MetadataFields } from './MetadataFields'
 import {
@@ -31,15 +31,20 @@ type QuestionFormProps = CommonProps &
   (
     | { parts: 'all'; question?: undefined; onSubmit: (request: CreateQuestionRequest) => Promise<void> }
     | { parts: 'metadata'; question: Question; onSubmit: (request: QuestionMetadataRequest) => Promise<void> }
+    | { parts: 'content'; question: Question; onSubmit: (request: QuestionContentRequest) => Promise<void> }
   )
 
 /**
- * A new question (metadata and content), or the metadata of an existing one; content changes create versions. The
- * form warns before its changes are lost (FRN-04 Q3) and moves the focus to the first error after a failed save.
+ * A new question (metadata and content), the metadata of an existing one, or a new content version, which starts
+ * from the current content. The form warns before its changes are lost (FRN-04 Q3) and moves the focus to the first
+ * error after a failed save.
  */
 export function QuestionForm(props: QuestionFormProps) {
   const { parts, question, submitLabel, onCancel, onReload } = props
-  const [initial] = useState(() => ({ metadata: initialMetadata(question), content: initialContent() }))
+  const [initial] = useState(() => ({
+    metadata: initialMetadata(question),
+    content: initialContent(parts === 'content' ? question.currentVersion : undefined),
+  }))
   const [metadata, setMetadata] = useState<MetadataValues>(initial.metadata)
   const [content, setContent] = useState<ContentValues>(initial.content)
   const [errors, setErrors] = useState<FormErrors>({})
@@ -67,11 +72,19 @@ export function QuestionForm(props: QuestionFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const found = { ...validateMetadata(metadata), ...(parts === 'all' ? validateContent(content) : {}) }
+    const found = {
+      ...(parts === 'content' ? {} : validateMetadata(metadata)),
+      ...(parts === 'metadata' ? {} : validateContent(content)),
+    }
     setFormError(null)
     setStale(false)
     showErrors(found)
     if (Object.keys(found).length > 0) {
+      return
+    }
+    // Compared as sent: the content is trimmed, so a change of spaces alone would save an identical version
+    if (parts === 'content' && JSON.stringify(toContentRequest(content)) === JSON.stringify(toContentRequest(initial.content))) {
+      setFormError('Change the content before saving a new version.')
       return
     }
     const sentFollowUps = content.followUps
@@ -79,8 +92,10 @@ export function QuestionForm(props: QuestionFormProps) {
     try {
       if (props.parts === 'all') {
         await props.onSubmit({ ...toMetadataRequest(metadata), content: toContentRequest(content) })
-      } else {
+      } else if (props.parts === 'metadata') {
         await props.onSubmit(toMetadataRequest(metadata))
+      } else {
+        await props.onSubmit(toContentRequest(content))
       }
     } catch (error) {
       if (isStaleVersion(error)) {
@@ -109,22 +124,26 @@ export function QuestionForm(props: QuestionFormProps) {
         </p>
       )}
       {parts === 'all' && <h2>Details</h2>}
-      <MetadataFields
-        values={metadata}
-        errors={errors}
-        onChange={(changes) => setMetadata((current) => ({ ...current, ...changes }))}
-        question={question}
-      />
+      {parts !== 'content' && (
+        <MetadataFields
+          values={metadata}
+          errors={errors}
+          onChange={(changes) => setMetadata((current) => ({ ...current, ...changes }))}
+          question={question}
+        />
+      )}
       {parts === 'all' && (
         <>
           <h2>Content</h2>
           <p className={styles.muted}>Saving a change to the content later creates a new version; interviews keep the version they used.</p>
-          <ContentFields
-            values={content}
-            errors={errors}
-            onChange={(changes) => setContent((current) => ({ ...current, ...changes }))}
-          />
         </>
+      )}
+      {parts !== 'metadata' && (
+        <ContentFields
+          values={content}
+          errors={errors}
+          onChange={(changes) => setContent((current) => ({ ...current, ...changes }))}
+        />
       )}
       <div className={styles.actions}>
         <button type="submit" disabled={submitting}>

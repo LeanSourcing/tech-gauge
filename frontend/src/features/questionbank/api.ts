@@ -6,10 +6,13 @@ import type {
   ChangeQuestionStatusRequest,
   CompetencyOption,
   CreateQuestionRequest,
+  CreateQuestionVersionRequest,
   Options,
   Question,
   QuestionQuery,
   QuestionSummary,
+  QuestionVersion,
+  QuestionVersionSummary,
   SeniorityLevelOption,
   UpdateQuestionRequest,
 } from './types'
@@ -53,6 +56,27 @@ export function updateQuestion(id: string, body: UpdateQuestionRequest): Promise
 /** A transition the backend does not allow is rejected with 409. */
 export function changeQuestionStatus(id: string, body: ChangeQuestionStatusRequest): Promise<Question> {
   return request(`${PATH}/${encodeURIComponent(id)}/status`, { method: 'PATCH', body })
+}
+
+/** The version history, newest first, without content. */
+export function listQuestionVersions(id: string, page: number, signal?: AbortSignal): Promise<PageResponse<QuestionVersionSummary>> {
+  return request(`${PATH}/${encodeURIComponent(id)}/versions`, {
+    query: { page, size: PAGE_SIZE, sort: 'versionNumber', direction: 'DESC' },
+    signal,
+  })
+}
+
+/** The full content of one version, current or earlier. */
+export function getQuestionVersion(id: string, versionId: string, signal?: AbortSignal): Promise<QuestionVersion> {
+  return request(`${PATH}/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`, { signal })
+}
+
+/**
+ * Adds a content version and makes it current; returns the question. A stale `version` is rejected with 409, and so
+ * is a new version of an archived question. Interviews keep the version they were created with.
+ */
+export function createQuestionVersion(id: string, body: CreateQuestionVersionRequest): Promise<Question> {
+  return request(`${PATH}/${encodeURIComponent(id)}/versions`, { method: 'POST', body })
 }
 
 /** Seniority levels in display order; `active` limits them to active ones. */

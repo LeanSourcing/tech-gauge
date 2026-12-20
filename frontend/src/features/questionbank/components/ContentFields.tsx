@@ -19,7 +19,7 @@ interface ContentFieldsProps {
   onChange: (changes: Partial<ContentValues>) => void
 }
 
-/** The versioned content of a question: used for a new question and, in Step 12, for a new version. */
+/** The versioned content of a question: used for a new question and for a new version. */
 export function ContentFields({ values, errors, onChange }: ContentFieldsProps) {
   return (
     <>
