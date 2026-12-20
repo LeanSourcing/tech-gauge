@@ -707,7 +707,7 @@ Update this section as development progresses.
 | Question bank screens (FRN-04, Steps 11 and 12) | Done: questions `b0ebba0`, content versions `53bc1de`; 200 frontend tests passing |
 | Open tabs in step with logins and logouts (FRN-05, Step 13) | Done: `0270cea`; 223 frontend tests passing; two-tab browser check by the developer recommended |
 | Development seed data (Step 14: seniority levels, competencies, engineering roles; migration 007, local profile only) | Done: `648966d` |
-| Numeric identifiers instead of UUIDs (Step 15; migrations 001-007 edited in place, databases reset) | Implemented, reviewed (APPROVED WITH COMMENTS, items fixed) and checked live on the reset database; 491 backend and 240 frontend tests passing; awaiting the commit |
+| Numeric identifiers instead of UUIDs (Step 15; migrations 001-007 edited in place, databases reset) | Done: `146853a`; reviewed and checked live; 491 backend and 240 frontend tests passing |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.
