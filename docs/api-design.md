@@ -314,28 +314,26 @@ Operations:
 
 ### 5.7 Interview Templates
 
+Implemented in Step 19 (decisions D1-D9 in `backlog.md`, TPL). Technical administrators only on every endpoint; HR read access to active templates comes with the interviews chapter.
+
 ```text
 GET    /api/v1/interview-templates
 GET    /api/v1/interview-templates/{templateId}
 POST   /api/v1/interview-templates
 PUT    /api/v1/interview-templates/{templateId}
 PATCH  /api/v1/interview-templates/{templateId}/status
-
-GET    /api/v1/interview-templates/{templateId}/versions
-POST   /api/v1/interview-templates/{templateId}/publish
+PUT    /api/v1/interview-templates/{templateId}/competencies
+PUT    /api/v1/interview-templates/{templateId}/questions
 ```
 
-Template configuration should support:
-- Role.
-- Seniority.
-- Competencies.
-- Competency weights.
-- Minimum thresholds.
-- Selected question versions.
-- Question ordering.
-- Interview duration.
-
-Published template versions should be identifiable and protected from accidental modification.
+- The list is paged; filters `engineeringRoleId`, `seniorityLevelId` (the seniority level of the template's role), `status` (`DRAFT`, `ACTIVE`, `ARCHIVED`) and `search` (name); sort by `name` (default), `durationMinutes`, `createdAt` or `updatedAt`. Items carry the role, its seniority level and the numbers of competencies and questions.
+- `POST` creates a draft for an active role, with the role's active competencies copied (weight, mandatory, minimum score) and, without `durationMinutes`, the role's default duration.
+- `PUT /{templateId}` changes the name, description, role and duration (15-480 minutes). The two `PUT` replacements send the complete, ordered list. Every change requires the template's `version` and increments it.
+- Competencies: weights 1-100, total at most 100; `minimumScore` 1-5 only for mandatory competencies; at most 50.
+- Questions: at most 50, each once, with an optional `allocatedDurationMinutes` (1-120). Each records the exact question version: a new question must be active and belong to one of the template's competencies, and gets its current version; a question already in the template keeps its version unless `questionVersionId` names the current version (the update to the newest version).
+- Status: DRAFT → ACTIVE or ARCHIVED, ACTIVE → ARCHIVED, ARCHIVED → ACTIVE. Activation requires an active role, weights totalling 100, at least one question, a question for every competency and every question in one of the competencies; an active template must keep meeting the rules about its content. Archived templates are read-only (409).
+- Details list the competencies with their question counts, and the questions with their metadata, selected and current version numbers and flags (`newerVersionAvailable`, `status`, `competencyInTemplate`), never the questions' content. `activationIssues` lists what would prevent activation.
+- Templates have no published versions: interviews will keep their own copy of the template, questions, expected answers, rubrics, weights and thresholds when they are created, so changing a template never changes them.
 
 ### 5.8 Candidate Management
 

@@ -257,7 +257,7 @@ Use explicit mapping between persistence models and API contracts.
 - Expected answers and rubrics.
 
 ### Template Module
-- Interview templates.
+- Interview templates (one engineering role each; no published versions, because interviews keep their own copy).
 - Template configuration.
 - Competency weights.
 - Question selection.
@@ -319,7 +319,7 @@ Avoid:
 - Sharing mutable internal entities between modules.
 - Putting all business logic into a common utility package.
 
-Agreed dependencies: `engineeringrole` depends on `competency` and `seniority`, which do not depend on it or on each other.
+Agreed dependencies: `engineeringrole` depends on `competency` and `seniority`, which do not depend on it or on each other. `questionbank` depends on `competency` and `seniority`. `template` depends on `engineeringrole`, `seniority`, `competency` and `questionbank` through their public lookups (`EngineeringRoleLookup`, `SeniorityLevelLookup`, `CompetencyLookup`, `QuestionLookup`, which never exposes question content); nothing depends on `template` yet.
 
 The remaining module dependency graph should be refined during implementation.
 

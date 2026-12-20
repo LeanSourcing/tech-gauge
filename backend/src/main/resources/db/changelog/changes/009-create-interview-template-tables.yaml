@@ -1,0 +1,261 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-create-interview-template-table
+      author: techgauge
+      comment: >-
+        A reusable interview structure for one engineering role; its seniority is the role's. Templates have no
+        version tables: interviews will keep their own copy of what they use.
+      changes:
+        - createTable:
+            tableName: interview_template
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_interview_template
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(2000)
+              - column:
+                  name: engineering_role_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_template_engineering_role
+                    referencedTableName: engineering_role
+                    referencedColumnNames: id
+              - column:
+                  name: duration_minutes
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: interview_template
+            indexName: ix_interview_template_engineering_role
+            columns:
+              - column:
+                  name: engineering_role_id
+
+  - changeSet:
+      id: 009-add-interview-template-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table interview_template
+              add constraint ck_interview_template_name check (btrim(name) <> ''),
+              add constraint ck_interview_template_duration check (duration_minutes between 15 and 480),
+              add constraint ck_interview_template_status check (status in ('DRAFT', 'ACTIVE', 'ARCHIVED'))
+      rollback:
+        - sql:
+            sql: >-
+              alter table interview_template
+              drop constraint ck_interview_template_name,
+              drop constraint ck_interview_template_duration,
+              drop constraint ck_interview_template_status
+
+  - changeSet:
+      id: 009-add-interview-template-name-index
+      author: techgauge
+      comment: Names are unique among templates that are not archived, ignoring case.
+      changes:
+        - sql:
+            sql: >-
+              create unique index uq_interview_template_current_name on interview_template (lower(name))
+              where status <> 'ARCHIVED'
+      rollback:
+        - sql:
+            sql: drop index uq_interview_template_current_name
+
+  - changeSet:
+      id: 009-create-interview-template-competency-table
+      author: techgauge
+      comment: The primary key also ensures that a competency appears only once per template.
+      changes:
+        - createTable:
+            tableName: interview_template_competency
+            columns:
+              - column:
+                  name: interview_template_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_template_competency_template
+                    referencedTableName: interview_template
+                    referencedColumnNames: id
+              - column:
+                  name: competency_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_template_competency_competency
+                    referencedTableName: competency
+                    referencedColumnNames: id
+              - column:
+                  name: weight
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: mandatory
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: minimum_score
+                  type: int
+              - column:
+                  name: display_order
+                  type: int
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: interview_template_competency
+            columnNames: interview_template_id, competency_id
+            constraintName: pk_interview_template_competency
+        - createIndex:
+            tableName: interview_template_competency
+            indexName: ix_interview_template_competency_competency
+            columns:
+              - column:
+                  name: competency_id
+
+  - changeSet:
+      id: 009-add-interview-template-competency-checks
+      author: techgauge
+      comment: The total weight per template spans several rows and is enforced by the service.
+      changes:
+        - sql:
+            sql: >-
+              alter table interview_template_competency
+              add constraint ck_interview_template_competency_weight check (weight between 1 and 100),
+              add constraint ck_interview_template_competency_minimum_score
+              check (minimum_score is null or (mandatory and minimum_score between 1 and 5)),
+              add constraint ck_interview_template_competency_display_order check (display_order >= 0)
+      rollback:
+        - sql:
+            sql: >-
+              alter table interview_template_competency
+              drop constraint ck_interview_template_competency_weight,
+              drop constraint ck_interview_template_competency_minimum_score,
+              drop constraint ck_interview_template_competency_display_order
+
+  - changeSet:
+      id: 009-add-question-version-identity-key
+      author: techgauge
+      comment: >-
+        Lets a template question refer to a version together with its question, so that the database ensures the
+        version belongs to that question. The primary key alone already makes the pair unique.
+      changes:
+        - addUniqueConstraint:
+            tableName: question_version
+            columnNames: id, question_id
+            constraintName: uq_question_version_id_question
+
+  - changeSet:
+      id: 009-create-interview-template-question-table
+      author: techgauge
+      comment: >-
+        The ordered questions of a template. Each refers to the exact question version selected, which changes only
+        when an administrator updates it. The primary key ensures that a question appears only once per template.
+      changes:
+        - createTable:
+            tableName: interview_template_question
+            columns:
+              - column:
+                  name: interview_template_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_template_question_template
+                    referencedTableName: interview_template
+                    referencedColumnNames: id
+              - column:
+                  name: question_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_template_question_question
+                    referencedTableName: question
+                    referencedColumnNames: id
+              - column:
+                  name: question_version_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: allocated_duration_minutes
+                  type: int
+              - column:
+                  name: display_order
+                  type: int
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: interview_template_question
+            columnNames: interview_template_id, question_id
+            constraintName: pk_interview_template_question
+        - addForeignKeyConstraint:
+            baseTableName: interview_template_question
+            baseColumnNames: question_version_id, question_id
+            referencedTableName: question_version
+            referencedColumnNames: id, question_id
+            constraintName: fk_interview_template_question_version
+        - createIndex:
+            tableName: interview_template_question
+            indexName: ix_interview_template_question_question
+            columns:
+              - column:
+                  name: question_id
+        - createIndex:
+            tableName: interview_template_question
+            indexName: ix_interview_template_question_version
+            columns:
+              - column:
+                  name: question_version_id
+
+  - changeSet:
+      id: 009-add-interview-template-question-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table interview_template_question
+              add constraint ck_interview_template_question_allocated_duration
+              check (allocated_duration_minutes is null or allocated_duration_minutes between 1 and 120),
+              add constraint ck_interview_template_question_display_order check (display_order >= 0)
+      rollback:
+        - sql:
+            sql: >-
+              alter table interview_template_question
+              drop constraint ck_interview_template_question_allocated_duration,
+              drop constraint ck_interview_template_question_display_order

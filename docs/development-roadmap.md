@@ -255,6 +255,8 @@ The backend was delivered as Step 4 (commits `16954f6` and `a63c742`). The appro
 
 ## 8. Phase 5 – Interview Template Management
 
+The design decisions (D1-D9) and tickets (TPL-01 to TPL-11) are in `backlog.md` under TPL. The backend is Step 19; the seed and the screens follow as Steps 20-22.
+
 ### Goal
 
 Allow technical administrators to define reusable interview structures.
@@ -266,7 +268,7 @@ Allow technical administrators to define reusable interview structures.
 - Implement template competencies.
 - Configure competency weights.
 - Configure mandatory thresholds.
-- Implement template versioning or published versions.
+- Record the exact question version selected (templates themselves have no published versions: interviews keep their own copy; decided on 2026-12-20).
 - Validate template configuration.
 - Add tests.
 
@@ -279,7 +281,7 @@ Allow technical administrators to define reusable interview structures.
 - Implement competency configuration.
 - Configure weights and thresholds.
 - Configure interview duration.
-- Implement template publishing.
+- Implement template activation (in place of publishing).
 
 ### Acceptance Criteria
 
@@ -710,7 +712,8 @@ Update this section as development progresses.
 | Numeric identifiers instead of UUIDs (Step 15; migrations 001-007 edited in place, databases reset) | Done: `146853a`; reviewed and checked live; 491 backend and 240 frontend tests passing |
 | Modern visual design (Step 16: Inter font, sidebar layout, design settings in `index.css`, status badges) | Done: `98dc590` and `3e52b21`; reviewed; 244 frontend tests passing; browser check by the developer recommended |
 | Question bank seed data (Step 17: 18 questions, two per competency; migration 008, local profile only) | Done: `9305950`; reviewed; applied and checked in the local database; 495 backend tests passing |
-| Questions on the competency details page (Step 18: the competency's questions, linked to the filtered question bank) | Implemented and reviewed; uncommitted; 250 frontend tests passing |
+| Questions on the competency details page (Step 18: the competency's questions, linked to the filtered question bank) | Done: `6de421e`; reviewed; 250 frontend tests passing; browser check by the developer recommended |
+| Interview templates backend (Step 19: TPL-01 to TPL-08; migration 009) | Implemented and reviewed; uncommitted; 575 backend tests passing |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

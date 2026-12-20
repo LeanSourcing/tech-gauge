@@ -1,7 +1,7 @@
 package com.lean.techgauge.questionbank;
 
 /** The fixed list of question types. Adding a value also requires a migration of the database check. */
-enum QuestionType {
+public enum QuestionType {
     THEORETICAL,
     CODING,
     SYSTEM_DESIGN,

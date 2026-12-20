@@ -385,52 +385,23 @@ Allowed transitions: DRAFT → ACTIVE, DRAFT → ARCHIVED, ACTIVE → ARCHIVED, 
 
 ## 7. Interview Templates
 
+Implemented in migration 009 (Step 19, decisions D1-D9 in `backlog.md`, TPL).
+
 ### 7.1 INTERVIEW_TEMPLATE
 
-Represents a reusable interview configuration.
+A reusable interview configuration for one engineering role; its seniority is the role's.
 
-Suggested fields:
-- id
-- name
-- description
-- engineering_role_id
-- seniority_level_id
-- duration_minutes
-- status
-- version
-- created_by
-- created_at
-- updated_at
+Fields: `id`, `name` (100), `description` (2000), `engineering_role_id`, `duration_minutes` (15-480), `status` (`DRAFT`, `ACTIVE`, `ARCHIVED`), `version`, `created_at`, `updated_at`. Names are unique among templates that are not archived, ignoring case (partial unique index). `created_by` waits for SEC-06.
 
-Templates should have their own version history or immutable published versions.
+Templates have no version tables or published versions (decided by the developer on 2026-12-20): interviews keep their own copy of what they use, and record the template's `version`.
 
-### 7.2 TEMPLATE_COMPETENCY
+### 7.2 INTERVIEW_TEMPLATE_COMPETENCY
 
-Associates competencies with a template.
+`interview_template_id`, `competency_id`, `weight` (1-100), `mandatory`, `minimum_score` (1-5, mandatory competencies only), `display_order`. The primary key (template, competency) keeps each competency once per template. The total weight is checked by the service.
 
-Suggested fields:
-- id
-- template_id
-- competency_id
-- weight
-- mandatory
-- minimum_score
-- display_order
+### 7.3 INTERVIEW_TEMPLATE_QUESTION
 
-### 7.3 TEMPLATE_QUESTION
-
-Associates questions with a template.
-
-Suggested fields:
-- id
-- template_id
-- question_id
-- question_version_id
-- competency_id
-- display_order
-- allocated_duration_minutes
-
-The selected question version must be identifiable.
+`interview_template_id`, `question_id`, `question_version_id`, `allocated_duration_minutes` (optional, 1-120), `display_order`. The primary key (template, question) keeps each question once per template. The foreign key (`question_version_id`, `question_id`) to `question_version (id, question_id)` (unique constraint added in migration 009) ensures that the selected version belongs to the question and cannot be deleted while a template uses it. Questions are not linked to a template competency by a column: the question's own competency is used, and the service checks it.
 
 Template modifications must not affect interviews already created.
 
@@ -736,7 +707,6 @@ Rules:
 ## 16. Open Database Decisions
 
 - Whether question content should be versioned using relational version tables or another model.
-- Whether templates need explicit published versions.
 - Whether candidates can participate in multiple recruitment processes.
 - Whether interview sessions should be separate from interviews.
 - Whether interview notes need field-level or separate-table access restrictions.

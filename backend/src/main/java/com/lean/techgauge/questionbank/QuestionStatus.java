@@ -7,7 +7,7 @@ import java.util.Set;
  * The question lifecycle. Questions are never deleted and never return to DRAFT; archived questions are read-only
  * until they are reactivated.
  */
-enum QuestionStatus {
+public enum QuestionStatus {
     DRAFT,
     ACTIVE,
     ARCHIVED;

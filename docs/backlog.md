@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-20, against commit `9305950` (Step 17, question bank seed data).
+**Last synchronized:** 2026-12-20, against commit `6de421e` (Step 18, questions on the competency details page).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -18,7 +18,8 @@ Priority values: Critical, High, Medium, Low.
 | 2 | SEC – Authentication and authorization | Backend Done. Own accounts with JWT access tokens and rotated refresh tokens, multiple roles (decided 2026-12-18, D1-D19). Step 5 (users, `4b4e4b5`) and Step 6 (login, `14b87bb`) Done. Open: SEC-08 (screens, with the frontend) and SEC-09 (role matrix with real tokens). |
 | 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Admin screens (FRN-03): seniority levels Done (Step 8, `69f9f4c`), competencies Done (Step 9, `4406e52`), engineering roles Done (Step 10, `8d0c55e`). |
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Screens (FRN-04): Step 11 (questions) Done (`b0ebba0`); Step 12 (versions) Done (`53bc1de`). Phase 4 Done. |
-| 5-11 | TPL, CAN, INT, EVA, RPT, AUD, AI | Not started. |
+| 5 | TPL | Planned on 2026-12-20; backend implemented as Step 19 (uncommitted). |
+| 6-11 | CAN, INT, EVA, RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
 
@@ -157,6 +158,34 @@ Status: decisions D1-D12 approved by the developer on 2026-12-18. QBK-02 to QBK-
 | QBK-06 | REST API and DTOs per `api-design.md` §5.6; list omits expected answers and rubrics | Critical | 🟢 Done | QBK-05 |
 | QBK-07 | Tests: service, API with the per-role matrix, persistence (every constraint), concurrency (two versions on the same question version), migration rollback | Critical | 🟢 Done | QBK-06 |
 | QBK-08 | Question bank screens | Medium | 🟢 Done | FRN-04 Steps 11 (`b0ebba0`) and 12 (`53bc1de`). |
+
+### TPL – Interview templates (Phase 5)
+
+Status: planned on 2026-12-20; decisions D1-D9 approved by the developer on 2026-12-20 ("approve all as recommended"). TPL-01 to TPL-08 implemented as Step 19, reviewed (APPROVED WITH COMMENTS, items fixed); uncommitted.
+
+- D1 Versioning: no template version tables and no `/versions` or `/publish` endpoints. Interviews (INT) keep their own copy of the template, questions, expected answers, rubrics, weights and thresholds, and record the template's `version`; activation takes the place of publishing. Old template revisions are visible only through the interviews that used them.
+- D2 Role: one engineering role per template, required. The seniority is the role's (not stored twice). The duration defaults to the role's default duration. The role of a draft or active template can be changed to another active role; the competencies and questions stay as they are (kept on review, 2026-12-20: interviews keep their own copy, so a role change never affects them).
+- D3 Competencies: the template's own set, copied from the role's active competencies at creation (weight, mandatory, minimum score; the role's expected score is not used), then edited freely. Rules as for roles: weights 1-100, total at most 100 and exactly 100 to activate; minimum score 1-5 only for mandatory competencies; each competency once; at most 50; inactive competencies cannot be newly added, existing ones are flagged.
+- D4 Questions: an ordered list, each question once, at most 50, with optional allocated minutes (1-120; the total against the duration is shown, not enforced). Each records the exact question version current when it was added. Only active questions of one of the template's competencies can be added. A newer version is flagged (`newerVersionAvailable`) and taken only on request (`questionVersionId` naming the current version). Archived questions stay, are flagged and do not block activation.
+- D5 Status: DRAFT → ACTIVE or ARCHIVED; ACTIVE → ARCHIVED; ARCHIVED → ACTIVE; never back to DRAFT, never deleted. Draft and active templates are editable; archived ones are read-only. Activation requires an active role, weights totalling 100, at least one question, a question for every competency and every question in one of the competencies; an active template must keep meeting the content rules.
+- D6 Access: technical administrators only. Details never contain the questions' content. HR read access to active templates is added with INT, its first use.
+- D7 Endpoints: list (filters role, seniority level, status, name search), details, `POST`, `PUT`, `PUT /competencies`, `PUT /questions` (each checks and increments the version), `PATCH /status`. See `api-design.md` §5.7.
+- D8 Limits: name 100, unique among templates that are not archived, ignoring case; description 2000; duration 15-480 minutes.
+- D9 Deferred: `created_by` (SEC-06), an approval workflow for template changes (open question in `requirements.md`), HR read access (D6).
+
+| ID | Title | Priority | Status | Dependencies |
+|---|---|---|---|---|
+| TPL-01 | Phase 5 design decisions D1-D9 | Critical | 🟢 Done | QBK, ROL |
+| TPL-02 | Public lookups `EngineeringRoleLookup` and `QuestionLookup` (no N+1) | Critical | 🟡 Implemented (Step 19) | ROL, QBK |
+| TPL-03 | Migration 009: `interview_template`, `interview_template_competency`, `interview_template_question` with FKs, checks and indexes | Critical | 🟡 Implemented (Step 19) | TPL-01 |
+| TPL-04 | Entities and repositories | Critical | 🟡 Implemented (Step 19) | TPL-03 |
+| TPL-05 | Service: create (copied from the role), update, status and activation rules, list with filters | Critical | 🟡 Implemented (Step 19) | TPL-02, TPL-04 |
+| TPL-06 | Competency set and question list replacement (version check, order, rules, flags, update to the newest version) | Critical | 🟡 Implemented (Step 19) | TPL-05 |
+| TPL-07 | REST API and DTOs; `api-design.md` §5.7 | Critical | 🟡 Implemented (Step 19) | TPL-06 |
+| TPL-08 | Tests: service, API with the per-role matrix, persistence, concurrency, rollback | Critical | 🟡 Implemented (Step 19) | TPL-07 |
+| TPL-09 | Development seed (migration 010, local only): the three example templates of `requirements.md` | Medium | 🔴 Not started (Step 20) | TPL-08 |
+| TPL-10 | Template screens: list, details, create, edit, status | Medium | 🔴 Not started (Step 21) | TPL-07 |
+| TPL-11 | Template editors: competency set and question picker filtered to the template's competencies, with ordering | Medium | 🔴 Not started (Step 22) | TPL-10 |
 
 ### FRN – Frontend (Phases 3-9)
 
@@ -398,7 +427,6 @@ Ticket breakdown happens when the chapter is the next to start.
 
 | Chapter | Phase | Priority | Notes |
 |---|---|---|---|
-| TPL – Interview templates | 5 | High | Depends on QBK and ROL. |
 | CAN – Candidates | 6 | High | Open decisions: mandatory fields, retention period. |
 | INT – Interviews | 7 | Critical | Transactional snapshots. Depends on TPL, CAN, SEC-06. |
 | EVA – Evaluation and scoring | 8 | Critical | Open decisions: corrections, edits to submitted evaluations. |
@@ -634,9 +662,7 @@ Ticket breakdown happens when the chapter is the next to start.
   - Checks after the fixes: `./gradlew build` passing, 495 backend tests (`DevelopmentSeedTests` 8).
   - Applied to the developer's database when the backend restarted (`databasechangelog`: 008 EXECUTED on 2026-12-20 18:59). Checked by Claude: 18 questions, 37 level links, 45 tags, 19 versions, 21 follow-ups; 2 questions for each of the 9 competencies; 15 Active, 1 Archived, 2 Draft; 1 Basic, 7 Intermediate, 9 Advanced, 1 Expert; row versions 0 (drafts), 1 (active), 2 (archived, and G1 with two versions). The question IDs are 3 to 20: IDs 1 and 2 were used by the temporary questions of the Step 15 live check, which were deleted, and an identity column does not reuse numbers.
 
-## 4. Current work
-
-- Step 18 (questions on the competency details page) is implemented and reviewed; uncommitted. Approved by the developer on 2026-12-20.
+- Step 18 (questions on the competency details page), commit `6de421e` ("question list on competency"), committed by the developer on 2026-12-20. Reviewed (APPROVED WITH COMMENTS, items fixed before the commit). Approved by the developer on 2026-12-20.
   - Frontend only: the backend already filters questions by competency (`GET /api/v1/questions?competencyId=`), and both the competency details and the questions are for technical administrators only.
   - New `questionbank/components/CompetencyQuestions`: a "Questions" section (a labelled region) with the first page (20) of the competency's questions in every status, sorted by title: title linked to the question, type, difficulty, seniority levels and a status badge. With more than one page, "Showing 20 of N" and a link "View all N questions" to the question bank filtered to the competency (`/questions?competencyId=`). Loading (plain text, not announced), empty ("No questions use this competency yet.") and error states with Try again. The heading ID comes from `useId`.
   - `CompetencyDetailsPage` takes an optional `renderRelated` prop (a function of the competency's ID) and renders it under the details once the competency has loaded. `AppRoutes` passes `CompetencyQuestions`, keyed by the competency's ID, so features still never import each other; the pattern is recorded in `architecture.md`.
@@ -648,7 +674,25 @@ Ticket breakdown happens when the chapter is the next to start.
     - The no-access test had lost its `describe('other roles')` block when the new tests were added; restored.
     - `related` renamed `renderRelated`; the section's heading ID comes from `useId`; its loading message is plain text instead of a second live region, so the created-notice test checks the single status message again, as before Step 18.
     - `architecture.md` names the render prop and the key, and says where such connections go if they grow in number; the roadmap has a Step 18 row.
-  - Checks after the fixes: 250 of 250 frontend tests passing, `npx tsc -b`, `npm run build` and `npm run lint:docker` (0 warnings, 0 errors) passing. Not checked in a browser by Claude: the developer's running Vite shows it on any competency's details page.
+  - Checks after the fixes: 250 of 250 frontend tests passing, `npx tsc -b`, `npm run build` and `npm run lint:docker` (0 warnings, 0 errors) passing. Not checked in a browser by Claude; the developer's check is recommended: open a competency, move to another, then press Back.
+
+## 4. Current work
+
+- Step 19 (interview templates backend, TPL-01 to TPL-08) is implemented and reviewed; uncommitted. Approved by the developer on 2026-12-20.
+  - Public lookups: `EngineeringRoleLookup` (`find`, `findAll`, `findIdsBySeniorityLevel`, `findCompetencies`) with `EngineeringRoleReference` and `RoleCompetencyReference`; `QuestionLookup` (`findAll` with the current version in two queries, `findVersions`) with `QuestionReference` and `QuestionVersionReference`, never the content. `QuestionType`, `QuestionDifficulty` and `QuestionStatus` became public for them.
+  - Migration 009: the three tables; checks for name, duration, status, weight, minimum score, allocated duration and display order; a partial unique index on the lower-case name of templates that are not archived; a unique constraint `(id, question_id)` on `question_version`, so that the foreign key `(question_version_id, question_id)` ensures the selected version belongs to the question and keeps it from being deleted.
+  - Module `template`: entity `InterviewTemplate` with two ordered element collections (batch-loaded for lists), `TemplateStatus`, service with the D1-D9 rules, controller at `/api/v1/interview-templates` (technical administrators only). Details include `activationIssues`, the question counts per competency and the flags of each question.
+  - Tests (68 at first, 80 after the review): `InterviewTemplateApiTests` 49 (access matrix, create and copy, invalid fields, inactive references, names, versions, archived read-only, competency and question rules, version updates, archived and moved questions, activation, active templates staying complete, lifecycle, list filters, invalid parameters), `InterviewTemplatePersistenceTests` 14, `InterviewTemplateConcurrencyTests` 2, `InterviewTemplateServiceTests` 3. Migration 009 is rolled back and applied again by `BackendApplicationTests`.
+  - Docs: `api-design.md` §5.7, `database-design.md` §7 (its open question on published versions is closed), `architecture.md` (module dependencies), the roadmap.
+  - Review of Step 19 on 2026-12-20: APPROVED WITH COMMENTS, no blocking or major items. The reviewer read the code and did not run the tests. It confirmed D1-D9, the bounded number of queries (about 9 for the details, constant for a list page), the two lazy element collections (no multiple-bag risk), the migration and its rollback, and the access rules. Fixed:
+    - Boundary tests: 50 and 51 competencies and questions, weights totalling 101 and exactly 100, a name of 100 and 101 characters and a description of 2000 and 2001 (`InterviewTemplateApiTests`, 4 new).
+    - `InterviewTemplateOpenApiTests` (2): the seven operations, the list parameters, `activationIssues`, and template questions without content.
+    - Direct lookup tests: `EngineeringRoleLookupTests` (3) and `QuestionLookupTests` (3): known, unknown, repeated and no IDs; the roles of a seniority level, active or not; role competencies in display order; current and other versions.
+    - `QuestionLookupService` fails with a clear message ("Question N has no version M") instead of a null pointer if a question has lost its current version (tested).
+    - `InterviewTemplateService.references` says that the foreign keys guarantee every reference it loads.
+    - Kept, by decision: an active template's role can change (D2).
+    - Left as they are: the `0` sentinels in the name check and the list filter (documented), the index on `question_version_id` alone, no index on `status` yet.
+  - Checks after the fixes: `./gradlew build` passing, 575 backend tests (80 for Step 19). Not applied to the developer's database yet: Liquibase applies migration 009 when the backend restarts.
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.
@@ -695,4 +739,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-The TPL chapter (Phase 5, interview templates): break it into tickets with the planner and take its design decisions, then plan the backend step. The decision on Q-08 can be taken at any time.
+Review and commit Step 19 (TPL backend), then Step 20 (TPL-09, template seed) and the template screens (Steps 21-22). The decision on Q-08 can be taken at any time.

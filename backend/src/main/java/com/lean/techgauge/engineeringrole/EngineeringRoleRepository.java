@@ -1,5 +1,6 @@
 package com.lean.techgauge.engineeringrole;
 
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -28,4 +29,7 @@ interface EngineeringRoleRepository extends JpaRepository<EngineeringRole, Long>
               and r.id <> :excludedId
             """)
     boolean existsOtherActiveWithName(@Param("name") String name, @Param("excludedId") Long excludedId);
+
+    @Query("select r.id from EngineeringRole r where r.seniorityLevelId = :seniorityLevelId")
+    List<Long> findIdsBySeniorityLevelId(@Param("seniorityLevelId") Long seniorityLevelId);
 }
