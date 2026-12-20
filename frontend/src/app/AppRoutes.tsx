@@ -11,6 +11,7 @@ import { EngineeringRoleDetailsPage } from '../features/engineeringrole/pages/En
 import { EngineeringRoleEditPage } from '../features/engineeringrole/pages/EngineeringRoleEditPage'
 import { EngineeringRoleListPage } from '../features/engineeringrole/pages/EngineeringRoleListPage'
 import { RoleCompetenciesPage } from '../features/engineeringrole/pages/RoleCompetenciesPage'
+import { CompetencyQuestions } from '../features/questionbank/components/CompetencyQuestions'
 import { QuestionCreatePage } from '../features/questionbank/pages/QuestionCreatePage'
 import { QuestionDetailsPage } from '../features/questionbank/pages/QuestionDetailsPage'
 import { QuestionEditPage } from '../features/questionbank/pages/QuestionEditPage'
@@ -27,6 +28,14 @@ import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RequireAuth } from './RequireAuth'
 import { RequireRole } from './RequireRole'
+
+/**
+ * The competency details show the competency's questions: the app connects the two features. The key starts the
+ * section afresh for each competency, so that another competency's questions are never shown while they load.
+ */
+function competencyQuestions(competencyId: number) {
+  return <CompetencyQuestions key={competencyId} competencyId={competencyId} />
+}
 
 export function AppRoutes() {
   return (
@@ -48,7 +57,7 @@ export function AppRoutes() {
             <Route path="seniority-levels/:id/edit" element={<SeniorityLevelEditPage />} />
             <Route path="competencies/new" element={<CompetencyCreatePage />} />
             {/* The details contain the evaluation criteria, which only technical administrators may see */}
-            <Route path="competencies/:id" element={<CompetencyDetailsPage />} />
+            <Route path="competencies/:id" element={<CompetencyDetailsPage renderRelated={competencyQuestions} />} />
             <Route path="competencies/:id/edit" element={<CompetencyEditPage />} />
             <Route path="engineering-roles/new" element={<EngineeringRoleCreatePage />} />
             <Route path="engineering-roles/:id/edit" element={<EngineeringRoleEditPage />} />

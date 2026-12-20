@@ -359,6 +359,7 @@ frontend/src/
 Rules:
 
 - Feature folders are named after the backend modules. Features import from `shared` and from `auth` (the current user) only, never from each other. `shared` never imports from features; the layout and navigation, which need the current user, are in `app/`.
+- When a page shows data of another feature, the page takes a render prop (for example `CompetencyDetailsPage`'s `renderRelated`, a function of the competency's ID) and `app/AppRoutes.tsx` passes a component of the other feature (`questionbank/components/CompetencyQuestions`), keyed by the ID. Only the app layer knows both features (Step 18, 2026-12-20). If such connections grow in number, they move from `AppRoutes.tsx` to their own file in `app/`.
 - API calls live in each feature's `api.ts` and use the shared client; components never call `fetch` directly.
 - API types are written by hand per feature and match the backend DTOs.
 - The access token is kept in memory only. The refresh token is an `HttpOnly` cookie that the frontend cannot read.

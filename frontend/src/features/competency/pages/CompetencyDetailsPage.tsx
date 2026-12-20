@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ErrorState } from '../../../shared/components/ErrorState'
@@ -11,8 +12,16 @@ import styles from '../../../shared/styles/pages.module.css'
 import { changeCompetencyStatus, getCompetency } from '../api'
 import { CATEGORY_LABELS } from '../types'
 
+interface CompetencyDetailsPageProps {
+  /**
+   * Content from other features shown under the details, such as the competency's questions. The app's routes
+   * provide it, so that this feature does not depend on the others.
+   */
+  renderRelated?: (competencyId: number) => ReactNode
+}
+
 /** Technical administrators only, because the details contain the evaluation criteria. */
-export function CompetencyDetailsPage() {
+export function CompetencyDetailsPage({ renderRelated }: CompetencyDetailsPageProps) {
   const id = useIdParam()
   const loaded = useAsync((signal) => getCompetency(id, signal), id)
   const status = useStatusChange(id, loaded, (active: boolean, version) => changeCompetencyStatus(id, { active, version }),
@@ -79,6 +88,7 @@ export function CompetencyDetailsPage() {
             onConfirm={() => status.changeStatus(false)}
             onCancel={() => status.setConfirming(false)}
           />
+          {renderRelated?.(data.id)}
         </>
       )}
     </>

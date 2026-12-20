@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-20, against commit `3e52b21` (Step 16, modern visual design).
+**Last synchronized:** 2026-12-20, against commit `9305950` (Step 17, question bank seed data).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -617,9 +617,7 @@ Ticket breakdown happens when the chapter is the next to start.
   - Checks after the fixes: 244 of 244 frontend tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors.
   - Not checked by Claude: how it looks in a browser; the developer's check is still recommended. Worth a look: the sidebar; a list at about 400px wide (scrolling table); a field in focus with Windows high-contrast on. Logging in a temporary user in the developer's browser would also switch the developer's open tabs (FRN-05), so the developer checks it in the running Vite (it reloads changes automatically).
 
-## 4. Current work
-
-- Step 17 (question bank development data) is implemented and reviewed; uncommitted. Approved by the developer on 2026-12-20.
+- Step 17 (question bank development data), commit `9305950` ("questions seed"), committed by the developer on 2026-12-20. Reviewed (APPROVED WITH COMMENTS, items fixed before the commit). Approved by the developer on 2026-12-20.
   - New migration `008-seed-question-bank.yaml`, context `seed` (applied only with the local profile), included after 007. Migration 007 is not changed: it is already applied in the developer's database.
   - 18 questions, two for each seeded competency, covering all five question types and all four difficulties (one Basic), each with one to three seniority levels, two or three tags, a full five-level rubric, follow-up questions and, for three of them, a practical scenario.
   - 15 Active, 2 Draft (virtual threads, mentoring) and 1 Archived (memory leak), so all three badges appear. "How G1 garbage collection works" has two versions, so the version history has something to show. Creation dates are spread over the last 60 days.
@@ -634,7 +632,23 @@ Ticket breakdown happens when the chapter is the next to start.
     - `database-design.md` describes migration 008; the roadmap has a Step 17 row.
   - Not tested: the precondition's skip path (it would need a database with a clashing title before the seed runs). The check itself runs in every seeded test database.
   - Checks after the fixes: `./gradlew build` passing, 495 backend tests (`DevelopmentSeedTests` 8).
-  - Not yet applied to the developer's database: Liquibase applies it when the backend restarts. Checked on 2026-12-20: `databasechangelog` has 007 only, and `question` is empty.
+  - Applied to the developer's database when the backend restarted (`databasechangelog`: 008 EXECUTED on 2026-12-20 18:59). Checked by Claude: 18 questions, 37 level links, 45 tags, 19 versions, 21 follow-ups; 2 questions for each of the 9 competencies; 15 Active, 1 Archived, 2 Draft; 1 Basic, 7 Intermediate, 9 Advanced, 1 Expert; row versions 0 (drafts), 1 (active), 2 (archived, and G1 with two versions). The question IDs are 3 to 20: IDs 1 and 2 were used by the temporary questions of the Step 15 live check, which were deleted, and an identity column does not reuse numbers.
+
+## 4. Current work
+
+- Step 18 (questions on the competency details page) is implemented and reviewed; uncommitted. Approved by the developer on 2026-12-20.
+  - Frontend only: the backend already filters questions by competency (`GET /api/v1/questions?competencyId=`), and both the competency details and the questions are for technical administrators only.
+  - New `questionbank/components/CompetencyQuestions`: a "Questions" section (a labelled region) with the first page (20) of the competency's questions in every status, sorted by title: title linked to the question, type, difficulty, seniority levels and a status badge. With more than one page, "Showing 20 of N" and a link "View all N questions" to the question bank filtered to the competency (`/questions?competencyId=`). Loading (plain text, not announced), empty ("No questions use this competency yet.") and error states with Try again. The heading ID comes from `useId`.
+  - `CompetencyDetailsPage` takes an optional `renderRelated` prop (a function of the competency's ID) and renders it under the details once the competency has loaded. `AppRoutes` passes `CompetencyQuestions`, keyed by the competency's ID, so features still never import each other; the pattern is recorded in `architecture.md`.
+  - Tests (`Competency.test.tsx`, 5 new): the questions listed with all statuses and links, and the request filtered to the competency, first page, no status; the "View all" link to the filtered question bank; empty; failure and Try again, keeping the details; no question request when the competency cannot be loaded. The fake competency backend answers `/api/v1/questions` with an empty page by default.
+  - Not tested separately: the details page without the `related` prop (the optional call is the only code for that case).
+  - Review of Step 18 on 2026-12-20: APPROVED WITH COMMENTS, no blocking items. The reviewer read the code and did not run commands. Fixed:
+    - Major: moving from one competency to another on the same page (browser back or forward, or a typed address) showed the previous competency's questions until the new ones arrived, and its table next to the error if they failed. The same was true of the details part of every details page: the shared `useStatusChange` kept the previous item while the next one loaded, so its status button would have sent the previous item's version (the backend would have refused it as a conflict). `useStatusChange` now uses only an item with the ID in the address, which fixes the four details pages (seniority level, competency, engineering role, question). The questions section is also keyed by the competency's ID, as a second safeguard: with the hook fixed, the section is rebuilt anyway.
+    - New test: moving to another competency whose answers are delayed shows neither the previous details, nor its Deactivate button, nor its questions, and then shows the new ones. Checked to fail without the hook fix. The test renderer can now hand over the router's `navigate` (`test/LocationSpy.tsx`: `NavigateCapture`; `renderApp` option `onNavigate`), for moves outside the page.
+    - The no-access test had lost its `describe('other roles')` block when the new tests were added; restored.
+    - `related` renamed `renderRelated`; the section's heading ID comes from `useId`; its loading message is plain text instead of a second live region, so the created-notice test checks the single status message again, as before Step 18.
+    - `architecture.md` names the render prop and the key, and says where such connections go if they grow in number; the roadmap has a Step 18 row.
+  - Checks after the fixes: 250 of 250 frontend tests passing, `npx tsc -b`, `npm run build` and `npm run lint:docker` (0 warnings, 0 errors) passing. Not checked in a browser by Claude: the developer's running Vite shows it on any competency's details page.
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.

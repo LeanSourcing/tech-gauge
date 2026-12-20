@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
+import type { NavigateFunction } from 'react-router'
 import type { ApplicationRole } from '../../auth/types'
 import { jsonResponse, problemResponse, staleVersionResponse, stubFetch, type RecordedRequest } from '../../../test/fetchStub'
-import { competency, page, tokens } from '../../../test/fixtures'
+import { competency, page, question, tokens } from '../../../test/fixtures'
 import { renderApp } from '../../../test/renderApp'
 import type { Competency } from '../types'
 
@@ -33,6 +34,10 @@ function backend(
     const answer = override(request)
     if (answer) {
       return answer
+    }
+    if (request.path === '/api/v1/questions') {
+      // The competency details list the competency's questions; none unless a test answers this request
+      return jsonResponse(200, page([]))
     }
     const [, rawId, status] = PATH.exec(request.path) ?? []
     const id = rawId === undefined ? undefined : Number(rawId)
@@ -80,7 +85,9 @@ function backend(
   })
   const requests = (method: string) =>
     stub.requests.filter((request) => request.method === method && PATH.test(request.path))
-  return { competencies, requests }
+  const questionQueries = () =>
+    stub.requests.filter((request) => request.path === '/api/v1/questions').map((request) => request.query)
+  return { competencies, requests, questionQueries }
 }
 
 describe('competency list', () => {
@@ -368,6 +375,124 @@ describe('competency details', () => {
     expect(await screen.findByRole('button', { name: 'Activate' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+})
+
+describe('questions of a competency', () => {
+  const questionsOf = (content: ReturnType<typeof question>[], totalElements = content.length) =>
+    jsonResponse(200, { ...page(content), totalElements, totalPages: Math.ceil(totalElements / 20) })
+
+  test('lists the questions in every status, each linked to its details, under the competency', async () => {
+    const { questionQueries } = backend(['TECHNICAL_ADMIN'], (request) =>
+      request.path === '/api/v1/questions'
+        ? questionsOf([
+            question(),
+            question({ id: 250, title: 'Memory leaks', type: 'CODING', difficulty: 'EXPERT', status: 'ARCHIVED' }),
+          ])
+        : undefined,
+    )
+    renderApp(`/competencies/${ID}`)
+
+    const section = await screen.findByRole('region', { name: 'Questions' })
+    const table = await within(section).findByRole('table', { name: 'Questions of this competency, 2 in total' })
+    const rows = within(table).getAllByRole('row')
+    expect(rows[1]).toHaveTextContent('Garbage collection')
+    expect(rows[1]).toHaveTextContent('Theoretical')
+    expect(rows[1]).toHaveTextContent('Senior')
+    expect(rows[1]).toHaveTextContent('Draft')
+    expect(rows[2]).toHaveTextContent('Memory leaks')
+    expect(rows[2]).toHaveTextContent('Archived')
+    expect(within(table).getByRole('link', { name: 'Memory leaks' })).toHaveAttribute('href', '/questions/250')
+    expect(within(section).queryByRole('link', { name: /View all/ })).not.toBeInTheDocument()
+    // Filtered to this competency, first page, every status
+    const [query] = questionQueries()
+    expect(query.get('competencyId')).toBe(String(ID))
+    expect(query.get('page')).toBe('0')
+    expect(query.has('status')).toBe(false)
+  })
+
+  test('links to the question bank filtered to the competency when there are more questions than one page', async () => {
+    backend(['TECHNICAL_ADMIN'], (request) =>
+      request.path === '/api/v1/questions' ? questionsOf([question()], 23) : undefined,
+    )
+    const { user } = renderApp(`/competencies/${ID}`)
+
+    const section = await screen.findByRole('region', { name: 'Questions' })
+    expect(await within(section).findByText(/Showing 1 of 23/)).toBeInTheDocument()
+    await user.click(within(section).getByRole('link', { name: 'View all 23 questions' }))
+    expect(await screen.findByRole('heading', { name: 'Question bank' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Competency')).toHaveValue(String(ID))
+  })
+
+  test('says when the competency has no questions', async () => {
+    backend()
+    renderApp(`/competencies/${ID}`)
+
+    const section = await screen.findByRole('region', { name: 'Questions' })
+    expect(await within(section).findByText('No questions use this competency yet.')).toBeInTheDocument()
+    expect(within(section).queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  test('shows a failure to load the questions and tries again on request, keeping the details', async () => {
+    let fail = true
+    backend(['TECHNICAL_ADMIN'], (request) =>
+      request.path === '/api/v1/questions' && fail ? problemResponse(500, 'The server failed.') : undefined,
+    )
+    const { user } = renderApp(`/competencies/${ID}`)
+
+    const section = await screen.findByRole('region', { name: 'Questions' })
+    expect(await within(section).findByRole('alert')).toHaveTextContent('Something went wrong on the server.')
+    expect(screen.getByText('Explains garbage collection trade-offs.')).toBeInTheDocument()
+    fail = false
+    await user.click(within(section).getByRole('button', { name: 'Try again' }))
+    expect(await within(section).findByText('No questions use this competency yet.')).toBeInTheDocument()
+    expect(within(section).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  test('moving to another competency shows neither its details nor its questions from the previous one', async () => {
+    const other = 194
+    let releaseOther: () => void = () => undefined
+    const otherLoaded = new Promise<void>((resolve) => {
+      releaseOther = resolve
+    })
+    const { competencies } = backend(['TECHNICAL_ADMIN'], (request) => {
+      if (request.path === '/api/v1/questions') {
+        return request.query.get('competencyId') === String(ID)
+          ? questionsOf([question()])
+          : otherLoaded.then(() => questionsOf([question({ id: 260, title: 'Thread pools' })]))
+      }
+      if (request.path === `/api/v1/competencies/${other}`) {
+        return otherLoaded.then(() => jsonResponse(200, competencies.get(other)))
+      }
+      return undefined
+    })
+    competencies.set(other, competency({ id: other, name: 'Concurrency', evaluationCriteria: 'Explains locks.' }))
+    let navigate: NavigateFunction = () => undefined
+    renderApp(`/competencies/${ID}`, { onNavigate: (value) => (navigate = value) })
+    expect(await screen.findByRole('link', { name: 'Garbage collection' })).toBeInTheDocument()
+
+    // As with the browser's back button: the same page, another competency, whose answers are still on their way
+    await act(() => navigate(`/competencies/${other}`))
+
+    expect(screen.queryByRole('heading', { name: 'Java and JVM' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Explains garbage collection trade-offs.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Garbage collection' })).not.toBeInTheDocument()
+    releaseOther()
+    expect(await screen.findByRole('heading', { name: 'Concurrency' })).toBeInTheDocument()
+    const section = await screen.findByRole('region', { name: 'Questions' })
+    expect(await within(section).findByRole('link', { name: 'Thread pools' })).toBeInTheDocument()
+    expect(within(section).queryByRole('link', { name: 'Garbage collection' })).not.toBeInTheDocument()
+  })
+
+  test('are not loaded when the competency cannot be loaded', async () => {
+    const { questionQueries } = backend()
+    renderApp('/competencies/12345')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not found.')
+    expect(screen.queryByRole('region', { name: 'Questions' })).not.toBeInTheDocument()
+    expect(questionQueries()).toHaveLength(0)
+  })
+
 })
 
 describe('other roles', () => {
