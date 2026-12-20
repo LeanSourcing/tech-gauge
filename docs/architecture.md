@@ -332,11 +332,13 @@ frontend/src/
 ├── app/                    # App, routes, route guards (RequireAuth, RequireRole), layout and navigation,
 │                           # error boundary, home, 403 and 404 pages
 ├── shared/
-│   ├── api/                # fetch wrapper, problem details, pagination, in-memory token, refresh
+│   ├── api/                # fetch wrapper, problem details, pagination, select options, in-memory token, refresh
 │   ├── components/         # LoadingState, ErrorState, EmptyState, Pagination, FormField (also TextAreaField,
-│   │                       # SelectField), ConflictMessage, ConfirmDialog, PagedList, StatusFeedback
+│   │                       # SelectField, CheckboxGroupField), ConflictMessage, ConfirmDialog, PagedList, StatusFeedback
 │   ├── hooks/              # data loading (useAsync), list parameters in the address (useListParams),
-│   │                       # status changes (useStatusChange), one-time messages (useNavigationNotice)
+│   │                       # status changes (useStatusChange), one-time messages (useNavigationNotice),
+│   │                       # the warning before unsaved changes are lost (useUnsavedChangesWarning)
+│   ├── format/             # dates in the browser's language and time zone
 │   ├── styles/             # CSS shared by the list, details and form pages
 │   ├── domain/             # reference values used by several features (competency categories)
 │   └── config.ts           # API base path (/api/v1), page size

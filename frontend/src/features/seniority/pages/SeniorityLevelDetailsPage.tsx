@@ -14,10 +14,9 @@ export function SeniorityLevelDetailsPage() {
   const id = useParams().id ?? ''
   const admin = useHasRole('TECHNICAL_ADMIN')
   const loaded = useAsync((signal) => getSeniorityLevel(id, signal), id)
-  const status = useStatusChange(id, loaded, (active, version) => changeSeniorityLevelStatus(id, { active, version }), {
-    activated: 'The seniority level has been activated.',
-    deactivated: 'The seniority level has been deactivated.',
-  })
+  const status = useStatusChange(id, loaded, (active: boolean, version) => changeSeniorityLevelStatus(id, { active, version }),
+    (active) => (active ? 'The seniority level has been activated.' : 'The seniority level has been deactivated.'),
+  )
   const { data } = status
 
   return (

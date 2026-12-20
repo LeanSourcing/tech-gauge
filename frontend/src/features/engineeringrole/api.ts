@@ -1,4 +1,5 @@
 import { request } from '../../shared/api/http'
+import { OPTIONS_PAGE_SIZE, toOptions } from '../../shared/api/options'
 import type { PageResponse } from '../../shared/api/pagination'
 import type { ChangeStatusRequest } from '../../shared/api/status'
 import { PAGE_SIZE } from '../../shared/config'
@@ -15,8 +16,6 @@ import type {
 } from './types'
 
 const PATH = '/engineering-roles'
-/** The largest page the backend returns. Enough for seniority levels and competencies for the foreseeable future. */
-const OPTIONS_PAGE_SIZE = 100
 
 /** Sorted by name. Every application role may read roles. */
 export function listEngineeringRoles(query: EngineeringRoleQuery, signal?: AbortSignal): Promise<PageResponse<EngineeringRoleSummary>> {
@@ -63,7 +62,7 @@ export async function listSeniorityLevelOptions(active: boolean | undefined, sig
     query: { active, page: 0, size: OPTIONS_PAGE_SIZE },
     signal,
   })
-  return { items: page.content.map(({ id, name }) => ({ id, name })), truncated: page.totalElements > page.content.length }
+  return toOptions(page, ({ id, name }) => ({ id, name }))
 }
 
 /** Active competencies that can be added to a role, sorted by name. */
@@ -72,8 +71,5 @@ export async function listActiveCompetencyOptions(signal?: AbortSignal): Promise
     query: { active: true, page: 0, size: OPTIONS_PAGE_SIZE },
     signal,
   })
-  return {
-    items: page.content.map(({ id, name, category }) => ({ id, name, category })),
-    truncated: page.totalElements > page.content.length,
-  }
+  return toOptions(page, ({ id, name, category }) => ({ id, name, category }))
 }

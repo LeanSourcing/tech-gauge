@@ -13,10 +13,9 @@ import { CATEGORY_LABELS } from '../types'
 export function CompetencyDetailsPage() {
   const id = useParams().id ?? ''
   const loaded = useAsync((signal) => getCompetency(id, signal), id)
-  const status = useStatusChange(id, loaded, (active, version) => changeCompetencyStatus(id, { active, version }), {
-    activated: 'The competency has been activated.',
-    deactivated: 'The competency has been deactivated.',
-  })
+  const status = useStatusChange(id, loaded, (active: boolean, version) => changeCompetencyStatus(id, { active, version }),
+    (active) => (active ? 'The competency has been activated.' : 'The competency has been deactivated.'),
+  )
   const { data } = status
 
   return (

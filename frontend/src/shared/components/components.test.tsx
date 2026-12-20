@@ -7,7 +7,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { ConflictMessage } from './ConflictMessage'
 import { EmptyState } from './EmptyState'
 import { ErrorState } from './ErrorState'
-import { FormField, SelectField, TextAreaField } from './FormField'
+import { CheckboxGroupField, FormField, SelectField, TextAreaField } from './FormField'
 import { LoadingState } from './LoadingState'
 import { Pagination } from './Pagination'
 
@@ -67,6 +67,52 @@ describe('TextAreaField and SelectField', () => {
     expect(textarea).toHaveAttribute('aria-invalid', 'true')
     expect(textarea).toHaveAccessibleDescription('Optional. is too long')
     expect(screen.getByRole('combobox', { name: 'Category' })).toHaveAccessibleDescription('is required')
+  })
+})
+
+describe('CheckboxGroupField', () => {
+  const options = [
+    { value: 'a', label: 'Senior' },
+    { value: 'b', label: 'Lead' },
+  ]
+
+  function Group({ error }: { error?: string }) {
+    const [selected, setSelected] = useState<string[]>(['a'])
+    return (
+      <CheckboxGroupField
+        label="Seniority levels"
+        name="levels"
+        hint="Choose at least one."
+        error={error}
+        options={options}
+        selected={selected}
+        onChange={setSelected}
+      />
+    )
+  }
+
+  test('groups the checkboxes under the legend and changes the selection', async () => {
+    render(<Group />)
+
+    const group = screen.getByRole('group', { name: 'Seniority levels' })
+    expect(screen.getByRole('checkbox', { name: 'Senior' })).toBeChecked()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Lead' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Senior' }))
+    expect(screen.getByRole('checkbox', { name: 'Lead' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Senior' })).not.toBeChecked()
+    expect(group).toContainElement(screen.getByRole('checkbox', { name: 'Lead' }))
+    expect(screen.getByRole('checkbox', { name: 'Lead' })).toHaveAccessibleDescription('Choose at least one.')
+    expect(screen.getByRole('checkbox', { name: 'Lead' })).not.toHaveAttribute('aria-invalid')
+  })
+
+  test('marks every checkbox invalid and describes it with the error', () => {
+    render(<Group error="Choose a level." />)
+
+    for (const name of ['Senior', 'Lead']) {
+      const checkbox = screen.getByRole('checkbox', { name })
+      expect(checkbox).toHaveAttribute('aria-invalid', 'true')
+      expect(checkbox).toHaveAccessibleDescription('Choose at least one. Choose a level.')
+    }
   })
 })
 

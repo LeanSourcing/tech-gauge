@@ -5,23 +5,18 @@ import { useNavigationNotice } from './useNavigationNotice'
 interface Versioned {
   id: string
   version: number
-  active: boolean
-}
-
-interface StatusMessages {
-  activated: string
-  deactivated: string
 }
 
 /**
- * Activating and deactivating an item on its details page. After a change, the item returned by the backend is shown
- * until the next load, so the page never shows the old status with the new version pending.
+ * Changing the status of an item on its details page: activating or deactivating it (`S` is `boolean`), or moving it
+ * to another status, such as archiving a question. After a change, the item returned by the backend is shown until
+ * the next load, so the page never shows the old status with the new version pending.
  */
-export function useStatusChange<T extends Versioned>(
+export function useStatusChange<T extends Versioned, S>(
   id: string,
   loaded: AsyncResult<T>,
-  change: (active: boolean, version: number) => Promise<T>,
-  messages: StatusMessages,
+  change: (target: S, version: number) => Promise<T>,
+  message: (target: S) => string,
 ) {
   const [changed, setChanged] = useState<T | null>(null)
   const [confirming, setConfirming] = useState(false)
@@ -30,7 +25,7 @@ export function useStatusChange<T extends Versioned>(
   const [notice, setNotice] = useNavigationNotice()
   const data = changed?.id === id ? changed : loaded.data
 
-  async function changeStatus(active: boolean) {
+  async function changeStatus(target: S) {
     if (!data) {
       return
     }
@@ -38,8 +33,8 @@ export function useStatusChange<T extends Versioned>(
     setError(null)
     setNotice(null)
     try {
-      setChanged(await change(active, data.version))
-      setNotice(active ? messages.activated : messages.deactivated)
+      setChanged(await change(target, data.version))
+      setNotice(message(target))
     } catch (failure) {
       setError(failure)
     } finally {

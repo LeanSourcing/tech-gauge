@@ -11,6 +11,10 @@ import { EngineeringRoleDetailsPage } from '../features/engineeringrole/pages/En
 import { EngineeringRoleEditPage } from '../features/engineeringrole/pages/EngineeringRoleEditPage'
 import { EngineeringRoleListPage } from '../features/engineeringrole/pages/EngineeringRoleListPage'
 import { RoleCompetenciesPage } from '../features/engineeringrole/pages/RoleCompetenciesPage'
+import { QuestionCreatePage } from '../features/questionbank/pages/QuestionCreatePage'
+import { QuestionDetailsPage } from '../features/questionbank/pages/QuestionDetailsPage'
+import { QuestionEditPage } from '../features/questionbank/pages/QuestionEditPage'
+import { QuestionListPage } from '../features/questionbank/pages/QuestionListPage'
 import { SeniorityLevelCreatePage } from '../features/seniority/pages/SeniorityLevelCreatePage'
 import { SeniorityLevelDetailsPage } from '../features/seniority/pages/SeniorityLevelDetailsPage'
 import { SeniorityLevelEditPage } from '../features/seniority/pages/SeniorityLevelEditPage'
@@ -46,6 +50,11 @@ export function AppRoutes() {
             <Route path="engineering-roles/new" element={<EngineeringRoleCreatePage />} />
             <Route path="engineering-roles/:id/edit" element={<EngineeringRoleEditPage />} />
             <Route path="engineering-roles/:id/competencies" element={<RoleCompetenciesPage />} />
+            {/* Questions contain expected answers and rubrics */}
+            <Route path="questions" element={<QuestionListPage />} />
+            <Route path="questions/new" element={<QuestionCreatePage />} />
+            <Route path="questions/:id" element={<QuestionDetailsPage />} />
+            <Route path="questions/:id/edit" element={<QuestionEditPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

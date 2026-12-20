@@ -55,6 +55,57 @@ export function TextAreaField({ label, hint, error, ...textarea }: TextAreaField
   )
 }
 
+interface CheckboxGroupFieldProps extends FieldProps {
+  name: string
+  options: readonly { value: string; label: string }[]
+  selected: readonly string[]
+  onChange: (selected: string[]) => void
+  disabled?: boolean
+}
+
+/**
+ * A group of checkboxes under a legend. The hint and the error are announced with each checkbox, and each one is
+ * marked invalid while there is an error, so that the first one can take the focus.
+ */
+export function CheckboxGroupField({ label, hint, error, name, options, selected, onChange, disabled }: CheckboxGroupFieldProps) {
+  const id = useId()
+  const hintId = `${id}-hint`
+  const errorId = `${id}-error`
+  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined
+  return (
+    <fieldset className={`${styles.field} ${styles.group}`}>
+      <legend className={styles.label}>{label}</legend>
+      {hint && (
+        <p id={hintId} className={styles.hint}>
+          {hint}
+        </p>
+      )}
+      {options.map((option) => (
+        <label key={option.value} className={styles.choice}>
+          <input
+            type="checkbox"
+            name={name}
+            value={option.value}
+            checked={selected.includes(option.value)}
+            onChange={(event) =>
+              onChange(event.target.checked ? [...selected, option.value] : selected.filter((value) => value !== option.value))
+            }
+            disabled={disabled}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+          />{' '}
+          {option.label}
+        </label>
+      ))}
+      {error && (
+        <p id={errorId} className={styles.error}>
+          {error}
+        </p>
+      )}
+    </fieldset>
+  )
+}
+
 type SelectFieldProps = FieldProps & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'>
 
 /** A labelled drop-down list; the options are its children. */

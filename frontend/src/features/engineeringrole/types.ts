@@ -1,4 +1,7 @@
+import type { Option } from '../../shared/api/options'
 import type { CompetencyCategory } from '../../shared/domain/competencyCategory'
+
+export type { Option, Options } from '../../shared/api/options'
 
 /** `SeniorityLevelReference`: `active` is false when the level was deactivated after it was selected. */
 export interface SeniorityLevelReference {
@@ -79,20 +82,9 @@ export interface ReplaceRoleCompetenciesRequest {
   version: number
 }
 
-/** A seniority level or competency that can be selected, from the other modules' lists. */
-export interface Option {
-  id: string
-  name: string
-}
-
+/** A competency that can be added to a role, from the competency module's list. */
 export interface CompetencyOption extends Option {
   category: CompetencyCategory
-}
-
-/** Options for a select. `truncated` means that there are more than could be loaded. */
-export interface Options<T extends Option> {
-  items: T[]
-  truncated: boolean
 }
 
 export const NAME_MAX_LENGTH = 100

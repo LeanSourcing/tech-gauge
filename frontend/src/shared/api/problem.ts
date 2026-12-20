@@ -36,15 +36,21 @@ export interface FieldErrors {
   other: string[]
 }
 
-/** Splits the field errors of a failed request into those shown next to the form's fields and the rest. */
-export function fieldErrors(error: unknown, fields: readonly string[]): FieldErrors {
+/**
+ * Splits the field errors of a failed request into those shown next to the form's fields and the rest. `fields` lists
+ * the form's fields, named as in the request, or maps a backend path such as `tags[4]` or `content.rubric.score3` to
+ * the form field that shows it (null when the form does not show it).
+ */
+export function fieldErrors(error: unknown, fields: readonly string[] | ((path: string) => string | null)): FieldErrors {
   const result: FieldErrors = { byField: {}, other: [] }
   if (!(error instanceof ApiError)) {
     return result
   }
+  const formField = typeof fields === 'function' ? fields : (path: string) => (fields.includes(path) ? path : null)
   for (const violation of error.problem?.errors ?? []) {
-    if (fields.includes(violation.field)) {
-      result.byField[violation.field] ??= violation.message
+    const field = formField(violation.field)
+    if (field !== null) {
+      result.byField[field] ??= violation.message
     } else {
       result.other.push(`${violation.field}: ${violation.message}`)
     }

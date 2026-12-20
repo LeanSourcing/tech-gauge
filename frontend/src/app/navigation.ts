@@ -11,6 +11,8 @@ export const NAVIGATION: readonly NavigationItem[] = [
   { to: '/seniority-levels', label: 'Seniority levels', roles: APPLICATION_ROLES },
   { to: '/competencies', label: 'Competencies', roles: APPLICATION_ROLES },
   { to: '/engineering-roles', label: 'Engineering roles', roles: APPLICATION_ROLES },
+  // Questions contain expected answers and rubrics
+  { to: '/questions', label: 'Question bank', roles: ['TECHNICAL_ADMIN'] },
 ]
 
 export function navigationFor(

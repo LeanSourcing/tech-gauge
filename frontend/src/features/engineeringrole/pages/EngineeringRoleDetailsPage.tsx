@@ -28,10 +28,9 @@ export function EngineeringRoleDetailsPage() {
   const admin = useHasRole('TECHNICAL_ADMIN')
   const reasonId = useId()
   const loaded = useAsync((signal) => getEngineeringRole(id, signal), id)
-  const status = useStatusChange(id, loaded, (active, version) => changeEngineeringRoleStatus(id, { active, version }), {
-    activated: 'The engineering role has been activated.',
-    deactivated: 'The engineering role has been deactivated.',
-  })
+  const status = useStatusChange(id, loaded, (active: boolean, version) => changeEngineeringRoleStatus(id, { active, version }),
+    (active) => (active ? 'The engineering role has been activated.' : 'The engineering role has been deactivated.'),
+  )
   const { data } = status
   const canActivate = data?.totalWeight === REQUIRED_TOTAL_WEIGHT
 

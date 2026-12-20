@@ -18,6 +18,22 @@ describe('fieldErrors', () => {
     })
   })
 
+  test('maps backend paths to the form fields that show them', () => {
+    const nested = new ApiError(400, {
+      errors: [
+        { field: 'tags[4]', message: 'is too long' },
+        { field: 'content.rubric.score3', message: 'must not be blank' },
+        { field: 'version', message: 'must not be null' },
+      ],
+    })
+    const toField = (path: string) => (path.startsWith('tags[') ? 'tags' : path.startsWith('content.') ? path.slice(8) : null)
+
+    expect(fieldErrors(nested, toField)).toEqual({
+      byField: { tags: 'is too long', 'rubric.score3': 'must not be blank' },
+      other: ['version: must not be null'],
+    })
+  })
+
   test('is empty for other errors', () => {
     expect(fieldErrors(new Error('x'), ['name'])).toEqual({ byField: {}, other: [] })
     expect(fieldErrors(new ApiError(409, { detail: 'Conflict' }), ['name'])).toEqual({ byField: {}, other: [] })
