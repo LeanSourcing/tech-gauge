@@ -1,13 +1,27 @@
-.state {
+/* Loading: quiet text, so that a list reloading on every search does not flash a card */
+.loading {
   margin: var(--space-4) 0;
   color: var(--color-text-muted);
+}
+
+/* Nothing to show */
+.state {
+  margin: var(--space-4) 0;
+  padding: var(--space-8) var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  text-align: center;
 }
 
 .error {
   margin: var(--space-4) 0;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-danger);
-  border-radius: var(--radius);
+  border: 1px solid var(--color-danger-border);
+  border-left: 4px solid var(--color-danger);
+  border-radius: var(--radius-small);
+  color: var(--color-danger-hover);
   background: var(--color-danger-surface);
 }
 

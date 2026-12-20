@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { PagedList } from '../../../shared/components/PagedList'
+import { StatusBadge } from '../../../shared/components/StatusBadge'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { isId } from '../../../shared/hooks/useIdParam'
 import { useListParams } from '../../../shared/hooks/useListParams'
@@ -11,6 +12,7 @@ import {
   QUESTION_STATUSES,
   QUESTION_TYPES,
   STATUS_LABELS,
+  STATUS_TONES,
   TAG_MAX_LENGTH,
   TYPE_LABELS,
   type QuestionDifficulty,
@@ -195,7 +197,9 @@ export function QuestionListPage() {
                     ))}
                   </td>
                   <td>{question.tags.join(', ')}</td>
-                  <td>{STATUS_LABELS[question.status]}</td>
+                  <td>
+                    <StatusBadge tone={STATUS_TONES[question.status]}>{STATUS_LABELS[question.status]}</StatusBadge>
+                  </td>
                   <td>{question.currentVersionNumber}</td>
                 </tr>
               ))}

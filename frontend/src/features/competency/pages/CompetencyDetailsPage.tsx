@@ -3,6 +3,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { StatusFeedback } from '../../../shared/components/StatusFeedback'
+import { ActiveBadge } from '../../../shared/components/StatusBadge'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { useStatusChange } from '../../../shared/hooks/useStatusChange'
@@ -41,7 +42,9 @@ export function CompetencyDetailsPage() {
             <dt>Evaluation criteria</dt>
             <dd className={styles.multiline}>{data.evaluationCriteria}</dd>
             <dt>Status</dt>
-            <dd>{data.active ? 'Active' : 'Inactive'}</dd>
+            <dd>
+              <ActiveBadge active={data.active} />
+            </dd>
           </dl>
           <div className={styles.actions}>
             <Link to="edit" className="secondary">

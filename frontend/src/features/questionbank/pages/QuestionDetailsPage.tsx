@@ -3,6 +3,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { StatusFeedback } from '../../../shared/components/StatusFeedback'
+import { StatusBadge } from '../../../shared/components/StatusBadge'
 import { CATEGORY_LABELS } from '../../../shared/domain/competencyCategory'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { useIdParam } from '../../../shared/hooks/useIdParam'
@@ -11,7 +12,7 @@ import styles from '../../../shared/styles/pages.module.css'
 import { changeQuestionStatus, getQuestion } from '../api'
 import { DateTime } from '../components/DateTime'
 import { QuestionContent } from '../components/QuestionContent'
-import { DIFFICULTY_LABELS, STATUS_ACTIONS, STATUS_LABELS, TYPE_LABELS, type QuestionStatus } from '../types'
+import { DIFFICULTY_LABELS, STATUS_ACTIONS, STATUS_LABELS, STATUS_TONES, TYPE_LABELS, type QuestionStatus } from '../types'
 
 const INACTIVE = (
   <>
@@ -52,7 +53,9 @@ export function QuestionDetailsPage() {
         <>
           <dl className={styles.details} aria-busy={status.loading}>
             <dt>Status</dt>
-            <dd>{STATUS_LABELS[data.status]}</dd>
+            <dd>
+              <StatusBadge tone={STATUS_TONES[data.status]}>{STATUS_LABELS[data.status]}</StatusBadge>
+            </dd>
             <dt>Competency</dt>
             <dd>
               {data.competency.name} ({CATEGORY_LABELS[data.competency.category]})

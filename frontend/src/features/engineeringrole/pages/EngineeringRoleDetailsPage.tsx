@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { StatusFeedback } from '../../../shared/components/StatusFeedback'
+import { ActiveBadge } from '../../../shared/components/StatusBadge'
 import { CATEGORY_LABELS } from '../../../shared/domain/competencyCategory'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { useIdParam } from '../../../shared/hooks/useIdParam'
@@ -60,7 +61,9 @@ export function EngineeringRoleDetailsPage() {
             <dt>Description</dt>
             <dd className={styles.multiline}>{data.description ?? <span className={styles.muted}>No description</span>}</dd>
             <dt>Status</dt>
-            <dd>{data.active ? 'Active' : 'Inactive'}</dd>
+            <dd>
+              <ActiveBadge active={data.active} />
+            </dd>
           </dl>
           {admin && (
             <div className={styles.actions}>

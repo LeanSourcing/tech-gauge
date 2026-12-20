@@ -3,6 +3,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { StatusFeedback } from '../../../shared/components/StatusFeedback'
+import { ActiveBadge } from '../../../shared/components/StatusBadge'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { useStatusChange } from '../../../shared/hooks/useStatusChange'
@@ -42,7 +43,9 @@ export function SeniorityLevelDetailsPage() {
             <dt>Display order</dt>
             <dd>{data.displayOrder}</dd>
             <dt>Status</dt>
-            <dd>{data.active ? 'Active' : 'Inactive'}</dd>
+            <dd>
+              <ActiveBadge active={data.active} />
+            </dd>
           </dl>
           {admin && (
             <div className={styles.actions}>

@@ -1,4 +1,5 @@
 import type { Option } from '../../shared/api/options'
+import type { BadgeTone } from '../../shared/components/StatusBadge'
 import type { CompetencyCategory } from '../../shared/domain/competencyCategory'
 
 export type { Option, Options } from '../../shared/api/options'
@@ -34,6 +35,13 @@ export const STATUS_LABELS: Record<QuestionStatus, string> = {
   DRAFT: 'Draft',
   ACTIVE: 'Active',
   ARCHIVED: 'Archived',
+}
+
+/** How each status is shown as a badge: active is in use, a draft still needs work, archived is no longer used. */
+export const STATUS_TONES: Record<QuestionStatus, BadgeTone> = {
+  DRAFT: 'warning',
+  ACTIVE: 'success',
+  ARCHIVED: 'neutral',
 }
 
 /** The status changes the backend allows, as offered on the details page. Questions never return to DRAFT. */

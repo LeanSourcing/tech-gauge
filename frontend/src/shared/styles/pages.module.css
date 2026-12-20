@@ -6,14 +6,25 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
+.heading h1 {
+  margin-bottom: 0;
+}
+
+/* Filters sit in a card above the list */
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-4);
-  margin-bottom: var(--space-4);
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-small);
 }
 
 .filter {
@@ -23,18 +34,27 @@
 }
 
 .filter label {
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
+/* Details are a card of label and value rows */
 .details {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--space-2) var(--space-6);
-  max-width: 48rem;
+  gap: var(--space-3) var(--space-8);
+  max-width: 52rem;
   margin: var(--space-4) 0;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
 }
 
 .details dt {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -68,7 +88,12 @@
 }
 
 .form {
-  max-width: 40rem;
+  max-width: 44rem;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
 }
 
 /* Long text in a table cell: the first three lines; the details page shows all of it */

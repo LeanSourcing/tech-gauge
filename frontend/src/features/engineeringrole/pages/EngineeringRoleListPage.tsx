@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { PagedList } from '../../../shared/components/PagedList'
+import { ActiveBadge } from '../../../shared/components/StatusBadge'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { isId } from '../../../shared/hooks/useIdParam'
 import { useListParams } from '../../../shared/hooks/useListParams'
@@ -111,7 +112,9 @@ export function EngineeringRoleListPage() {
                   <td>
                     <div className={styles.clamp}>{role.description}</div>
                   </td>
-                  <td>{role.active ? 'Active' : 'Inactive'}</td>
+                  <td>
+                    <ActiveBadge active={role.active} />
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { PagedList } from '../../../shared/components/PagedList'
+import { ActiveBadge } from '../../../shared/components/StatusBadge'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { useListParams } from '../../../shared/hooks/useListParams'
 import styles from '../../../shared/styles/pages.module.css'
@@ -77,7 +78,9 @@ export function SeniorityLevelListPage() {
                   <td>
                     <div className={styles.clamp}>{level.description}</div>
                   </td>
-                  <td>{level.active ? 'Active' : 'Inactive'}</td>
+                  <td>
+                    <ActiveBadge active={level.active} />
+                  </td>
                 </tr>
               ))}
             </tbody>

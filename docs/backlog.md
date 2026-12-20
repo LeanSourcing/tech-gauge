@@ -582,7 +582,42 @@ Ticket breakdown happens when the chapter is the next to start.
 
 ## 4. Current work
 
-- No step is in progress.
+- Step 16 (modern visual design) is implemented and reviewed; uncommitted. Approved by the developer on 2026-12-20: the Inter font bundled with the app, light mode only, and a left sidebar.
+  - New dependency, approved: `@fontsource-variable/inter` 5.3 (OFL-1.1). The font files are served with the app, with no request to Google; only the character sets a page uses are downloaded.
+  - `index.css`:
+    - new colour settings: slate greys, an indigo accent, and success, warning and danger colours, with text meeting WCAG AA;
+    - rounder corners and light shadows;
+    - Inter, with a heading scale;
+    - hover, pressed and focus states on buttons and inputs;
+    - tables shown as cards with an uppercase header and a highlight on hover.
+  - `AppLayout`: a dark sidebar with the app name, the menu and the account, which becomes a bar above the page below 56rem. The same landmarks as before: header, `nav "Main"` and main.
+  - New `shared/components/StatusBadge` (`StatusBadge`, `ActiveBadge`): statuses shown as coloured labels whose text carries the meaning. Used on the list and details pages of seniority levels, competencies, engineering roles and questions. `STATUS_TONES` in `questionbank/types.ts` gives Draft amber, Active green and Archived grey.
+  - Other styles:
+    - the login and password pages are a card on a soft gradient;
+    - filters, details and forms are cards;
+    - empty states are dashed cards, and errors a red card with a bar on the left;
+    - the dialog has a blurred backdrop.
+  - No behaviour changed.
+  - Review of Step 16 on 2026-12-20: APPROVED WITH COMMENTS, no blocking items. The reviewer computed the contrast ratios with the WCAG formula; nothing was viewed in a browser.
+    - Fixed (major):
+      - Focus on inputs was invisible in Windows high-contrast mode, where the shadow ring is removed (WCAG 2.4.7). Inputs now keep a transparent 3px outline, which that mode draws.
+      - Input borders were 1.5:1 against white (WCAG 1.4.11 asks 3:1). They now use `--color-border-input` `#7d8799` (3.6:1 on white, 3.5:1 on surface-muted). Card and table borders stay light, as decoration.
+    - Fixed (minor):
+      - Secondary text was 4.3:1 on the page background (pagination). `--color-text-muted` is now `#556377`, at least 5.6:1 on every background it is used on, and the comment in `index.css` states the rules.
+      - The root font size is `93.75%` instead of `15px`, so the user's own font size setting applies.
+      - Below 56rem a wide table scrolls sideways inside its card.
+      - The row highlight applies only to list rows whose header is a link, not to read-only tables or the competency editor.
+      - Loading is quiet text (`.loading`) instead of the dashed card used for empty lists, so lists do not flash a card on every search.
+      - Transitions are switched off when the system asks for reduced motion.
+      - Fixed colours in the badges, the error card and the sidebar became settings in `index.css`. Only the decorative gradients keep fixed colours. The unused `--color-primary-soft` was removed.
+      - `architecture.md` lists Inter, the design settings in `index.css`, `StatusBadge`, `LiveStatus` and `useIdParam`.
+    - Test added: `questionbank/types.test.ts` checks the status colours (Active green, Draft amber, Archived grey) for every question status.
+    - Left as they are:
+      - Inter's licence text (OFL-1.1) is in the npm package but not copied to `dist/`. This is fine for an internal application and must be added if the application is ever distributed.
+      - The decorative "TG" logo text is 4.2-4.5:1. It is hidden from screen readers.
+      - The content area stays left-aligned next to the sidebar on very wide screens.
+  - Checks after the fixes: 244 of 244 frontend tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors.
+  - Not checked by Claude: how it looks in a browser. Worth a look: the sidebar; a list at about 400px wide (scrolling table); a field in focus with Windows high-contrast on. Logging in a temporary user in the developer's browser would also switch the developer's open tabs (FRN-05), so the developer checks it in the running Vite (it reloads changes automatically).
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.

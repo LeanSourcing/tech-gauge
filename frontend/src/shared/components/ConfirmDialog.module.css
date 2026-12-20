@@ -2,11 +2,14 @@
   max-width: 28rem;
   padding: var(--space-6);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-large);
+  color: var(--color-text);
+  box-shadow: var(--shadow-large);
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 40%);
+  background: rgb(15 23 42 / 45%);
+  backdrop-filter: blur(2px);
 }
 
 .dialog h2 {
@@ -23,4 +26,9 @@
   border-color: var(--color-danger);
   background: var(--color-danger);
   color: var(--color-primary-text);
+}
+
+.confirm:hover:not(:disabled) {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
 }

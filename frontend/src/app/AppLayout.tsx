@@ -33,12 +33,15 @@ export function AppLayout() {
   }
 
   return (
-    <>
+    <div className={styles.shell}>
       <a href="#main" className="skip-link">
         Skip to main content
       </a>
-      <header className={styles.header}>
+      <header className={styles.sidebar}>
         <Link to="/" className={styles.brand}>
+          <span className={styles.logo} aria-hidden="true">
+            TG
+          </span>
           TechGauge
         </Link>
         {items.length > 0 && (
@@ -53,11 +56,17 @@ export function AppLayout() {
           </nav>
         )}
         <div className={styles.account}>
-          <span>
-            {user.firstName} {user.lastName}
-          </span>
+          <div className={styles.user}>
+            <span className={styles.avatar} aria-hidden="true">
+              {user.firstName.charAt(0)}
+              {user.lastName.charAt(0)}
+            </span>
+            <span>
+              {user.firstName} {user.lastName}
+            </span>
+          </div>
           {!user.mustChangePassword && <NavLink to={CHANGE_PASSWORD_PATH}>Change password</NavLink>}
-          <button type="button" onClick={handleLogout}>
+          <button type="button" className={styles.logout} onClick={handleLogout}>
             Log out
           </button>
         </div>
@@ -65,6 +74,6 @@ export function AppLayout() {
       <main id="main" ref={main} className={styles.main}>
         <Outlet />
       </main>
-    </>
+    </div>
   )
 }
