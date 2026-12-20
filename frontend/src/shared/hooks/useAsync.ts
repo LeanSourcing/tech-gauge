@@ -19,7 +19,7 @@ interface Settled<T> {
  * for example its query parameters. While a new request runs, the previous data stays available so that lists do not
  * flicker.
  */
-export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, key: string): AsyncResult<T> {
+export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, key: string | number): AsyncResult<T> {
   const [attempt, setAttempt] = useState(0)
   const [settled, setSettled] = useState<Settled<T> | null>(null)
   const request = `${attempt}:${key}`

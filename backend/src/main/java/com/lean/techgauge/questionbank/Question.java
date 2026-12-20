@@ -15,7 +15,6 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -33,14 +32,14 @@ class Question {
     private static final int PAGE_BATCH_SIZE = 100;
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(nullable = false)
     private String title;
 
     @Column(nullable = false)
-    private UUID competencyId;
+    private Long competencyId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "question_type", nullable = false)
@@ -75,7 +74,7 @@ class Question {
     @CollectionTable(name = "question_seniority_level", joinColumns = @JoinColumn(name = "question_id"))
     @Column(name = "seniority_level_id", nullable = false)
     @BatchSize(size = PAGE_BATCH_SIZE)
-    private Set<UUID> seniorityLevelIds = new HashSet<>();
+    private Set<Long> seniorityLevelIds = new HashSet<>();
 
     @ElementCollection
     @CollectionTable(name = "question_tag", joinColumns = @JoinColumn(name = "question_id"))
@@ -86,13 +85,13 @@ class Question {
     protected Question() {
     }
 
-    Question(String title, UUID competencyId, QuestionType type, QuestionDifficulty difficulty,
-            int estimatedDurationMinutes, Set<UUID> seniorityLevelIds, Set<String> tags) {
+    Question(String title, Long competencyId, QuestionType type, QuestionDifficulty difficulty,
+            int estimatedDurationMinutes, Set<Long> seniorityLevelIds, Set<String> tags) {
         update(title, competencyId, type, difficulty, estimatedDurationMinutes, seniorityLevelIds, tags);
     }
 
-    void update(String title, UUID competencyId, QuestionType type, QuestionDifficulty difficulty,
-            int estimatedDurationMinutes, Set<UUID> seniorityLevelIds, Set<String> tags) {
+    void update(String title, Long competencyId, QuestionType type, QuestionDifficulty difficulty,
+            int estimatedDurationMinutes, Set<Long> seniorityLevelIds, Set<String> tags) {
         this.title = title;
         this.competencyId = competencyId;
         this.type = type;
@@ -122,7 +121,7 @@ class Question {
         this.status = status;
     }
 
-    UUID getId() {
+    Long getId() {
         return id;
     }
 
@@ -130,7 +129,7 @@ class Question {
         return title;
     }
 
-    UUID getCompetencyId() {
+    Long getCompetencyId() {
         return competencyId;
     }
 
@@ -166,7 +165,7 @@ class Question {
         return updatedAt;
     }
 
-    Set<UUID> getSeniorityLevelIds() {
+    Set<Long> getSeniorityLevelIds() {
         return Set.copyOf(seniorityLevelIds);
     }
 

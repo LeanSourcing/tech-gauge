@@ -99,12 +99,12 @@ export function RoleCompetencyEditor({ role, onSubmit, onCancel, onReload }: Rol
     }
   }, [rows, errorsShown])
 
-  function change(competencyId: string, changes: Partial<Row>) {
+  function change(competencyId: number, changes: Partial<Row>) {
     setRows((current) => current.map((row) => (row.competency.id === competencyId ? { ...row, ...changes } : row)))
   }
 
   function add() {
-    const option = available.find((candidate) => candidate.id === selected)
+    const option = available.find((candidate) => String(candidate.id) === selected)
     if (!option) {
       return
     }
@@ -216,8 +216,8 @@ export function RoleCompetencyEditor({ role, onSubmit, onCancel, onReload }: Rol
     }
   }
 
-  const errorId = (competencyId: string, field: RowField) => `${id}-${competencyId}-${field}`
-  const described = (competencyId: string, field: RowField) =>
+  const errorId = (competencyId: number, field: RowField) => `${id}-${competencyId}-${field}`
+  const described = (competencyId: number, field: RowField) =>
     rowErrors[competencyId]?.[field] ? errorId(competencyId, field) : undefined
   const listErrorId = `${id}-list-error`
 

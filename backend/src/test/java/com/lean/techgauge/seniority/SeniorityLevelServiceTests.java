@@ -11,7 +11,6 @@ import com.lean.techgauge.common.ChangeStatusRequest;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.ResourceNotFoundException;
 import java.util.Optional;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -22,7 +21,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class SeniorityLevelServiceTests {
 
-    private static final UUID ID = UUID.randomUUID();
+    private static final Long ID = 1L;
 
     @Mock
     private SeniorityLevelRepository repository;

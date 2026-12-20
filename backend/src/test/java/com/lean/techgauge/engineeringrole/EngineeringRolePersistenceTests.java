@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lean.techgauge.TestcontainersConfiguration;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,8 +30,8 @@ class EngineeringRolePersistenceTests {
     private JdbcTemplate jdbcTemplate;
 
     private RoleTestData data;
-    private UUID level;
-    private UUID competency;
+    private Long level;
+    private Long competency;
 
     @BeforeEach
     void setUp() {
@@ -60,7 +59,7 @@ class EngineeringRolePersistenceTests {
 
     @Test
     void databaseRequiresAnExistingSeniorityLevel() {
-        assertThatThrownBy(() -> insertRole("Role", UUID.randomUUID(), 60, false))
+        assertThatThrownBy(() -> insertRole("Role", Long.MAX_VALUE, 60, false))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("fk_engineering_role_seniority_level");
     }
@@ -86,7 +85,7 @@ class EngineeringRolePersistenceTests {
     })
     void databaseRejectsInvalidRoleCompetencies(
             int weight, boolean mandatory, Integer minimum, Integer expected, String expectedError) {
-        UUID role = insertRole("Role", level, 60, false);
+        Long role = insertRole("Role", level, 60, false);
 
         assertThatThrownBy(() -> insertRoleCompetency(role, competency, weight, mandatory, minimum, expected))
                 .isInstanceOf(DataIntegrityViolationException.class)
@@ -95,13 +94,13 @@ class EngineeringRolePersistenceTests {
 
     @Test
     void databaseAllowsACompetencyOnlyOncePerRoleAndRequiresItToExist() {
-        UUID role = insertRole("Role", level, 60, false);
+        Long role = insertRole("Role", level, 60, false);
         insertRoleCompetency(role, competency, 50, true, 3, 4);
 
         assertThatThrownBy(() -> insertRoleCompetency(role, competency, 20, false, null, null))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("pk_engineering_role_competency");
-        assertThatThrownBy(() -> insertRoleCompetency(role, UUID.randomUUID(), 20, false, null, null))
+        assertThatThrownBy(() -> insertRoleCompetency(role, Long.MAX_VALUE, 20, false, null, null))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("fk_engineering_role_competency_competency");
     }
@@ -124,7 +123,7 @@ class EngineeringRolePersistenceTests {
 
     @Test
     void onlyOneOfTwoReplacementsLoadedWithTheSameVersionSucceeds() {
-        UUID id = repository.saveAndFlush(new EngineeringRole("Role", null, level, 60)).getId();
+        Long id = repository.saveAndFlush(new EngineeringRole("Role", null, level, 60)).getId();
         EngineeringRole first = repository.findById(id).orElseThrow();
         EngineeringRole second = repository.findById(id).orElseThrow();
 
@@ -139,18 +138,18 @@ class EngineeringRolePersistenceTests {
                 .isEqualTo(40);
     }
 
-    private UUID insertRole(String name, UUID seniorityLevel, int duration, boolean active) {
-        UUID id = UUID.randomUUID();
-        jdbcTemplate.update("""
+    private Long insertRole(String name, Long seniorityLevel, int duration, boolean active) {
+        Long id = jdbcTemplate.queryForObject("""
                 insert into engineering_role
-                    (id, name, seniority_level_id, default_duration_minutes, active, version, created_at, updated_at)
-                values (?, ?, ?, ?, ?, 0, now(), now())
-                """, id, name, seniorityLevel, duration, active);
+                    (name, seniority_level_id, default_duration_minutes, active, version, created_at, updated_at)
+                values (?, ?, ?, ?, 0, now(), now())
+                returning id
+                """, Long.class, name, seniorityLevel, duration, active);
         return id;
     }
 
     private void insertRoleCompetency(
-            UUID role, UUID competencyId, int weight, boolean mandatory, Integer minimum, Integer expected) {
+            Long role, Long competencyId, int weight, boolean mandatory, Integer minimum, Integer expected) {
         jdbcTemplate.update("""
                 insert into engineering_role_competency
                     (engineering_role_id, competency_id, weight, mandatory, minimum_score, expected_score,

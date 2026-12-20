@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.lean.techgauge.TestcontainersConfiguration;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +35,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class SeniorityLevelApiTests {
 
     private static final String PATH = "/api/v1/seniority-levels";
-    private static final String UNKNOWN_ITEM_PATH = PATH + "/" + new UUID(0, 1);
+    private static final String UNKNOWN_ITEM_PATH = PATH + "/" + Long.valueOf(Long.MAX_VALUE - 1);
     private static final String VALID_CREATE = """
             {"code": "SENIOR", "name": "Senior", "description": "Works independently", "displayOrder": 3}
             """;
@@ -103,7 +102,7 @@ class SeniorityLevelApiTests {
     @ParameterizedTest
     @ValueSource(strings = {"HR", "INTERVIEWER", "HIRING_MANAGER", "TECHNICAL_ADMIN"})
     void everyApplicationRoleCanRead(String role) throws Exception {
-        UUID id = existing("SENIOR", "Senior", 3, true);
+        Long id = existing("SENIOR", "Senior", 3, true);
 
         mockMvc.perform(get(PATH).with(user("test").roles(role))).andExpect(status().isOk());
         mockMvc.perform(get(PATH + "/" + id).with(user("test").roles(role))).andExpect(status().isOk());
@@ -216,7 +215,7 @@ class SeniorityLevelApiTests {
 
     @Test
     void updatesALevelWithoutChangingItsCode() throws Exception {
-        UUID id = existing("SENIOR", "Senior", 3, true);
+        Long id = existing("SENIOR", "Senior", 3, true);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE)))
                 .andExpect(status().isOk())
@@ -228,7 +227,7 @@ class SeniorityLevelApiTests {
 
     @Test
     void rejectsASecondUpdateWithTheSameVersion() throws Exception {
-        UUID id = existing("SENIOR", "Senior", 3, true);
+        Long id = existing("SENIOR", "Senior", 3, true);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE))).andExpect(status().isOk());
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE)))
@@ -260,7 +259,7 @@ class SeniorityLevelApiTests {
 
     @Test
     void requiresTheVersionWhenUpdating() throws Exception {
-        UUID id = existing("SENIOR", "Senior", 3, true);
+        Long id = existing("SENIOR", "Senior", 3, true);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), """
                         {"name": "Senior II", "displayOrder": 4}
@@ -271,7 +270,7 @@ class SeniorityLevelApiTests {
 
     @Test
     void deactivatesAndReactivatesALevel() throws Exception {
-        UUID id = existing("SENIOR", "Senior", 3, true);
+        Long id = existing("SENIOR", "Senior", 3, true);
 
         mockMvc.perform(asAdmin(json(patch(PATH + "/" + id + "/status"), VALID_STATUS)))
                 .andExpect(status().isOk())
@@ -285,7 +284,7 @@ class SeniorityLevelApiTests {
 
     @Test
     void rejectsAStatusChangeBasedOnAnOutdatedVersion() throws Exception {
-        UUID id = existing("SENIOR", "Senior", 3, true);
+        Long id = existing("SENIOR", "Senior", 3, true);
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE))).andExpect(status().isOk());
 
         mockMvc.perform(asAdmin(json(patch(PATH + "/" + id + "/status"), VALID_STATUS)))
@@ -295,7 +294,7 @@ class SeniorityLevelApiTests {
 
     @Test
     void keepsTheVersionWhenTheStatusDoesNotChange() throws Exception {
-        UUID id = existing("SENIOR", "Senior", 3, true);
+        Long id = existing("SENIOR", "Senior", 3, true);
 
         mockMvc.perform(asAdmin(json(patch(PATH + "/" + id + "/status"), """
                         {"active": true, "version": 0}
@@ -312,9 +311,14 @@ class SeniorityLevelApiTests {
         mockMvc.perform(asAdmin(get(UNKNOWN_ITEM_PATH)))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
-        mockMvc.perform(asAdmin(get(PATH + "/not-a-uuid")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[*].field").value(contains("id")));
+        // Not a number, and a number beyond the range of IDs
+        for (String id : List.of("not-a-number", "99999999999999999999")) {
+            mockMvc.perform(asAdmin(get(PATH + "/" + id)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.status").value(400))
+                    .andExpect(jsonPath("$.errors[*].field").value(contains("id")));
+        }
     }
 
     @Test
@@ -365,7 +369,7 @@ class SeniorityLevelApiTests {
                 .andExpect(jsonPath("$.errors[*].field").value(contains("search")));
     }
 
-    private UUID existing(String code, String name, int displayOrder, boolean active) {
+    private Long existing(String code, String name, int displayOrder, boolean active) {
         SeniorityLevel level = new SeniorityLevel(code, name, null, displayOrder);
         level.setActive(active);
         return repository.saveAndFlush(level).getId();

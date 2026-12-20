@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.util.UUID;
 
 record CreateEngineeringRoleRequest(
         @NotNull
@@ -19,7 +18,7 @@ record CreateEngineeringRoleRequest(
         String description,
 
         @NotNull
-        UUID seniorityLevelId,
+        Long seniorityLevelId,
 
         @NotNull
         @Min(15)

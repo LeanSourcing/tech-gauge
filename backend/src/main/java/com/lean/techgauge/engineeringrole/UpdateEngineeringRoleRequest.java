@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.util.UUID;
 
 /**
  * Replaces the role's own fields; an omitted description is cleared. The status and the competency set have their
@@ -23,7 +22,7 @@ record UpdateEngineeringRoleRequest(
         String description,
 
         @NotNull
-        UUID seniorityLevelId,
+        Long seniorityLevelId,
 
         @NotNull
         @Min(15)

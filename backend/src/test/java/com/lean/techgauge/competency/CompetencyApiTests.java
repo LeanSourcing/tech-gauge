@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.lean.techgauge.TestcontainersConfiguration;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +35,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class CompetencyApiTests {
 
     private static final String PATH = "/api/v1/competencies";
-    private static final String UNKNOWN_ITEM_PATH = PATH + "/" + new UUID(0, 1);
+    private static final String UNKNOWN_ITEM_PATH = PATH + "/" + Long.valueOf(Long.MAX_VALUE - 1);
     private static final String VALID_CREATE = """
             {"name": "Java and JVM", "description": "Language and runtime", "category": "BACKEND",
              "evaluationCriteria": "Explains garbage collection trade-offs"}
@@ -95,7 +94,7 @@ class CompetencyApiTests {
     @ParameterizedTest
     @ValueSource(strings = {"HR", "INTERVIEWER", "HIRING_MANAGER"})
     void onlyTechnicalAdminsCanReadDetailsAndWrite(String role) throws Exception {
-        UUID id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
+        Long id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
 
         mockMvc.perform(get(PATH + "/" + id).with(user("test").roles(role))).andExpect(status().isForbidden());
         for (MockHttpServletRequestBuilder request : adminOnlyRequests().toList()) {
@@ -244,7 +243,7 @@ class CompetencyApiTests {
 
     @Test
     void allowsChangingOnlyTheCaseOfTheName() throws Exception {
-        UUID id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
+        Long id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE.replace("Java Platform", "JAVA and JVM"))))
                 .andExpect(status().isOk())
@@ -254,7 +253,7 @@ class CompetencyApiTests {
     @Test
     void rejectsRenamingAnActiveCompetencyToAnotherActiveName() throws Exception {
         existing("Java Platform", CompetencyCategory.BACKEND, true);
-        UUID id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
+        Long id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE))).andExpect(status().isConflict());
         assertThat(repository.findById(id)).get().returns("Java and JVM", Competency::getName);
@@ -263,14 +262,14 @@ class CompetencyApiTests {
     @Test
     void allowsADeactivatedCompetencyToShareAnActiveName() throws Exception {
         existing("Java Platform", CompetencyCategory.BACKEND, true);
-        UUID id = existing("Java and JVM", CompetencyCategory.BACKEND, false);
+        Long id = existing("Java and JVM", CompetencyCategory.BACKEND, false);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE))).andExpect(status().isOk());
     }
 
     @Test
     void rejectsReactivatingWhenAnotherActiveCompetencyHasTheName() throws Exception {
-        UUID old = existing("Java and JVM", CompetencyCategory.BACKEND, false);
+        Long old = existing("Java and JVM", CompetencyCategory.BACKEND, false);
         existing("java and jvm", CompetencyCategory.BACKEND, true);
 
         mockMvc.perform(asAdmin(json(patch(PATH + "/" + old + "/status"), """
@@ -282,7 +281,7 @@ class CompetencyApiTests {
 
     @Test
     void deactivatesAndReactivatesACompetency() throws Exception {
-        UUID id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
+        Long id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
 
         mockMvc.perform(asAdmin(json(patch(PATH + "/" + id + "/status"), VALID_STATUS)))
                 .andExpect(status().isOk())
@@ -297,7 +296,7 @@ class CompetencyApiTests {
 
     @Test
     void keepsTheVersionWhenTheStatusDoesNotChange() throws Exception {
-        UUID id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
+        Long id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
 
         mockMvc.perform(asAdmin(json(patch(PATH + "/" + id + "/status"), """
                         {"active": true, "version": 0}
@@ -309,7 +308,7 @@ class CompetencyApiTests {
 
     @Test
     void ignoresTheStatusInAnUpdate() throws Exception {
-        UUID id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
+        Long id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), """
                         {"name": "Java", "category": "BACKEND", "evaluationCriteria": "Criteria", "active": false,
@@ -323,7 +322,7 @@ class CompetencyApiTests {
 
     @Test
     void rejectsChangesBasedOnAnOutdatedVersion() throws Exception {
-        UUID id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
+        Long id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE))).andExpect(status().isOk());
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), VALID_UPDATE))).andExpect(status().isConflict());
@@ -334,7 +333,7 @@ class CompetencyApiTests {
 
     @Test
     void requiresTheVersionWhenUpdating() throws Exception {
-        UUID id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
+        Long id = existing("Java and JVM", CompetencyCategory.BACKEND, true);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), """
                         {"name": "Java Platform", "category": "BACKEND", "evaluationCriteria": "Memory model"}
@@ -396,7 +395,7 @@ class CompetencyApiTests {
                 .andExpect(jsonPath("$.errors[*].field").value(contains(parameter)));
     }
 
-    private UUID existing(String name, CompetencyCategory category, boolean active) {
+    private Long existing(String name, CompetencyCategory category, boolean active) {
         Competency competency = new Competency(name, null, category, "Criteria for " + name);
         competency.setActive(active);
         return repository.saveAndFlush(competency).getId();

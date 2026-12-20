@@ -279,8 +279,8 @@ Example filters:
 
 ```text
 GET /api/v1/questions
-    ?competencyId={uuid}
-    &seniorityLevelId={uuid}
+    ?competencyId={id}
+    &seniorityLevelId={id}
     &difficulty=ADVANCED
     &type=SYSTEM_DESIGN
     &status=ACTIVE
@@ -464,7 +464,7 @@ Response:
 
 ```java
 public record CompetencyResponse(
-    UUID id,
+    Long id,
     String name,
     String description,
     String category,

@@ -1,7 +1,8 @@
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { getQuestion, updateQuestion } from '../api'
 import { QuestionForm } from '../components/QuestionForm'
 
@@ -10,7 +11,7 @@ import { QuestionForm } from '../components/QuestionForm'
  * the latest version after a conflict starts it again with the new values. Archived questions are read-only.
  */
 export function QuestionEditPage() {
-  const id = useParams().id ?? ''
+  const id = useIdParam()
   const navigate = useNavigate()
   const question = useAsync((signal) => getQuestion(id, signal), id)
   const details = `/questions/${id}`

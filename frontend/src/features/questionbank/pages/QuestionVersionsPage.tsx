@@ -1,7 +1,8 @@
-import { Link, useParams } from 'react-router'
+import { Link } from 'react-router'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { PagedList } from '../../../shared/components/PagedList'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { useListParams } from '../../../shared/hooks/useListParams'
 import { getQuestion, listQuestionVersions } from '../api'
 import { DateTime } from '../components/DateTime'
@@ -10,7 +11,7 @@ const NO_FILTERS = {}
 
 /** Technical administrators only: the content versions of a question, newest first. Versions never change. */
 export function QuestionVersionsPage() {
-  const id = useParams().id ?? ''
+  const id = useIdParam()
   const list = useListParams(NO_FILTERS)
   const question = useAsync((signal) => getQuestion(id, signal), id)
   const versions = useAsync((signal) => listQuestionVersions(id, list.page, signal), `${id}:${list.page}`)
@@ -48,7 +49,7 @@ export function QuestionVersionsPage() {
               {page.content.map((version) => (
                 <tr key={version.id}>
                   <th scope="row">
-                    <Link to={version.id}>Version {version.versionNumber}</Link>
+                    <Link to={String(version.id)}>Version {version.versionNumber}</Link>
                   </th>
                   <td>
                     <DateTime value={version.createdAt} />

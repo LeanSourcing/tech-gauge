@@ -8,7 +8,8 @@ databaseChangeLog:
             columns:
               - column:
                   name: id
-                  type: uuid
+                  type: bigint
+                  autoIncrement: true
                   constraints:
                     nullable: false
                     primaryKey: true
@@ -23,7 +24,7 @@ databaseChangeLog:
                   type: varchar(2000)
               - column:
                   name: seniority_level_id
-                  type: uuid
+                  type: bigint
                   constraints:
                     nullable: false
                     foreignKeyName: fk_engineering_role_seniority_level
@@ -99,7 +100,7 @@ databaseChangeLog:
             columns:
               - column:
                   name: engineering_role_id
-                  type: uuid
+                  type: bigint
                   constraints:
                     nullable: false
                     foreignKeyName: fk_engineering_role_competency_role
@@ -107,7 +108,7 @@ databaseChangeLog:
                     referencedColumnNames: id
               - column:
                   name: competency_id
-                  type: uuid
+                  type: bigint
                   constraints:
                     nullable: false
                     foreignKeyName: fk_engineering_role_competency_competency

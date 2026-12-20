@@ -7,7 +7,6 @@ import com.lean.techgauge.common.AnyApplicationRole;
 import com.lean.techgauge.common.TechnicalAdminOnly;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,7 +42,7 @@ class SeniorityLevelController {
 
     @GetMapping("/{id}")
     @AnyApplicationRole
-    public SeniorityLevelResponse get(@PathVariable UUID id) {
+    public SeniorityLevelResponse get(@PathVariable Long id) {
         return service.get(id);
     }
 
@@ -57,14 +56,14 @@ class SeniorityLevelController {
     @PutMapping("/{id}")
     @TechnicalAdminOnly
     public SeniorityLevelResponse update(
-            @PathVariable UUID id, @Valid @RequestBody UpdateSeniorityLevelRequest request) {
+            @PathVariable Long id, @Valid @RequestBody UpdateSeniorityLevelRequest request) {
         return service.update(id, request);
     }
 
     @PatchMapping("/{id}/status")
     @TechnicalAdminOnly
     public SeniorityLevelResponse changeStatus(
-            @PathVariable UUID id, @Valid @RequestBody ChangeStatusRequest request) {
+            @PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request) {
         return service.changeStatus(id, request);
     }
 }

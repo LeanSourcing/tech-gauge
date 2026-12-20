@@ -2,7 +2,7 @@ import type { PageResponse } from './pagination'
 
 /** An item to choose in a select or a checkbox group. */
 export interface Option {
-  id: string
+  id: number
   name: string
 }
 

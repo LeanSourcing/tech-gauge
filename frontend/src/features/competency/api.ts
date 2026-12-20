@@ -15,7 +15,7 @@ export function listCompetencies(query: CompetencyQuery, signal?: AbortSignal): 
 }
 
 /** The details with the evaluation criteria. Technical administrators only. */
-export function getCompetency(id: string, signal?: AbortSignal): Promise<Competency> {
+export function getCompetency(id: number, signal?: AbortSignal): Promise<Competency> {
   return request(`${PATH}/${encodeURIComponent(id)}`, { signal })
 }
 
@@ -25,11 +25,11 @@ export function createCompetency(body: CreateCompetencyRequest): Promise<Compete
 }
 
 /** Technical administrators only. A stale `version` is rejected with 409. */
-export function updateCompetency(id: string, body: UpdateCompetencyRequest): Promise<Competency> {
+export function updateCompetency(id: number, body: UpdateCompetencyRequest): Promise<Competency> {
   return request(`${PATH}/${encodeURIComponent(id)}`, { method: 'PUT', body })
 }
 
 /** Technical administrators only. */
-export function changeCompetencyStatus(id: string, body: ChangeStatusRequest): Promise<Competency> {
+export function changeCompetencyStatus(id: number, body: ChangeStatusRequest): Promise<Competency> {
   return request(`${PATH}/${encodeURIComponent(id)}/status`, { method: 'PATCH', body })
 }

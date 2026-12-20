@@ -17,7 +17,6 @@ import java.time.Instant;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.DynamicUpdate;
@@ -38,8 +37,8 @@ class UserAccount {
     private static final int PAGE_BATCH_SIZE = 100;
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(nullable = false)
     private String email;
@@ -143,7 +142,7 @@ class UserAccount {
         this.active = active;
     }
 
-    UUID getId() {
+    Long getId() {
         return id;
     }
 

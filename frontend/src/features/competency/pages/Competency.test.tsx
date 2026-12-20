@@ -6,7 +6,7 @@ import { competency, page, tokens } from '../../../test/fixtures'
 import { renderApp } from '../../../test/renderApp'
 import type { Competency } from '../types'
 
-const ID = '00000000-0000-0000-0000-0000000000c1'
+const ID = 193
 const PATH = /^\/api\/v1\/competencies(?:\/([^/]+))?(\/status)?$/
 
 /** The list item never has the evaluation criteria, as in the backend. */
@@ -22,9 +22,9 @@ function backend(
   roles: ApplicationRole[] = ['TECHNICAL_ADMIN'],
   override: (request: RecordedRequest) => Response | Promise<Response> | undefined = () => undefined,
 ) {
-  const competencies = new Map<string, Competency>([[ID, competency()]])
+  const competencies = new Map<number, Competency>([[ID, competency()]])
   const admin = roles.includes('TECHNICAL_ADMIN')
-  const nameTaken = (name: unknown, except?: string) =>
+  const nameTaken = (name: unknown, except?: number) =>
     [...competencies.values()].some((other) => other.active && other.id !== except && other.name.toLowerCase() === String(name).toLowerCase())
   const stub = stubFetch((request) => {
     if (request.path === '/api/v1/auth/refresh') {
@@ -34,7 +34,12 @@ function backend(
     if (answer) {
       return answer
     }
-    const [, id, status] = PATH.exec(request.path) ?? []
+    const [, rawId, status] = PATH.exec(request.path) ?? []
+    const id = rawId === undefined ? undefined : Number(rawId)
+    if (rawId !== undefined && !/^[0-9]+$/.test(rawId)) {
+      // As the backend: an ID that is not a number is a bad request
+      return problemResponse(400, 'The request is invalid.', [{ field: 'id', message: 'must be a number' }])
+    }
     const body = request.body as Record<string, unknown>
     if (request.method === 'GET' && !id) {
       const category = request.query.get('category')
@@ -52,7 +57,7 @@ function backend(
       if (nameTaken(body.name)) {
         return problemResponse(409, `An active competency named ${String(body.name)} already exists.`)
       }
-      const created = { ...competency(), ...body, id: 'new-competency', active: true, version: 0 } as Competency
+      const created = { ...competency(), ...body, id: 999, active: true, version: 0 } as Competency
       competencies.set(created.id, created)
       return jsonResponse(201, created)
     }
@@ -245,7 +250,7 @@ describe('editing a competency', () => {
 
   test('shows a duplicate name and keeps the values', async () => {
     const { competencies } = backend()
-    competencies.set('other', competency({ id: 'other', name: 'Spring' }))
+    competencies.set(900, competency({ id: 900, name: 'Spring' }))
     const { user } = renderApp(`/competencies/${ID}/edit`)
 
     await user.clear(await screen.findByLabelText(/^Name/))
@@ -260,7 +265,7 @@ describe('editing a competency', () => {
   test('says when the competency does not exist', async () => {
     backend()
 
-    renderApp('/competencies/no-such-competency/edit')
+    renderApp('/competencies/12345/edit')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Not found.')
     expect(screen.queryByLabelText(/^Name/)).not.toBeInTheDocument()
@@ -309,7 +314,7 @@ describe('changing the status', () => {
   test('explains why a competency cannot be activated again', async () => {
     const { competencies } = backend()
     competencies.set(ID, competency({ active: false }))
-    competencies.set('other', competency({ id: 'other', active: true }))
+    competencies.set(900, competency({ id: 900, active: true }))
     const { user } = renderApp(`/competencies/${ID}`)
 
     await user.click(await screen.findByRole('button', { name: 'Activate' }))
@@ -333,11 +338,20 @@ describe('competency details', () => {
 
   test('say when the competency does not exist, and try again on request', async () => {
     backend()
-    const { user } = renderApp('/competencies/no-such-competency')
+    const { user } = renderApp('/competencies/12345')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Not found.')
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Not found.')
+  })
+
+  test('says when the address does not hold a valid ID, without showing a form', async () => {
+    const { requests } = backend()
+    renderApp('/competencies/abc/edit')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The request is invalid.')
+    expect(screen.queryByLabelText(/^Name/)).not.toBeInTheDocument()
+    expect(requests('GET').some((request) => request.path === '/api/v1/competencies/NaN')).toBe(true)
   })
 
   test('after someone else changed the competency, a status change offers the latest version', async () => {

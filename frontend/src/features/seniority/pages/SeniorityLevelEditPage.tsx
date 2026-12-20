@@ -1,7 +1,8 @@
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate } from 'react-router'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { getSeniorityLevel, updateSeniorityLevel } from '../api'
 import { SeniorityLevelForm, type SeniorityLevelValues } from '../components/SeniorityLevelForm'
 
@@ -10,7 +11,7 @@ import { SeniorityLevelForm, type SeniorityLevelValues } from '../components/Sen
  * starts the form again with the new values.
  */
 export function SeniorityLevelEditPage() {
-  const id = useParams().id ?? ''
+  const id = useIdParam()
   const navigate = useNavigate()
   const level = useAsync((signal) => getSeniorityLevel(id, signal), id)
   const details = `/seniority-levels/${id}`

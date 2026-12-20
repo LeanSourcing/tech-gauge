@@ -66,11 +66,11 @@ export function followUpField(key: string): string {
 export function initialMetadata(question?: Question): MetadataValues {
   return {
     title: question?.title ?? '',
-    competencyId: question?.competency.id ?? '',
+    competencyId: question ? String(question.competency.id) : '',
     type: question?.type ?? '',
     difficulty: question?.difficulty ?? '',
     estimatedDurationMinutes: question ? String(question.estimatedDurationMinutes) : '',
-    seniorityLevelIds: question?.seniorityLevels.map((level) => level.id) ?? [],
+    seniorityLevelIds: question?.seniorityLevels.map((level) => String(level.id)) ?? [],
     tags: question?.tags.join(', ') ?? '',
   }
 }
@@ -155,11 +155,11 @@ export function validateContent(values: ContentValues): FormErrors {
 export function toMetadataRequest(values: MetadataValues): QuestionMetadataRequest {
   return {
     title: values.title.trim(),
-    competencyId: values.competencyId,
+    competencyId: Number(values.competencyId),
     type: values.type as QuestionType,
     difficulty: values.difficulty as QuestionDifficulty,
     estimatedDurationMinutes: Number(values.estimatedDurationMinutes.trim()),
-    seniorityLevelIds: values.seniorityLevelIds,
+    seniorityLevelIds: values.seniorityLevelIds.map(Number),
     tags: parseTags(values.tags).tags,
   }
 }

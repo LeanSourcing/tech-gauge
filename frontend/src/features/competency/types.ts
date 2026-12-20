@@ -4,7 +4,7 @@ export { CATEGORY_LABELS, COMPETENCY_CATEGORIES, type CompetencyCategory } from 
 
 /** `CompetencySummaryResponse`: a competency in a list, for every role. Never contains the evaluation criteria. */
 export interface CompetencySummary {
-  id: string
+  id: number
   name: string
   description: string | null
   category: CompetencyCategory

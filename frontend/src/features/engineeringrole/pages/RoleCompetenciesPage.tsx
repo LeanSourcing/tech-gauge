@@ -1,7 +1,8 @@
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate } from 'react-router'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { getEngineeringRole, replaceRoleCompetencies } from '../api'
 import { RoleCompetencyEditor } from '../components/RoleCompetencyEditor'
 
@@ -10,7 +11,7 @@ import { RoleCompetencyEditor } from '../components/RoleCompetencyEditor'
  * starts it again with the saved set.
  */
 export function RoleCompetenciesPage() {
-  const id = useParams().id ?? ''
+  const id = useIdParam()
   const navigate = useNavigate()
   const role = useAsync((signal) => getEngineeringRole(id, signal), id)
   const details = `/engineering-roles/${id}`

@@ -3,7 +3,6 @@ package com.lean.techgauge.competency;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +18,7 @@ class CompetencyLookupService implements CompetencyLookup {
     }
 
     @Override
-    public Map<UUID, CompetencyReference> findAll(Collection<UUID> ids) {
+    public Map<Long, CompetencyReference> findAll(Collection<Long> ids) {
         if (ids.isEmpty()) {
             return Map.of();
         }

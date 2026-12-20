@@ -1,16 +1,15 @@
 package com.lean.techgauge.questionbank;
 
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-interface QuestionVersionRepository extends JpaRepository<QuestionVersion, UUID> {
+interface QuestionVersionRepository extends JpaRepository<QuestionVersion, Long> {
 
-    Optional<QuestionVersion> findByQuestionIdAndVersionNumber(UUID questionId, int versionNumber);
+    Optional<QuestionVersion> findByQuestionIdAndVersionNumber(Long questionId, int versionNumber);
 
-    Optional<QuestionVersion> findByIdAndQuestionId(UUID id, UUID questionId);
+    Optional<QuestionVersion> findByIdAndQuestionId(Long id, Long questionId);
 
-    Page<QuestionVersion> findByQuestionId(UUID questionId, Pageable pageable);
+    Page<QuestionVersion> findByQuestionId(Long questionId, Pageable pageable);
 }

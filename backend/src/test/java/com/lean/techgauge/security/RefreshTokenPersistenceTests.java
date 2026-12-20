@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lean.techgauge.TestcontainersConfiguration;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +32,7 @@ class RefreshTokenPersistenceTests {
     private PasswordEncoder passwordEncoder;
 
     private SecurityTestData data;
-    private UUID user;
+    private Long user;
 
     @BeforeEach
     void setUp() {
@@ -70,7 +69,7 @@ class RefreshTokenPersistenceTests {
         assertThatThrownBy(() -> insert(user, HASH, "now() + interval '1 hour'"))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("uq_refresh_token_hash");
-        assertThatThrownBy(() -> insert(UUID.randomUUID(), "b".repeat(64), "now() + interval '1 hour'"))
+        assertThatThrownBy(() -> insert(Long.MAX_VALUE, "b".repeat(64), "now() + interval '1 hour'"))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("fk_refresh_token_user");
         assertThatThrownBy(() -> insert(user, "c".repeat(64), "now() - interval '1 hour'"))
@@ -81,9 +80,9 @@ class RefreshTokenPersistenceTests {
     @Test
     void deletesTokensThatExpiredMoreThanADayAgo() {
         jdbcTemplate.update("""
-                insert into refresh_token (id, user_id, family_id, token_hash, expires_at, created_at) values
-                (gen_random_uuid(), ?, gen_random_uuid(), ?, now() - interval '25 hours', now() - interval '33 hours'),
-                (gen_random_uuid(), ?, gen_random_uuid(), ?, now() - interval '23 hours', now() - interval '31 hours')
+                insert into refresh_token (user_id, family_id, token_hash, expires_at, created_at) values
+                (?, nextval('refresh_token_family_seq'), ?, now() - interval '25 hours', now() - interval '33 hours'),
+                (?, nextval('refresh_token_family_seq'), ?, now() - interval '23 hours', now() - interval '31 hours')
                 """, user, "d".repeat(64), user, "e".repeat(64));
         service.issue(user);
 
@@ -91,8 +90,8 @@ class RefreshTokenPersistenceTests {
         assertThat(jdbcTemplate.queryForObject("select count(*) from refresh_token", Integer.class)).isEqualTo(2);
     }
 
-    private void insert(UUID userId, String hash, String expiresAt) {
-        jdbcTemplate.update("insert into refresh_token (id, user_id, family_id, token_hash, expires_at, created_at) "
-                + "values (gen_random_uuid(), ?, gen_random_uuid(), ?, " + expiresAt + ", now())", userId, hash);
+    private void insert(Long userId, String hash, String expiresAt) {
+        jdbcTemplate.update("insert into refresh_token (user_id, family_id, token_hash, expires_at, created_at) "
+                + "values (?, nextval('refresh_token_family_seq'), ?, " + expiresAt + ", now())", userId, hash);
     }
 }

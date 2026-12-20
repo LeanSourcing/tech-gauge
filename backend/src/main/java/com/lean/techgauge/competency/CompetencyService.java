@@ -7,7 +7,6 @@ import com.lean.techgauge.common.PageResponse;
 import com.lean.techgauge.common.ResourceNotFoundException;
 import com.lean.techgauge.common.SearchPattern;
 import java.util.Set;
-import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +35,7 @@ class CompetencyService {
                 .map(CompetencySummaryResponse::from));
     }
 
-    public CompetencyResponse get(UUID id) {
+    public CompetencyResponse get(Long id) {
         return CompetencyResponse.from(find(id));
     }
 
@@ -51,7 +50,7 @@ class CompetencyService {
     }
 
     @Transactional
-    public CompetencyResponse update(UUID id, UpdateCompetencyRequest request) {
+    public CompetencyResponse update(Long id, UpdateCompetencyRequest request) {
         Competency competency = findForUpdate(id, request.version());
         String name = request.name().strip();
         if (competency.isActive() && repository.existsOtherActiveWithName(name, id)) {
@@ -63,7 +62,7 @@ class CompetencyService {
     }
 
     @Transactional
-    public CompetencyResponse changeStatus(UUID id, ChangeStatusRequest request) {
+    public CompetencyResponse changeStatus(Long id, ChangeStatusRequest request) {
         Competency competency = findForUpdate(id, request.version());
         if (request.active() && !competency.isActive()
                 && repository.existsOtherActiveWithName(competency.getName(), id)) {
@@ -73,12 +72,12 @@ class CompetencyService {
         return save(competency);
     }
 
-    private Competency find(UUID id) {
+    private Competency find(Long id) {
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Competency", id));
     }
 
     /** Rejects edits based on outdated data; changes made after this check are caught by the entity's version. */
-    private Competency findForUpdate(UUID id, Long expectedVersion) {
+    private Competency findForUpdate(Long id, Long expectedVersion) {
         Competency competency = find(id);
         if (!competency.getVersion().equals(expectedVersion)) {
             throw ConflictException.staleVersion();

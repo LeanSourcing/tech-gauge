@@ -15,7 +15,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.lean.techgauge.TestcontainersConfiguration;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,8 +52,8 @@ class EngineeringRoleConcurrencyTests {
     private PlatformTransactionManager transactionManager;
 
     private RoleTestData data;
-    private UUID level;
-    private UUID competency;
+    private Long level;
+    private Long competency;
 
     @BeforeEach
     void setUp() {
@@ -70,7 +69,7 @@ class EngineeringRoleConcurrencyTests {
 
     @Test
     void rejectsAReplacementWhenAnotherChangeToTheRoleCommitsFirst() throws Exception {
-        UUID id = repository.saveAndFlush(new EngineeringRole("Senior Java Developer", null, level, 60)).getId();
+        Long id = repository.saveAndFlush(new EngineeringRole("Senior Java Developer", null, level, 60)).getId();
         doAnswer(invocation -> {
             inSeparateTransaction(() -> jdbcTemplate.update(
                     "update engineering_role set version = version + 1 where id = ?", id));
@@ -88,7 +87,7 @@ class EngineeringRoleConcurrencyTests {
 
     @Test
     void rejectsAReplacementWhenAStatusChangeBasedOnTheSameVersionCommitsFirst() throws Exception {
-        UUID id = role("Senior Java Developer", false);
+        Long id = role("Senior Java Developer", false);
         doAnswer(invocation -> {
             // The committed effect of a concurrent PATCH /status with version 1
             inSeparateTransaction(() -> jdbcTemplate.update(
@@ -108,7 +107,7 @@ class EngineeringRoleConcurrencyTests {
     @Test
     void rejectsAnActivationThatWouldDuplicateAnActiveNameCreatedAfterTheServiceCheck() throws Exception {
         role("Senior Java Developer", true);
-        UUID id = role("senior java developer", false);
+        Long id = role("senior java developer", false);
         doReturn(false).when(repository).existsOtherActiveWithName(anyString(), any());
 
         mockMvc.perform(asAdmin(patch(PATH + "/" + id + "/status")).content("""
@@ -120,7 +119,7 @@ class EngineeringRoleConcurrencyTests {
     }
 
     /** Creates a role whose single competency is weighted 100; its version is 1. */
-    private UUID role(String name, boolean active) {
+    private Long role(String name, boolean active) {
         EngineeringRole role = repository.saveAndFlush(new EngineeringRole(name, null, level, 60));
         role.replaceCompetencies(List.of(new RoleCompetency(competency, 100, false, null, null, 0)));
         role.setActive(active);

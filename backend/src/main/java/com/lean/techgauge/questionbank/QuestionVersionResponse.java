@@ -2,11 +2,10 @@ package com.lean.techgauge.questionbank;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 /** The full content of one version, including the expected answer and the rubric. */
 record QuestionVersionResponse(
-        UUID id,
+        Long id,
         int versionNumber,
         String questionText,
         String expectedAnswer,

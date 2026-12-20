@@ -8,14 +8,15 @@ databaseChangeLog:
             columns:
               - column:
                   name: id
-                  type: uuid
+                  type: bigint
+                  autoIncrement: true
                   constraints:
                     nullable: false
                     primaryKey: true
                     primaryKeyName: pk_refresh_token
               - column:
                   name: user_id
-                  type: uuid
+                  type: bigint
                   constraints:
                     nullable: false
                     foreignKeyName: fk_refresh_token_user
@@ -23,7 +24,8 @@ databaseChangeLog:
                     referencedColumnNames: id
               - column:
                   name: family_id
-                  type: uuid
+                  type: bigint
+                  remarks: All tokens of one login share the family; numbered by refresh_token_family_seq
                   constraints:
                     nullable: false
               - column:
@@ -67,6 +69,15 @@ databaseChangeLog:
             columns:
               - column:
                   name: expires_at
+
+  - changeSet:
+      id: 006-create-refresh-token-family-sequence
+      author: techgauge
+      changes:
+        - createSequence:
+            sequenceName: refresh_token_family_seq
+            dataType: bigint
+            startValue: 1
 
   - changeSet:
       id: 006-add-refresh-token-checks

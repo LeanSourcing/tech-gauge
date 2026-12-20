@@ -15,7 +15,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lean.techgauge.TestcontainersConfiguration;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,7 +58,7 @@ class CompetencyConcurrencyTests {
 
     @Test
     void rejectsAnUpdateWhenAnotherUpdateCommitsFirst() throws Exception {
-        UUID id = existing("Java", true);
+        Long id = existing("Java", true);
         doAnswer(invocation -> {
             inSeparateTransaction(() -> jdbcTemplate.update(
                     "update competency set name = 'Concurrent', version = version + 1 where id = ?", id));
@@ -90,7 +89,7 @@ class CompetencyConcurrencyTests {
     @Test
     void rejectsARenameThatWouldDuplicateAnActiveNameCreatedAfterTheServiceCheck() throws Exception {
         existing("Java", true);
-        UUID id = existing("Spring", true);
+        Long id = existing("Spring", true);
         doReturn(false).when(repository).existsOtherActiveWithName(anyString(), any());
 
         mockMvc.perform(asAdmin(put(PATH + "/" + id)).content("""
@@ -103,7 +102,7 @@ class CompetencyConcurrencyTests {
 
     @Test
     void rejectsAReactivationThatWouldDuplicateAnActiveNameCreatedAfterTheServiceCheck() throws Exception {
-        UUID old = existing("Java", false);
+        Long old = existing("Java", false);
         existing("java", true);
         doReturn(false).when(repository).existsOtherActiveWithName(anyString(), any());
 
@@ -115,7 +114,7 @@ class CompetencyConcurrencyTests {
         assertThat(repository.findById(old)).get().returns(false, Competency::isActive);
     }
 
-    private UUID existing(String name, boolean active) {
+    private Long existing(String name, boolean active) {
         Competency competency = new Competency(name, null, CompetencyCategory.BACKEND, "Criteria");
         competency.setActive(active);
         return repository.saveAndFlush(competency).getId();

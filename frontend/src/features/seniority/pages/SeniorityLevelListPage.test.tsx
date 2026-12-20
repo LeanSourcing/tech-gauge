@@ -14,7 +14,7 @@ function backend(list: (request: RecordedRequest) => Response) {
 describe('SeniorityLevelListPage', () => {
   test('lists the levels', async () => {
     const { listRequests } = backend(() =>
-      jsonResponse(200, page([seniorityLevel(), seniorityLevel({ id: 'b', code: 'LEAD', name: 'Lead', description: null, displayOrder: 4, active: false })])),
+      jsonResponse(200, page([seniorityLevel(), seniorityLevel({ id: 2, code: 'LEAD', name: 'Lead', description: null, displayOrder: 4, active: false })])),
     )
 
     renderApp('/seniority-levels')
@@ -53,7 +53,7 @@ describe('SeniorityLevelListPage', () => {
   test('moves between pages', async () => {
     const { listRequests } = backend((request) => {
       const number = Number(request.query.get('page'))
-      return jsonResponse(200, page([seniorityLevel({ id: `level-${number}`, name: `Level ${number}` })], number, 2))
+      return jsonResponse(200, page([seniorityLevel({ id: 100 + number, name: `Level ${number}` })], number, 2))
     })
     const { user } = renderApp('/seniority-levels')
 

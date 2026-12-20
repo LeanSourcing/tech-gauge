@@ -1,7 +1,8 @@
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate } from 'react-router'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { getEngineeringRole, updateEngineeringRole } from '../api'
 import { EngineeringRoleForm } from '../components/EngineeringRoleForm'
 
@@ -10,7 +11,7 @@ import { EngineeringRoleForm } from '../components/EngineeringRoleForm'
  * starts the form again with the new values.
  */
 export function EngineeringRoleEditPage() {
-  const id = useParams().id ?? ''
+  const id = useIdParam()
   const navigate = useNavigate()
   const role = useAsync((signal) => getEngineeringRole(id, signal), id)
   const details = `/engineering-roles/${id}`

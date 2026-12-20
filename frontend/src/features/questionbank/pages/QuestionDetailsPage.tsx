@@ -1,10 +1,11 @@
-import { Link, useParams } from 'react-router'
+import { Link } from 'react-router'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { StatusFeedback } from '../../../shared/components/StatusFeedback'
 import { CATEGORY_LABELS } from '../../../shared/domain/competencyCategory'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { useStatusChange } from '../../../shared/hooks/useStatusChange'
 import styles from '../../../shared/styles/pages.module.css'
 import { changeQuestionStatus, getQuestion } from '../api'
@@ -26,7 +27,7 @@ function statusNotice(target: QuestionStatus): string {
 
 /** Technical administrators only: the question with its current content, including the expected answer and rubric. */
 export function QuestionDetailsPage() {
-  const id = useParams().id ?? ''
+  const id = useIdParam()
   const loaded = useAsync((signal) => getQuestion(id, signal), id)
   const status = useStatusChange(
     id,

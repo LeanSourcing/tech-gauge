@@ -14,7 +14,6 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -23,8 +22,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 class EngineeringRole {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(nullable = false)
     private String name;
@@ -32,7 +31,7 @@ class EngineeringRole {
     private String description;
 
     @Column(nullable = false)
-    private UUID seniorityLevelId;
+    private Long seniorityLevelId;
 
     @Column(nullable = false)
     private int defaultDurationMinutes;
@@ -64,11 +63,11 @@ class EngineeringRole {
     protected EngineeringRole() {
     }
 
-    EngineeringRole(String name, String description, UUID seniorityLevelId, int defaultDurationMinutes) {
+    EngineeringRole(String name, String description, Long seniorityLevelId, int defaultDurationMinutes) {
         update(name, description, seniorityLevelId, defaultDurationMinutes);
     }
 
-    void update(String name, String description, UUID seniorityLevelId, int defaultDurationMinutes) {
+    void update(String name, String description, Long seniorityLevelId, int defaultDurationMinutes) {
         this.name = name;
         this.description = description;
         this.seniorityLevelId = seniorityLevelId;
@@ -88,7 +87,7 @@ class EngineeringRole {
         return competencies.stream().mapToInt(RoleCompetency::getWeight).sum();
     }
 
-    UUID getId() {
+    Long getId() {
         return id;
     }
 
@@ -100,7 +99,7 @@ class EngineeringRole {
         return description;
     }
 
-    UUID getSeniorityLevelId() {
+    Long getSeniorityLevelId() {
         return seniorityLevelId;
     }
 

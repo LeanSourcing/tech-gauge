@@ -5,7 +5,6 @@ import com.lean.techgauge.user.UserAccountReference;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
@@ -46,9 +45,9 @@ class UserTokenAuthenticationConverter implements Converter<Jwt, AbstractAuthent
         return new JwtAuthenticationToken(jwt, authorities, user.id().toString());
     }
 
-    private static UUID userId(Jwt jwt) {
+    private static Long userId(Jwt jwt) {
         try {
-            return UUID.fromString(jwt.getSubject());
+            return Long.valueOf(jwt.getSubject());
         } catch (IllegalArgumentException | NullPointerException invalid) {
             throw rejected();
         }

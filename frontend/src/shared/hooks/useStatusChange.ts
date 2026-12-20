@@ -3,7 +3,7 @@ import type { AsyncResult } from './useAsync'
 import { useNavigationNotice } from './useNavigationNotice'
 
 interface Versioned {
-  id: string
+  id: number
   version: number
 }
 
@@ -13,7 +13,7 @@ interface Versioned {
  * the next load, so the page never shows the old status with the new version pending.
  */
 export function useStatusChange<T extends Versioned, S>(
-  id: string,
+  id: number,
   loaded: AsyncResult<T>,
   change: (target: S, version: number) => Promise<T>,
   message: (target: S) => string,

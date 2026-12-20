@@ -7,7 +7,7 @@ import { page, seniorityLevel, tokens } from '../../../test/fixtures'
 import { renderApp } from '../../../test/renderApp'
 import type { SeniorityLevel } from '../types'
 
-const ID = '00000000-0000-0000-0000-0000000000a1'
+const ID = 161
 const PATH = /^\/api\/v1\/seniority-levels(?:\/([^/]+))?(\/status)?$/
 
 /**
@@ -18,7 +18,7 @@ function backend(
   roles: ApplicationRole[] = ['TECHNICAL_ADMIN'],
   override: (request: RecordedRequest) => Response | Promise<Response> | undefined = () => undefined,
 ) {
-  const levels = new Map<string, SeniorityLevel>([[ID, seniorityLevel()]])
+  const levels = new Map<number, SeniorityLevel>([[ID, seniorityLevel()]])
   const stub = stubFetch((request) => {
     if (request.path === '/api/v1/auth/refresh') {
       return jsonResponse(200, tokens('token-1', { roles }))
@@ -27,7 +27,8 @@ function backend(
     if (answer) {
       return answer
     }
-    const [, id, status] = PATH.exec(request.path) ?? []
+    const [, rawId, status] = PATH.exec(request.path) ?? []
+    const id = rawId === undefined ? undefined : Number(rawId)
     const body = request.body as Record<string, unknown>
     const level = id ? levels.get(id) : undefined
     if (request.method === 'GET') {
@@ -37,7 +38,7 @@ function backend(
       if ([...levels.values()].some((existing) => existing.code === body.code)) {
         return problemResponse(409, `A seniority level with code ${String(body.code)} already exists.`)
       }
-      const created = { ...seniorityLevel(), ...body, id: 'new-level', active: true, version: 0 } as SeniorityLevel
+      const created = { ...seniorityLevel(), ...body, id: 999, active: true, version: 0 } as SeniorityLevel
       levels.set(created.id, created)
       return jsonResponse(201, created)
     }
@@ -86,7 +87,7 @@ describe('creating a seniority level', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('The seniority level has been created.')
     await waitFor(() => expect(locations.at(-1)?.state).toBeNull())
-    expect(locations.at(-1)?.pathname).toBe('/seniority-levels/new-level')
+    expect(locations.at(-1)?.pathname).toBe('/seniority-levels/999')
     expect(screen.getByRole('status')).toHaveTextContent('The seniority level has been created.')
   })
 
@@ -223,7 +224,7 @@ describe('editing a seniority level', () => {
   test('says when the level does not exist', async () => {
     backend()
 
-    renderApp('/seniority-levels/no-such-level/edit')
+    renderApp('/seniority-levels/12345/edit')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Not found.')
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
@@ -315,7 +316,7 @@ describe('changing the status', () => {
 
   test('says when the level does not exist, and tries again on request', async () => {
     backend()
-    const { user } = renderApp('/seniority-levels/no-such-level')
+    const { user } = renderApp('/seniority-levels/12345')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Not found.')
     await user.click(screen.getByRole('button', { name: 'Try again' }))

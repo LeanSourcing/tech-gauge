@@ -7,7 +7,6 @@ import com.lean.techgauge.common.AnyApplicationRole;
 import com.lean.techgauge.common.TechnicalAdminOnly;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,7 +35,7 @@ class EngineeringRoleController {
     @AnyApplicationRole
     public PageResponse<EngineeringRoleSummaryResponse> list(
             @RequestParam(required = false) Boolean active,
-            @RequestParam(required = false) UUID seniorityLevelId,
+            @RequestParam(required = false) Long seniorityLevelId,
             @RequestParam(required = false) String search,
             @Valid @ParameterObject PageQuery pageQuery) {
         return service.list(active, seniorityLevelId, search, pageQuery);
@@ -44,7 +43,7 @@ class EngineeringRoleController {
 
     @GetMapping("/{id}")
     @AnyApplicationRole
-    public EngineeringRoleResponse get(@PathVariable UUID id) {
+    public EngineeringRoleResponse get(@PathVariable Long id) {
         return service.get(id);
     }
 
@@ -58,21 +57,21 @@ class EngineeringRoleController {
     @PutMapping("/{id}")
     @TechnicalAdminOnly
     public EngineeringRoleResponse update(
-            @PathVariable UUID id, @Valid @RequestBody UpdateEngineeringRoleRequest request) {
+            @PathVariable Long id, @Valid @RequestBody UpdateEngineeringRoleRequest request) {
         return service.update(id, request);
     }
 
     @PatchMapping("/{id}/status")
     @TechnicalAdminOnly
     public EngineeringRoleResponse changeStatus(
-            @PathVariable UUID id, @Valid @RequestBody ChangeStatusRequest request) {
+            @PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request) {
         return service.changeStatus(id, request);
     }
 
     @PutMapping("/{id}/competencies")
     @TechnicalAdminOnly
     public EngineeringRoleResponse replaceCompetencies(
-            @PathVariable UUID id, @Valid @RequestBody ReplaceRoleCompetenciesRequest request) {
+            @PathVariable Long id, @Valid @RequestBody ReplaceRoleCompetenciesRequest request) {
         return service.replaceCompetencies(id, request);
     }
 }

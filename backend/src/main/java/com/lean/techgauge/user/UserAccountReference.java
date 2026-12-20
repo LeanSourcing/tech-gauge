@@ -2,7 +2,6 @@ package com.lean.techgauge.user;
 
 import java.time.Instant;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * A user as other modules see it: no password data.
@@ -11,7 +10,7 @@ import java.util.UUID;
  *     deactivation)
  */
 public record UserAccountReference(
-        UUID id,
+        Long id,
         String email,
         String firstName,
         String lastName,

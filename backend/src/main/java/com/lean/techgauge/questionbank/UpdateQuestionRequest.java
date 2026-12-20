@@ -10,7 +10,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Replaces the question's metadata; omitted tags are cleared. The content changes only through a new version, and
@@ -23,7 +22,7 @@ record UpdateQuestionRequest(
         String title,
 
         @NotNull
-        UUID competencyId,
+        Long competencyId,
 
         @NotNull
         QuestionType type,
@@ -38,7 +37,7 @@ record UpdateQuestionRequest(
 
         @NotNull
         @Size(min = 1, max = 20)
-        List<@NotNull UUID> seniorityLevelIds,
+        List<@NotNull Long> seniorityLevelIds,
 
         @Size(max = 10)
         List<@NotNull @Size(max = 50) @Pattern(regexp = TAG, message = TAG_MESSAGE) String> tags,

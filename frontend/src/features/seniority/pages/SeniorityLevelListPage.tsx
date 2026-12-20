@@ -72,7 +72,7 @@ export function SeniorityLevelListPage() {
                   <td>{level.displayOrder}</td>
                   <td>{level.code}</td>
                   <th scope="row">
-                    <Link to={level.id}>{level.name}</Link>
+                    <Link to={String(level.id)}>{level.name}</Link>
                   </th>
                   <td>
                     <div className={styles.clamp}>{level.description}</div>

@@ -1,7 +1,6 @@
 package com.lean.techgauge.user;
 
 import java.util.Optional;
-import java.util.UUID;
 
 /** Password checks for the login. Password hashes never leave this module. */
 public interface UserCredentials {
@@ -18,5 +17,5 @@ public interface UserCredentials {
      *
      * @throws com.lean.techgauge.common.InvalidFieldException if a password is wrong or breaks the rules
      */
-    UserAccountReference changePassword(UUID userId, String currentPassword, String newPassword);
+    UserAccountReference changePassword(Long userId, String currentPassword, String newPassword);
 }

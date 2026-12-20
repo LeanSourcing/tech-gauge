@@ -92,7 +92,7 @@ export function CompetencyListPage() {
             <tbody>
               {page.content.map((competency) => (
                 <tr key={competency.id}>
-                  <th scope="row">{admin ? <Link to={competency.id}>{competency.name}</Link> : competency.name}</th>
+                  <th scope="row">{admin ? <Link to={String(competency.id)}>{competency.name}</Link> : competency.name}</th>
                   <td>{CATEGORY_LABELS[competency.category]}</td>
                   <td>
                     <div className={styles.clamp}>{competency.description}</div>

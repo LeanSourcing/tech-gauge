@@ -1,13 +1,12 @@
 package com.lean.techgauge.engineeringrole;
 
-import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-interface EngineeringRoleRepository extends JpaRepository<EngineeringRole, UUID> {
+interface EngineeringRoleRepository extends JpaRepository<EngineeringRole, Long> {
 
     @Query("""
             select r from EngineeringRole r
@@ -17,7 +16,7 @@ interface EngineeringRoleRepository extends JpaRepository<EngineeringRole, UUID>
             """)
     Page<EngineeringRole> search(
             @Param("active") Boolean active,
-            @Param("seniorityLevelId") UUID seniorityLevelId,
+            @Param("seniorityLevelId") Long seniorityLevelId,
             @Param("namePattern") String namePattern,
             Pageable pageable);
 
@@ -28,5 +27,5 @@ interface EngineeringRoleRepository extends JpaRepository<EngineeringRole, UUID>
               and lower(r.name) = lower(:name)
               and r.id <> :excludedId
             """)
-    boolean existsOtherActiveWithName(@Param("name") String name, @Param("excludedId") UUID excludedId);
+    boolean existsOtherActiveWithName(@Param("name") String name, @Param("excludedId") Long excludedId);
 }

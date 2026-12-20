@@ -1,13 +1,13 @@
 import { Link } from 'react-router'
 import { PagedList } from '../../../shared/components/PagedList'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { isId } from '../../../shared/hooks/useIdParam'
 import { useListParams } from '../../../shared/hooks/useListParams'
 import styles from '../../../shared/styles/pages.module.css'
 import { useHasRole } from '../../auth/useAuth'
 import { listEngineeringRoles, listSeniorityLevelOptions } from '../api'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const FILTERS = { active: ['true', 'false'], seniorityLevelId: (value: string) => UUID.test(value) } as const
+const FILTERS = { active: ['true', 'false'], seniorityLevelId: isId } as const
 
 /** Every role can list the engineering roles and open their details. */
 export function EngineeringRoleListPage() {
@@ -53,7 +53,7 @@ export function EngineeringRoleListPage() {
           >
             <option value="">All</option>
             {/* A level from the address that is not in the list yet still shows as selected */}
-            {seniorityLevelId && !levels.data?.items.some((level) => level.id === seniorityLevelId) && (
+            {seniorityLevelId && !levels.data?.items.some((level) => String(level.id) === seniorityLevelId) && (
               <option value={seniorityLevelId}>{levels.data ? 'Unknown level' : 'Loading…'}</option>
             )}
             {levels.data?.items.map((level) => (
@@ -96,7 +96,7 @@ export function EngineeringRoleListPage() {
               {page.content.map((role) => (
                 <tr key={role.id}>
                   <th scope="row">
-                    <Link to={role.id}>{role.name}</Link>
+                    <Link to={String(role.id)}>{role.name}</Link>
                   </th>
                   <td>
                     {role.seniorityLevel.name}

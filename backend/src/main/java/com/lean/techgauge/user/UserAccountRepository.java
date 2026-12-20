@@ -1,7 +1,6 @@
 package com.lean.techgauge.user;
 
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -11,7 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
-interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
+interface UserAccountRepository extends JpaRepository<UserAccount, Long> {
 
     /** Any change that could leave no active technical administrator takes this lock first. */
     long ADMINISTRATOR_CHANGE_LOCK = 5_001L;
@@ -32,7 +31,7 @@ interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
     boolean existsByEmail(String email);
 
     @EntityGraph(attributePaths = "roles")
-    Optional<UserAccount> findWithRolesById(UUID id);
+    Optional<UserAccount> findWithRolesById(Long id);
 
     @EntityGraph(attributePaths = "roles")
     Optional<UserAccount> findWithRolesByEmail(String email);
@@ -52,7 +51,7 @@ interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
                                     then now() + make_interval(mins => :lockMinutes) else locked_until end
             where id = :id
             """, nativeQuery = true)
-    int recordFailedLogin(@Param("id") UUID id, @Param("maxAttempts") int maxAttempts,
+    int recordFailedLogin(@Param("id") Long id, @Param("maxAttempts") int maxAttempts,
             @Param("lockMinutes") int lockMinutes);
 
     @Transactional
@@ -61,9 +60,9 @@ interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
             update app_user set failed_login_attempts = 0, locked_until = null
             where id = :id and (failed_login_attempts > 0 or locked_until is not null)
             """, nativeQuery = true)
-    int clearFailedLogins(@Param("id") UUID id);
+    int clearFailedLogins(@Param("id") Long id);
 
-    boolean existsByEmailAndIdNot(String email, UUID id);
+    boolean existsByEmailAndIdNot(String email, Long id);
 
     @Query("select count(u) from UserAccount u where u.active = true and :role member of u.roles")
     long countActiveWithRole(@Param("role") ApplicationRole role);

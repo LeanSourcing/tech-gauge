@@ -32,7 +32,7 @@ export function listEngineeringRoles(query: EngineeringRoleQuery, signal?: Abort
 }
 
 /** With the competencies in display order. Every application role may read it. */
-export function getEngineeringRole(id: string, signal?: AbortSignal): Promise<EngineeringRole> {
+export function getEngineeringRole(id: number, signal?: AbortSignal): Promise<EngineeringRole> {
   return request(`${PATH}/${encodeURIComponent(id)}`, { signal })
 }
 
@@ -42,17 +42,17 @@ export function createEngineeringRole(body: CreateEngineeringRoleRequest): Promi
 }
 
 /** Technical administrators only. A stale `version` is rejected with 409. */
-export function updateEngineeringRole(id: string, body: UpdateEngineeringRoleRequest): Promise<EngineeringRole> {
+export function updateEngineeringRole(id: number, body: UpdateEngineeringRoleRequest): Promise<EngineeringRole> {
   return request(`${PATH}/${encodeURIComponent(id)}`, { method: 'PUT', body })
 }
 
 /** Technical administrators only. Activation is refused (409) unless the weights total 100. */
-export function changeEngineeringRoleStatus(id: string, body: ChangeStatusRequest): Promise<EngineeringRole> {
+export function changeEngineeringRoleStatus(id: number, body: ChangeStatusRequest): Promise<EngineeringRole> {
   return request(`${PATH}/${encodeURIComponent(id)}/status`, { method: 'PATCH', body })
 }
 
 /** Technical administrators only. Replaces the whole set and increments the role's version. */
-export function replaceRoleCompetencies(id: string, body: ReplaceRoleCompetenciesRequest): Promise<EngineeringRole> {
+export function replaceRoleCompetencies(id: number, body: ReplaceRoleCompetenciesRequest): Promise<EngineeringRole> {
   return request(`${PATH}/${encodeURIComponent(id)}/competencies`, { method: 'PUT', body })
 }
 

@@ -1,13 +1,12 @@
 package com.lean.techgauge.competency;
 
-import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-interface CompetencyRepository extends JpaRepository<Competency, UUID> {
+interface CompetencyRepository extends JpaRepository<Competency, Long> {
 
     @Query("""
             select c from Competency c
@@ -36,5 +35,5 @@ interface CompetencyRepository extends JpaRepository<Competency, UUID> {
               and lower(c.name) = lower(:name)
               and c.id <> :excludedId
             """)
-    boolean existsOtherActiveWithName(@Param("name") String name, @Param("excludedId") UUID excludedId);
+    boolean existsOtherActiveWithName(@Param("name") String name, @Param("excludedId") Long excludedId);
 }

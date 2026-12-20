@@ -11,7 +11,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Set;
-import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -53,12 +52,12 @@ class UserService {
         return repository.countActiveWithRole(ApplicationRole.TECHNICAL_ADMIN) > 0;
     }
 
-    public UserResponse get(UUID id) {
+    public UserResponse get(Long id) {
         return UserResponse.from(find(id), Instant.now());
     }
 
     @Transactional
-    public UserResponse create(CreateUserRequest request, UUID actorId) {
+    public UserResponse create(CreateUserRequest request, Long actorId) {
         String email = normalizeEmail(request.email());
         requireValidPassword("temporaryPassword", request.temporaryPassword(), email);
         if (repository.existsByEmail(email)) {
@@ -71,7 +70,7 @@ class UserService {
     }
 
     @Transactional
-    public UserResponse update(UUID id, UpdateUserRequest request, UUID actorId) {
+    public UserResponse update(Long id, UpdateUserRequest request, Long actorId) {
         UserAccount user = findForUpdate(id, request.version());
         String email = normalizeEmail(request.email());
         if (repository.existsByEmailAndIdNot(email, id)) {
@@ -84,7 +83,7 @@ class UserService {
     }
 
     @Transactional
-    public UserResponse replaceRoles(UUID id, ReplaceUserRolesRequest request, UUID actorId) {
+    public UserResponse replaceRoles(Long id, ReplaceUserRolesRequest request, Long actorId) {
         repository.lockAdministratorChanges(UserAccountRepository.ADMINISTRATOR_CHANGE_LOCK);
         UserAccount user = findForUpdate(id, request.version());
         if (user.hasRole(ApplicationRole.TECHNICAL_ADMIN) && !request.roles().contains(ApplicationRole.TECHNICAL_ADMIN)) {
@@ -103,7 +102,7 @@ class UserService {
 
     /** Setting the current status again succeeds without changing the user. */
     @Transactional
-    public UserResponse changeStatus(UUID id, ChangeStatusRequest request, UUID actorId) {
+    public UserResponse changeStatus(Long id, ChangeStatusRequest request, Long actorId) {
         repository.lockAdministratorChanges(UserAccountRepository.ADMINISTRATOR_CHANGE_LOCK);
         UserAccount user = findForUpdate(id, request.version());
         if (user.isActive() == request.active()) {
@@ -125,7 +124,7 @@ class UserService {
 
     /** Sets a temporary password and ends a lockout. */
     @Transactional
-    public UserResponse resetPassword(UUID id, ResetPasswordRequest request, UUID actorId) {
+    public UserResponse resetPassword(Long id, ResetPasswordRequest request, Long actorId) {
         UserAccount user = findForUpdate(id, request.version());
         requireValidPassword("temporaryPassword", request.temporaryPassword(), user.getEmail());
         user.setTemporaryPassword(passwordEncoder.encode(request.temporaryPassword()));
@@ -189,12 +188,12 @@ class UserService {
         return email.toLowerCase(Locale.ROOT);
     }
 
-    private UserAccount find(UUID id) {
+    private UserAccount find(Long id) {
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User", id));
     }
 
     /** Rejects edits based on outdated data; changes made after this check are caught by the entity's version. */
-    private UserAccount findForUpdate(UUID id, Long expectedVersion) {
+    private UserAccount findForUpdate(Long id, Long expectedVersion) {
         UserAccount user = find(id);
         if (!user.getVersion().equals(expectedVersion)) {
             throw ConflictException.staleVersion();

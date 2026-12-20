@@ -11,7 +11,6 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
-import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -50,9 +49,9 @@ class RefreshTokenService {
 
     /** Starts a new family, for a login. */
     @Transactional
-    public IssuedToken issue(UUID userId) {
+    public IssuedToken issue(Long userId) {
         Instant now = Instant.now();
-        return save(userId, UUID.randomUUID(), now.plus(LIFETIME), now);
+        return save(userId, repository.nextFamilyId(), now.plus(LIFETIME), now);
     }
 
     /**
@@ -100,7 +99,7 @@ class RefreshTokenService {
 
     /** Ends the user's other logins, for example after a password change. */
     @Transactional
-    public void revokeOtherFamilies(UUID userId, UUID keptFamilyId) {
+    public void revokeOtherFamilies(Long userId, Long keptFamilyId) {
         repository.revokeOtherFamilies(userId, keptFamilyId, Instant.now());
     }
 
@@ -113,7 +112,7 @@ class RefreshTokenService {
         return deleted;
     }
 
-    private IssuedToken save(UUID userId, UUID familyId, Instant expiresAt, Instant now) {
+    private IssuedToken save(Long userId, Long familyId, Instant expiresAt, Instant now) {
         byte[] bytes = new byte[TOKEN_BYTES];
         random.nextBytes(bytes);
         String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -131,7 +130,7 @@ class RefreshTokenService {
     }
 
     /** The raw value is only ever sent to the client, in the cookie. */
-    record IssuedToken(String value, UUID familyId, Instant expiresAt) {
+    record IssuedToken(String value, Long familyId, Instant expiresAt) {
 
         @Override
         public String toString() {

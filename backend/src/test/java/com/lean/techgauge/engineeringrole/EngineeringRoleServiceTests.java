@@ -18,7 +18,6 @@ import com.lean.techgauge.seniority.SeniorityLevelReference;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -29,9 +28,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class EngineeringRoleServiceTests {
 
-    private static final UUID ID = UUID.randomUUID();
-    private static final UUID LEVEL = UUID.randomUUID();
-    private static final UUID COMPETENCY = UUID.randomUUID();
+    private static final Long ID = 1L;
+    private static final Long LEVEL = 2L;
+    private static final Long COMPETENCY = 3L;
 
     @Mock
     private EngineeringRoleRepository repository;

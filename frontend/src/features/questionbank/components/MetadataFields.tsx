@@ -44,7 +44,7 @@ export function MetadataFields({ values, errors, onChange, question }: MetadataF
     ...(question?.seniorityLevels.filter((level) => !loadedLevels.some((item) => item.id === level.id)) ?? []),
   ]
     .sort((first, second) => first.displayOrder - second.displayOrder)
-    .map((level) => ({ value: level.id, label: level.active ? level.name : `${level.name} (inactive)` }))
+    .map((level) => ({ value: String(level.id), label: level.active ? level.name : `${level.name} (inactive)` }))
 
   return (
     <>

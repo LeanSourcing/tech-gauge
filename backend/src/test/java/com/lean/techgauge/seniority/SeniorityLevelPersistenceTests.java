@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lean.techgauge.TestcontainersConfiguration;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -58,7 +57,7 @@ class SeniorityLevelPersistenceTests {
 
     @Test
     void onlyOneOfTwoUpdatesLoadedWithTheSameVersionSucceeds() {
-        UUID id = repository.saveAndFlush(new SeniorityLevel("SENIOR", "Senior", null, 1)).getId();
+        Long id = repository.saveAndFlush(new SeniorityLevel("SENIOR", "Senior", null, 1)).getId();
         SeniorityLevel first = repository.findById(id).orElseThrow();
         SeniorityLevel second = repository.findById(id).orElseThrow();
 
@@ -74,8 +73,8 @@ class SeniorityLevelPersistenceTests {
     private void insert(String code, String name, int displayOrder) {
         jdbcTemplate.update("""
                 insert into seniority_level
-                    (id, code, name, display_order, active, version, created_at, updated_at)
-                values (?, ?, ?, ?, true, 0, now(), now())
-                """, UUID.randomUUID(), code, name, displayOrder);
+                    (code, name, display_order, active, version, created_at, updated_at)
+                values (?, ?, ?, true, 0, now(), now())
+                """, code, name, displayOrder);
     }
 }

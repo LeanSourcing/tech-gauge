@@ -7,7 +7,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.util.UUID;
 
 /**
  * One refresh token, stored only as a SHA-256 hash. All tokens that come from one login share a family and its
@@ -18,14 +17,14 @@ import java.util.UUID;
 class RefreshToken {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(nullable = false, updatable = false)
-    private UUID userId;
+    private Long userId;
 
     @Column(nullable = false, updatable = false)
-    private UUID familyId;
+    private Long familyId;
 
     @Column(nullable = false, updatable = false)
     private String tokenHash;
@@ -43,7 +42,7 @@ class RefreshToken {
     protected RefreshToken() {
     }
 
-    RefreshToken(UUID userId, UUID familyId, String tokenHash, Instant expiresAt, Instant createdAt) {
+    RefreshToken(Long userId, Long familyId, String tokenHash, Instant expiresAt, Instant createdAt) {
         this.userId = userId;
         this.familyId = familyId;
         this.tokenHash = tokenHash;
@@ -55,11 +54,11 @@ class RefreshToken {
         this.usedAt = now;
     }
 
-    UUID getUserId() {
+    Long getUserId() {
         return userId;
     }
 
-    UUID getFamilyId() {
+    Long getFamilyId() {
         return familyId;
     }
 

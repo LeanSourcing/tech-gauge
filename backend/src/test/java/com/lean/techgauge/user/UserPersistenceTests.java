@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.lean.techgauge.TestcontainersConfiguration;
 import com.lean.techgauge.common.PageQuery;
 import jakarta.persistence.EntityManagerFactory;
-import java.util.UUID;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.AfterEach;
@@ -72,7 +71,7 @@ class UserPersistenceTests {
 
     @Test
     void databaseRejectsInvalidRoles() {
-        UUID id = insertUser("ada@example.com", "Ada", "Lovelace", "hash", 0);
+        Long id = insertUser("ada@example.com", "Ada", "Lovelace", "hash", 0);
         jdbcTemplate.update("insert into app_user_role (user_id, role) values (?, 'HR')", id);
 
         assertThatThrownBy(() -> jdbcTemplate.update(
@@ -84,14 +83,14 @@ class UserPersistenceTests {
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("pk_app_user_role");
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "insert into app_user_role (user_id, role) values (?, 'HR')", UUID.randomUUID()))
+                "insert into app_user_role (user_id, role) values (?, 'HR')", Long.MAX_VALUE))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("fk_app_user_role_user");
     }
 
     @Test
     void fillsTheAssignmentTime() {
-        UUID id = insertUser("ada@example.com", "Ada", "Lovelace", "hash", 0);
+        Long id = insertUser("ada@example.com", "Ada", "Lovelace", "hash", 0);
         jdbcTemplate.update("insert into app_user_role (user_id, role) values (?, 'HR')", id);
 
         assertThat(jdbcTemplate.queryForObject(
@@ -114,13 +113,13 @@ class UserPersistenceTests {
         assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(3);
     }
 
-    private UUID insertUser(String email, String firstName, String lastName, String hash, int attempts) {
-        UUID id = UUID.randomUUID();
-        jdbcTemplate.update("""
-                insert into app_user (id, email, first_name, last_name, password_hash, must_change_password,
+    private Long insertUser(String email, String firstName, String lastName, String hash, int attempts) {
+        Long id = jdbcTemplate.queryForObject("""
+                insert into app_user (email, first_name, last_name, password_hash, must_change_password,
                     password_changed_at, failed_login_attempts, active, version, created_at, updated_at)
-                values (?, ?, ?, ?, ?, true, now(), ?, true, 0, now(), now())
-                """, id, email, firstName, lastName, hash, attempts);
+                values (?, ?, ?, ?, true, now(), ?, true, 0, now(), now())
+                returning id
+                """, Long.class, email, firstName, lastName, hash, attempts);
         return id;
     }
 }

@@ -2,7 +2,6 @@ package com.lean.techgauge.engineeringrole;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import java.util.UUID;
 
 /**
  * A competency required by an engineering role. It refers to the competency by ID only, so that the modules stay
@@ -12,7 +11,7 @@ import java.util.UUID;
 class RoleCompetency {
 
     @Column(nullable = false)
-    private UUID competencyId;
+    private Long competencyId;
 
     @Column(nullable = false)
     private int weight;
@@ -30,7 +29,7 @@ class RoleCompetency {
     protected RoleCompetency() {
     }
 
-    RoleCompetency(UUID competencyId, int weight, boolean mandatory, Integer minimumScore, Integer expectedScore,
+    RoleCompetency(Long competencyId, int weight, boolean mandatory, Integer minimumScore, Integer expectedScore,
             int displayOrder) {
         this.competencyId = competencyId;
         this.weight = weight;
@@ -40,7 +39,7 @@ class RoleCompetency {
         this.displayOrder = displayOrder;
     }
 
-    UUID getCompetencyId() {
+    Long getCompetencyId() {
         return competencyId;
     }
 

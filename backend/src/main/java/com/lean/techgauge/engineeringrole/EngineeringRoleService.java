@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
@@ -52,17 +51,17 @@ class EngineeringRoleService {
     }
 
     public PageResponse<EngineeringRoleSummaryResponse> list(
-            Boolean active, UUID seniorityLevelId, String search, PageQuery pageQuery) {
+            Boolean active, Long seniorityLevelId, String search, PageQuery pageQuery) {
         Page<EngineeringRole> page = repository.search(active, seniorityLevelId, SearchPattern.contains(search),
                 pageQuery.toPageable(SORTABLE_FIELDS, DEFAULT_SORT));
-        Map<UUID, SeniorityLevelReference> levels = seniorityLevels.findAll(
+        Map<Long, SeniorityLevelReference> levels = seniorityLevels.findAll(
                 page.getContent().stream().map(EngineeringRole::getSeniorityLevelId).toList());
         return PageResponse.from(page.map(role -> new EngineeringRoleSummaryResponse(role.getId(), role.getName(),
                 role.getDescription(), levels.get(role.getSeniorityLevelId()), role.getDefaultDurationMinutes(),
                 role.isActive(), role.getVersion())));
     }
 
-    public EngineeringRoleResponse get(UUID id) {
+    public EngineeringRoleResponse get(Long id) {
         return toResponse(find(id));
     }
 
@@ -74,7 +73,7 @@ class EngineeringRoleService {
     }
 
     @Transactional
-    public EngineeringRoleResponse update(UUID id, UpdateEngineeringRoleRequest request) {
+    public EngineeringRoleResponse update(Long id, UpdateEngineeringRoleRequest request) {
         EngineeringRole role = findForUpdate(id, request.version());
         requireSelectableLevel(request.seniorityLevelId(), role.getSeniorityLevelId());
         String name = request.name().strip();
@@ -87,7 +86,7 @@ class EngineeringRoleService {
     }
 
     @Transactional
-    public EngineeringRoleResponse changeStatus(UUID id, ChangeStatusRequest request) {
+    public EngineeringRoleResponse changeStatus(Long id, ChangeStatusRequest request) {
         EngineeringRole role = findForUpdate(id, request.version());
         if (request.active() && !role.isActive()) {
             if (role.totalWeight() != REQUIRED_TOTAL_WEIGHT) {
@@ -104,7 +103,7 @@ class EngineeringRoleService {
 
     /** Replaces the whole set. The role's version is checked and incremented, also when only a weight changes. */
     @Transactional
-    public EngineeringRoleResponse replaceCompetencies(UUID id, ReplaceRoleCompetenciesRequest request) {
+    public EngineeringRoleResponse replaceCompetencies(Long id, ReplaceRoleCompetenciesRequest request) {
         EngineeringRole role = findForUpdate(id, request.version());
         List<RoleCompetencyRequest> items = request.competencies();
         validateCompetencies(role, items);
@@ -120,13 +119,13 @@ class EngineeringRoleService {
     }
 
     private void validateCompetencies(EngineeringRole role, List<RoleCompetencyRequest> items) {
-        Set<UUID> selected = role.getCompetencies().stream()
+        Set<Long> selected = role.getCompetencies().stream()
                 .map(RoleCompetency::getCompetencyId)
                 .collect(Collectors.toSet());
-        Map<UUID, CompetencyReference> found = competencies.findAll(
+        Map<Long, CompetencyReference> found = competencies.findAll(
                 items.stream().map(RoleCompetencyRequest::competencyId).toList());
         List<Violation> violations = new ArrayList<>();
-        Set<UUID> seen = new HashSet<>();
+        Set<Long> seen = new HashSet<>();
 
         for (int index = 0; index < items.size(); index++) {
             RoleCompetencyRequest item = items.get(index);
@@ -162,7 +161,7 @@ class EngineeringRoleService {
     }
 
     /** A level can be kept after it was deactivated, but only an active level can be newly selected. */
-    private void requireSelectableLevel(UUID seniorityLevelId, UUID currentSeniorityLevelId) {
+    private void requireSelectableLevel(Long seniorityLevelId, Long currentSeniorityLevelId) {
         SeniorityLevelReference level = seniorityLevels.find(seniorityLevelId)
                 .orElseThrow(() -> new InvalidFieldException(
                         "seniorityLevelId", "does not refer to an existing seniority level"));
@@ -175,7 +174,7 @@ class EngineeringRoleService {
         SeniorityLevelReference level = seniorityLevels.find(role.getSeniorityLevelId())
                 .orElseThrow(() -> new IllegalStateException("Missing seniority level " + role.getSeniorityLevelId()));
         List<RoleCompetency> selected = role.getCompetencies();
-        Map<UUID, CompetencyReference> found = competencies.findAll(
+        Map<Long, CompetencyReference> found = competencies.findAll(
                 selected.stream().map(RoleCompetency::getCompetencyId).toList());
         List<RoleCompetencyResponse> items = selected.stream()
                 .map(item -> new RoleCompetencyResponse(found.get(item.getCompetencyId()), item.getWeight(),
@@ -185,12 +184,12 @@ class EngineeringRoleService {
                 role.getDefaultDurationMinutes(), role.isActive(), role.getVersion(), role.totalWeight(), items);
     }
 
-    private EngineeringRole find(UUID id) {
+    private EngineeringRole find(Long id) {
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Engineering role", id));
     }
 
     /** Rejects edits based on outdated data; changes made after this check are caught by the entity's version. */
-    private EngineeringRole findForUpdate(UUID id, Long expectedVersion) {
+    private EngineeringRole findForUpdate(Long id, Long expectedVersion) {
         EngineeringRole role = find(id);
         if (!role.getVersion().equals(expectedVersion)) {
             throw ConflictException.staleVersion();

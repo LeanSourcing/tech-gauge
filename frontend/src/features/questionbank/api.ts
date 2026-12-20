@@ -39,7 +39,7 @@ export function listQuestions(query: QuestionQuery, signal?: AbortSignal): Promi
 }
 
 /** With the current content version, including the expected answer and the rubric. */
-export function getQuestion(id: string, signal?: AbortSignal): Promise<Question> {
+export function getQuestion(id: number, signal?: AbortSignal): Promise<Question> {
   return request(`${PATH}/${encodeURIComponent(id)}`, { signal })
 }
 
@@ -49,17 +49,17 @@ export function createQuestion(body: CreateQuestionRequest): Promise<Question> {
 }
 
 /** Replaces the metadata. A stale `version` is rejected with 409, and so is a change to an archived question. */
-export function updateQuestion(id: string, body: UpdateQuestionRequest): Promise<Question> {
+export function updateQuestion(id: number, body: UpdateQuestionRequest): Promise<Question> {
   return request(`${PATH}/${encodeURIComponent(id)}`, { method: 'PUT', body })
 }
 
 /** A transition the backend does not allow is rejected with 409. */
-export function changeQuestionStatus(id: string, body: ChangeQuestionStatusRequest): Promise<Question> {
+export function changeQuestionStatus(id: number, body: ChangeQuestionStatusRequest): Promise<Question> {
   return request(`${PATH}/${encodeURIComponent(id)}/status`, { method: 'PATCH', body })
 }
 
 /** The version history, newest first, without content. */
-export function listQuestionVersions(id: string, page: number, signal?: AbortSignal): Promise<PageResponse<QuestionVersionSummary>> {
+export function listQuestionVersions(id: number, page: number, signal?: AbortSignal): Promise<PageResponse<QuestionVersionSummary>> {
   return request(`${PATH}/${encodeURIComponent(id)}/versions`, {
     query: { page, size: PAGE_SIZE, sort: 'versionNumber', direction: 'DESC' },
     signal,
@@ -67,7 +67,7 @@ export function listQuestionVersions(id: string, page: number, signal?: AbortSig
 }
 
 /** The full content of one version, current or earlier. */
-export function getQuestionVersion(id: string, versionId: string, signal?: AbortSignal): Promise<QuestionVersion> {
+export function getQuestionVersion(id: number, versionId: number, signal?: AbortSignal): Promise<QuestionVersion> {
   return request(`${PATH}/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`, { signal })
 }
 
@@ -75,7 +75,7 @@ export function getQuestionVersion(id: string, versionId: string, signal?: Abort
  * Adds a content version and makes it current; returns the question. A stale `version` is rejected with 409, and so
  * is a new version of an archived question. Interviews keep the version they were created with.
  */
-export function createQuestionVersion(id: string, body: CreateQuestionVersionRequest): Promise<Question> {
+export function createQuestionVersion(id: number, body: CreateQuestionVersionRequest): Promise<Question> {
   return request(`${PATH}/${encodeURIComponent(id)}/versions`, { method: 'POST', body })
 }
 

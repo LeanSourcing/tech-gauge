@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.lean.techgauge.TestcontainersConfiguration;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,9 +41,9 @@ class QuestionConcurrencyTests {
             """;
 
     private static final String NEW_VERSION_SQL = """
-            insert into question_version (id, question_id, version_number, question_text, expected_answer,
+            insert into question_version (question_id, version_number, question_text, expected_answer,
                 rubric_score_1, rubric_score_2, rubric_score_3, rubric_score_4, rubric_score_5, created_at)
-            values (gen_random_uuid(), ?, %d, %s, 'Answer', '1', '2', '3', '4', '5', now())""";
+            values (?, %d, %s, 'Answer', '1', '2', '3', '4', '5', now())""";
 
     @Autowired
     private MockMvc mockMvc;
@@ -62,9 +61,9 @@ class QuestionConcurrencyTests {
     private PlatformTransactionManager transactionManager;
 
     private QuestionTestData data;
-    private UUID questionId;
-    private UUID level;
-    private UUID competency;
+    private Long questionId;
+    private Long level;
+    private Long competency;
 
     @BeforeEach
     void setUp() {

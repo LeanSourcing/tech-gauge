@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -67,8 +66,25 @@ class DevelopmentSeedTests {
     }
 
     @Test
+    void rowsCreatedAfterTheSeedAreNumberedAfterIt() {
+        // The seed leaves the numbering to the identity columns, so a new row does not collide with a seeded one
+        Long highest = jdbcTemplate.queryForObject("select max(id) from seniority_level", Long.class);
+        Long id = jdbcTemplate.queryForObject("""
+                insert into seniority_level (code, name, display_order, active, version, created_at, updated_at)
+                values ('EXTRA', 'Extra', 6, false, 0, now(), now())
+                returning id
+                """, Long.class);
+        try {
+            assertThat(id).isGreaterThan(highest);
+        } finally {
+            jdbcTemplate.update("delete from seniority_level where id = ?", id);
+        }
+    }
+
+    @Test
     void rolesAreReadableThroughTheApi() throws Exception {
-        UUID architect = UUID.fromString("c0000000-0000-4000-8000-000000000003");
+        Long architect = jdbcTemplate.queryForObject(
+                "select id from engineering_role where name = 'Software Architect'", Long.class);
 
         mockMvc.perform(get("/api/v1/engineering-roles/" + architect).with(user("test").roles("TECHNICAL_ADMIN")))
                 .andExpect(status().isOk())

@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,9 +30,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class QuestionServiceTests {
 
-    private static final UUID ID = UUID.randomUUID();
-    private static final UUID LEVEL = UUID.randomUUID();
-    private static final UUID COMPETENCY = UUID.randomUUID();
+    private static final Long ID = 1L;
+    private static final Long LEVEL = 2L;
+    private static final Long COMPETENCY = 3L;
     private static final QuestionContentRequest CONTENT = new QuestionContentRequest("Text", "Answer",
             new QuestionRubric("1", "2", "3", "4", "5"), null, null);
 

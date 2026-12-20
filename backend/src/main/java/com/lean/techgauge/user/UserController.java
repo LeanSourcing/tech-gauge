@@ -7,7 +7,6 @@ import com.lean.techgauge.common.CurrentUser;
 import com.lean.techgauge.common.TechnicalAdminOnly;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -40,7 +39,7 @@ class UserController {
     }
 
     @GetMapping("/{id}")
-    public UserResponse get(@PathVariable UUID id) {
+    public UserResponse get(@PathVariable Long id) {
         return service.get(id);
     }
 
@@ -52,29 +51,29 @@ class UserController {
 
     @PutMapping("/{id}")
     public UserResponse update(
-            @PathVariable UUID id, @Valid @RequestBody UpdateUserRequest request, Authentication caller) {
+            @PathVariable Long id, @Valid @RequestBody UpdateUserRequest request, Authentication caller) {
         return service.update(id, request, callerId(caller));
     }
 
     @PutMapping("/{id}/roles")
     public UserResponse replaceRoles(
-            @PathVariable UUID id, @Valid @RequestBody ReplaceUserRolesRequest request, Authentication caller) {
+            @PathVariable Long id, @Valid @RequestBody ReplaceUserRolesRequest request, Authentication caller) {
         return service.replaceRoles(id, request, callerId(caller));
     }
 
     @PatchMapping("/{id}/status")
     public UserResponse changeStatus(
-            @PathVariable UUID id, @Valid @RequestBody ChangeStatusRequest request, Authentication caller) {
+            @PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request, Authentication caller) {
         return service.changeStatus(id, request, callerId(caller));
     }
 
     @PostMapping("/{id}/password-reset")
     public UserResponse resetPassword(
-            @PathVariable UUID id, @Valid @RequestBody ResetPasswordRequest request, Authentication caller) {
+            @PathVariable Long id, @Valid @RequestBody ResetPasswordRequest request, Authentication caller) {
         return service.resetPassword(id, request, callerId(caller));
     }
 
-    private static UUID callerId(Authentication caller) {
+    private static Long callerId(Authentication caller) {
         return CurrentUser.id(caller);
     }
 }

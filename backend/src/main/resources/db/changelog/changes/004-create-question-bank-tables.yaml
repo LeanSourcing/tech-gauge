@@ -9,7 +9,8 @@ databaseChangeLog:
             columns:
               - column:
                   name: id
-                  type: uuid
+                  type: bigint
+                  autoIncrement: true
                   constraints:
                     nullable: false
                     primaryKey: true
@@ -21,7 +22,7 @@ databaseChangeLog:
                     nullable: false
               - column:
                   name: competency_id
-                  type: uuid
+                  type: bigint
                   constraints:
                     nullable: false
                     foreignKeyName: fk_question_competency
@@ -109,7 +110,7 @@ databaseChangeLog:
             columns:
               - column:
                   name: question_id
-                  type: uuid
+                  type: bigint
                   constraints:
                     nullable: false
                     foreignKeyName: fk_question_seniority_level_question
@@ -117,7 +118,7 @@ databaseChangeLog:
                     referencedColumnNames: id
               - column:
                   name: seniority_level_id
-                  type: uuid
+                  type: bigint
                   constraints:
                     nullable: false
                     foreignKeyName: fk_question_seniority_level_level
@@ -143,7 +144,7 @@ databaseChangeLog:
             columns:
               - column:
                   name: question_id
-                  type: uuid
+                  type: bigint
                   constraints:
                     nullable: false
                     foreignKeyName: fk_question_tag_question
@@ -186,14 +187,15 @@ databaseChangeLog:
             columns:
               - column:
                   name: id
-                  type: uuid
+                  type: bigint
+                  autoIncrement: true
                   constraints:
                     nullable: false
                     primaryKey: true
                     primaryKeyName: pk_question_version
               - column:
                   name: question_id
-                  type: uuid
+                  type: bigint
                   constraints:
                     nullable: false
                     foreignKeyName: fk_question_version_question
@@ -283,7 +285,7 @@ databaseChangeLog:
             columns:
               - column:
                   name: question_version_id
-                  type: uuid
+                  type: bigint
                   constraints:
                     nullable: false
                     foreignKeyName: fk_question_version_follow_up_version

@@ -8,7 +8,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
-import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -17,8 +16,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 class SeniorityLevel {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(nullable = false, updatable = false)
     private String code;
@@ -63,7 +62,7 @@ class SeniorityLevel {
         this.active = active;
     }
 
-    UUID getId() {
+    Long getId() {
         return id;
     }
 

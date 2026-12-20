@@ -7,7 +7,7 @@ import type { SeniorityLevel } from '../features/seniority/types'
 
 export function currentUser(overrides: Partial<CurrentUser> = {}): CurrentUser {
   return {
-    id: '00000000-0000-0000-0000-000000000001',
+    id: 1,
     email: 'ada@example.com',
     firstName: 'Ada',
     lastName: 'Lovelace',
@@ -23,7 +23,7 @@ export function tokens(accessToken = 'token-1', user: Partial<CurrentUser> = {})
 
 export function seniorityLevel(overrides: Partial<SeniorityLevel> = {}): SeniorityLevel {
   return {
-    id: '00000000-0000-0000-0000-0000000000a1',
+    id: 161,
     code: 'SENIOR',
     name: 'Senior',
     description: 'Works independently',
@@ -40,7 +40,7 @@ export function page<T>(content: T[], pageNumber = 0, totalPages = 1): PageRespo
 
 export function competency(overrides: Partial<Competency> = {}): Competency {
   return {
-    id: '00000000-0000-0000-0000-0000000000c1',
+    id: 193,
     name: 'Java and JVM',
     description: 'Language and runtime',
     category: 'BACKEND',
@@ -53,10 +53,10 @@ export function competency(overrides: Partial<Competency> = {}): Competency {
 
 export function engineeringRole(overrides: Partial<EngineeringRole> = {}): EngineeringRole {
   return {
-    id: '00000000-0000-0000-0000-0000000000e1',
+    id: 225,
     name: 'Senior Backend Developer',
     description: 'Builds services',
-    seniorityLevel: { id: '00000000-0000-0000-0000-0000000000a1', code: 'SENIOR', name: 'Senior', displayOrder: 3, active: true },
+    seniorityLevel: { id: 161, code: 'SENIOR', name: 'Senior', displayOrder: 3, active: true },
     defaultDurationMinutes: 90,
     active: false,
     version: 0,
@@ -68,13 +68,13 @@ export function engineeringRole(overrides: Partial<EngineeringRole> = {}): Engin
 
 export function question(overrides: Partial<Question> = {}): Question {
   return {
-    id: '00000000-0000-0000-0000-0000000000f1',
+    id: 241,
     title: 'Garbage collection',
-    competency: { id: '00000000-0000-0000-0000-0000000000c1', name: 'Java and JVM', category: 'BACKEND', active: true },
+    competency: { id: 193, name: 'Java and JVM', category: 'BACKEND', active: true },
     type: 'THEORETICAL',
     difficulty: 'ADVANCED',
     estimatedDurationMinutes: 10,
-    seniorityLevels: [{ id: '00000000-0000-0000-0000-0000000000a1', code: 'SENIOR', name: 'Senior', displayOrder: 3, active: true }],
+    seniorityLevels: [{ id: 161, code: 'SENIOR', name: 'Senior', displayOrder: 3, active: true }],
     tags: ['gc', 'jvm'],
     status: 'DRAFT',
     currentVersionNumber: 1,
@@ -82,7 +82,7 @@ export function question(overrides: Partial<Question> = {}): Question {
     createdAt: '2026-12-01T09:00:00Z',
     updatedAt: '2026-12-02T10:30:00Z',
     currentVersion: {
-      id: '00000000-0000-0000-0000-0000000000f2',
+      id: 242,
       versionNumber: 1,
       questionText: 'How does the G1 collector decide what to collect?',
       expectedAnswer: 'Regions with the most garbage first.',

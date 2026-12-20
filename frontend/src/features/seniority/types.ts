@@ -1,6 +1,6 @@
 /** `SeniorityLevelResponse` from the backend. */
 export interface SeniorityLevel {
-  id: string
+  id: number
   code: string
   name: string
   description: string | null

@@ -26,7 +26,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,10 +47,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserApiTests {
 
     private static final String PATH = "/api/v1/users";
-    private static final String UNKNOWN_ITEM_PATH = PATH + "/" + new UUID(0, 1);
+    private static final String UNKNOWN_ITEM_PATH = PATH + "/" + Long.valueOf(Long.MAX_VALUE - 1);
     private static final String PASSWORD = "correct horse battery";
     /** The ID of the calling administrator, who is not a stored user. */
-    private static final UUID ADMIN_ID = new UUID(0, 99);
+    private static final Long ADMIN_ID = Long.valueOf(Long.MAX_VALUE - 99);
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Autowired
@@ -113,7 +112,7 @@ class UserApiTests {
     @ParameterizedTest
     @ValueSource(strings = {"HR", "INTERVIEWER", "HIRING_MANAGER"})
     void onlyTechnicalAdminsCanManageUsers(String role) throws Exception {
-        UUID id = data.user("grace@example.com", "Grace", "Hopper", true, ApplicationRole.HR);
+        Long id = data.user("grace@example.com", "Grace", "Hopper", true, ApplicationRole.HR);
 
         List<MockHttpServletRequestBuilder> requests = new ArrayList<>(allRequests().toList());
         requests.add(get(PATH + "/" + id));
@@ -130,7 +129,7 @@ class UserApiTests {
     /** Without a user ID the rules about one's own account could not be checked, so the request is refused. */
     @Test
     void refusesChangesByCallersWithoutAUserId() throws Exception {
-        UUID id = data.administrator("ada@example.com");
+        Long id = data.administrator("ada@example.com");
         data.administrator("grace@example.com");
 
         List<MockHttpServletRequestBuilder> requests = List.of(
@@ -269,7 +268,7 @@ class UserApiTests {
 
     @Test
     void updatesEmailAndNames() throws Exception {
-        UUID id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        Long id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
         Map<String, Object> body = updateBody("Ada.King@Example.com", 0);
         body.put("firstName", "Augusta Ada");
         body.put("lastName", "King");
@@ -285,7 +284,7 @@ class UserApiTests {
 
     @Test
     void anUpdateWithoutChangesKeepsTheVersion() throws Exception {
-        UUID id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        Long id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), JSON.writeValueAsString(updateBody("ADA@example.com", 0)))))
                 .andExpect(status().isOk())
@@ -294,7 +293,7 @@ class UserApiTests {
 
     @Test
     void rejectsAnEmailOfAnotherUser() throws Exception {
-        UUID id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        Long id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
         data.user("grace@example.com", "Grace", "Hopper", true, ApplicationRole.HR);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), JSON.writeValueAsString(updateBody("grace@example.com", 0)))))
@@ -304,7 +303,7 @@ class UserApiTests {
 
     @Test
     void rejectsChangesBasedOnAnOutdatedVersion() throws Exception {
-        UUID id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        Long id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
         jdbcTemplate.update("update app_user set version = 1 where id = ?", id);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), JSON.writeValueAsString(updateBody("ada@example.com", 0)))))
@@ -324,16 +323,16 @@ class UserApiTests {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
         mockMvc.perform(asAdmin(json(put(UNKNOWN_ITEM_PATH), JSON.writeValueAsString(updateBody("a@example.com", 0)))))
                 .andExpect(status().isNotFound());
-        replaceRoles(new UUID(0, 1), 0, "HR").andExpect(status().isNotFound());
-        changeStatus(new UUID(0, 1), false, 0).andExpect(status().isNotFound());
-        resetPassword(new UUID(0, 1), 0).andExpect(status().isNotFound());
+        replaceRoles(Long.valueOf(Long.MAX_VALUE - 1), 0, "HR").andExpect(status().isNotFound());
+        changeStatus(Long.valueOf(Long.MAX_VALUE - 1), false, 0).andExpect(status().isNotFound());
+        resetPassword(Long.valueOf(Long.MAX_VALUE - 1), 0).andExpect(status().isNotFound());
     }
 
     // Roles
 
     @Test
     void replacesRolesAndKeepsTheAssignmentTimeOfKeptRoles() throws Exception {
-        UUID id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR, ApplicationRole.INTERVIEWER);
+        Long id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR, ApplicationRole.INTERVIEWER);
         jdbcTemplate.update("update app_user_role set assigned_at = now() - interval '1 day' where user_id = ?", id);
         Timestamp interviewerAssigned = assignedAt(id).get("INTERVIEWER");
 
@@ -350,7 +349,7 @@ class UserApiTests {
 
     @Test
     void replacingRolesWithTheSameRolesKeepsTheVersion() throws Exception {
-        UUID id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR, ApplicationRole.INTERVIEWER);
+        Long id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR, ApplicationRole.INTERVIEWER);
 
         replaceRoles(id, 0, "INTERVIEWER", "HR", "HR")
                 .andExpect(status().isOk())
@@ -359,7 +358,7 @@ class UserApiTests {
 
     @Test
     void requiresAtLeastOneRole() throws Exception {
-        UUID id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        Long id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
 
         replaceRoles(id, 0)
                 .andExpect(status().isBadRequest())
@@ -370,7 +369,7 @@ class UserApiTests {
 
     @Test
     void deactivatesAndReactivatesUsers() throws Exception {
-        UUID id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        Long id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
         jdbcTemplate.update("update app_user set tokens_valid_from = now() - interval '1 day'");
 
         changeStatus(id, false, 0).andExpect(status().isOk())
@@ -391,7 +390,7 @@ class UserApiTests {
 
     @Test
     void administratorsCannotDeactivateThemselvesOrRemoveTheirOwnAdministratorRole() throws Exception {
-        UUID self = data.administrator("ada@example.com");
+        Long self = data.administrator("ada@example.com");
         data.administrator("grace@example.com");
 
         mockMvc.perform(asUser(self, json(patch(PATH + "/" + self + "/status"), "{\"active\": false, \"version\": 0}")))
@@ -407,7 +406,7 @@ class UserApiTests {
 
     @Test
     void keepsTheLastActiveAdministrator() throws Exception {
-        UUID last = data.administrator("ada@example.com");
+        Long last = data.administrator("ada@example.com");
         data.user("old@example.com", "Old", "Admin", false, ApplicationRole.TECHNICAL_ADMIN);
 
         changeStatus(last, false, 0)
@@ -417,7 +416,7 @@ class UserApiTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("At least one active technical administrator must remain."));
 
-        UUID other = data.administrator("grace@example.com");
+        Long other = data.administrator("grace@example.com");
         changeStatus(last, false, 0).andExpect(status().isOk());
         replaceRoles(other, 0, "HR").andExpect(status().isConflict());
     }
@@ -425,7 +424,7 @@ class UserApiTests {
     @Test
     void inactiveAdministratorsCanLoseTheAdministratorRole() throws Exception {
         data.administrator("ada@example.com");
-        UUID inactive = data.user("old@example.com", "Old", "Admin", false, ApplicationRole.TECHNICAL_ADMIN);
+        Long inactive = data.user("old@example.com", "Old", "Admin", false, ApplicationRole.TECHNICAL_ADMIN);
 
         replaceRoles(inactive, 0, "HR").andExpect(status().isOk()).andExpect(jsonPath("$.roles").value(contains("HR")));
     }
@@ -434,7 +433,7 @@ class UserApiTests {
 
     @Test
     void resetsThePasswordAndEndsALockout() throws Exception {
-        UUID id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        Long id = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
         jdbcTemplate.update("""
                 update app_user set failed_login_attempts = 5, locked_until = now() + interval '10 minutes',
                     password_changed_at = now() - interval '1 day'
@@ -465,7 +464,7 @@ class UserApiTests {
 
     @Test
     void appliesThePasswordRulesOnReset() throws Exception {
-        UUID id = data.user("ada.lovelace@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        Long id = data.user("ada.lovelace@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
 
         for (String password : List.of("short", "ada.lovelace@example.com")) {
             mockMvc.perform(asAdmin(json(post(PATH + "/" + id + "/password-reset"),
@@ -510,7 +509,7 @@ class UserApiTests {
 
     // Helpers
 
-    private Map<String, Timestamp> assignedAt(UUID id) {
+    private Map<String, Timestamp> assignedAt(Long id) {
         Map<String, Timestamp> assigned = new LinkedHashMap<>();
         jdbcTemplate.query("select role, assigned_at from app_user_role where user_id = ?",
                 row -> {
@@ -525,17 +524,17 @@ class UserApiTests {
                 .andExpect(jsonPath("$.content[*].lastName").value(contains(lastNames)));
     }
 
-    private ResultActions replaceRoles(UUID id, long version, String... roles) throws Exception {
+    private ResultActions replaceRoles(Long id, long version, String... roles) throws Exception {
         return mockMvc.perform(asAdmin(json(put(PATH + "/" + id + "/roles"),
                 JSON.writeValueAsString(Map.of("roles", List.of(roles), "version", version)))));
     }
 
-    private ResultActions changeStatus(UUID id, boolean active, long version) throws Exception {
+    private ResultActions changeStatus(Long id, boolean active, long version) throws Exception {
         return mockMvc.perform(asAdmin(json(patch(PATH + "/" + id + "/status"),
                 "{\"active\": %s, \"version\": %d}".formatted(active, version))));
     }
 
-    private ResultActions resetPassword(UUID id, long version) throws Exception {
+    private ResultActions resetPassword(Long id, long version) throws Exception {
         return mockMvc.perform(asAdmin(json(post(PATH + "/" + id + "/password-reset"),
                 JSON.writeValueAsString(Map.of("temporaryPassword", PASSWORD, "version", version)))));
     }
@@ -569,7 +568,7 @@ class UserApiTests {
     }
 
     /** A stored administrator, identified by user ID as after login. */
-    private static MockHttpServletRequestBuilder asUser(UUID id, MockHttpServletRequestBuilder request) {
+    private static MockHttpServletRequestBuilder asUser(Long id, MockHttpServletRequestBuilder request) {
         return request.with(csrf()).with(user(id.toString()).roles("TECHNICAL_ADMIN"));
     }
 }

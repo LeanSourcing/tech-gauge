@@ -1,11 +1,12 @@
 import { useId } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link } from 'react-router'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { StatusFeedback } from '../../../shared/components/StatusFeedback'
 import { CATEGORY_LABELS } from '../../../shared/domain/competencyCategory'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { useStatusChange } from '../../../shared/hooks/useStatusChange'
 import styles from '../../../shared/styles/pages.module.css'
 import { useHasRole } from '../../auth/useAuth'
@@ -24,7 +25,7 @@ const INACTIVE = (
  * and change its status; activation needs competency weights totalling 100.
  */
 export function EngineeringRoleDetailsPage() {
-  const id = useParams().id ?? ''
+  const id = useIdParam()
   const admin = useHasRole('TECHNICAL_ADMIN')
   const reasonId = useId()
   const loaded = useAsync((signal) => getEngineeringRole(id, signal), id)

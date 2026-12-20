@@ -6,7 +6,7 @@ import { page, seniorityLevel, tokens } from '../../test/fixtures'
 import { renderApp } from '../../test/renderApp'
 
 const LOGIN_ENDED = () => problemResponse(401, 'Your login has ended. Log in again.')
-const GRACE = { id: '00000000-0000-0000-0000-000000000002', firstName: 'Grace', lastName: 'Hopper' }
+const GRACE = { id: 2, firstName: 'Grace', lastName: 'Hopper' }
 
 /** Another tab of the same browser: what it sends reaches the application, and it records what the application sends. */
 let otherTab: BroadcastChannel

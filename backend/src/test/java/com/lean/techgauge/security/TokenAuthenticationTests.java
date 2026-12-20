@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -80,8 +79,8 @@ class TokenAuthenticationTests {
 
     @Test
     void rejectsRequestsWithoutAValidTokenOnEveryProtectedEndpoint() throws Exception {
-        UUID admin = data.user("ada@example.com", "TECHNICAL_ADMIN");
-        UUID inactive = data.user("old@example.com", false, false, "TECHNICAL_ADMIN");
+        Long admin = data.user("ada@example.com", "TECHNICAL_ADMIN");
+        Long inactive = data.user("old@example.com", false, false, "TECHNICAL_ADMIN");
         Instant now = Instant.now();
         Map<String, String> tokens = new LinkedHashMap<>();
         tokens.put("no token", null);
@@ -90,7 +89,7 @@ class TokenAuthenticationTests {
         tokens.put("expired", token(encoder, admin.toString(), "techgauge",
                 now.minus(Duration.ofMinutes(20)), now.minus(Duration.ofMinutes(5))));
         tokens.put("other issuer", token(encoder, admin.toString(), "elsewhere", now, now.plusSeconds(900)));
-        tokens.put("unknown user", token(encoder, UUID.randomUUID().toString(), "techgauge", now, now.plusSeconds(900)));
+        tokens.put("unknown user", token(encoder, String.valueOf(Long.MAX_VALUE), "techgauge", now, now.plusSeconds(900)));
         tokens.put("not a user ID", token(encoder, "admin", "techgauge", now, now.plusSeconds(900)));
         tokens.put("deactivated user", token(encoder, inactive.toString(), "techgauge", now, now.plusSeconds(900)));
         tokens.put("before the password change",
@@ -114,7 +113,7 @@ class TokenAuthenticationTests {
 
     @Test
     void acceptsAValidTokenOfAnActiveUser() throws Exception {
-        UUID admin = data.user("ada@example.com", "TECHNICAL_ADMIN");
+        Long admin = data.user("ada@example.com", "TECHNICAL_ADMIN");
         Instant now = Instant.now();
 
         mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/users").header(HttpHeaders.AUTHORIZATION,
@@ -143,7 +142,7 @@ class TokenAuthenticationTests {
                 continue;
             }
             for (String pattern : entry.getKey().getPatternValues()) {
-                String path = pattern.replaceAll("\\{[^}]+}", new UUID(0, 1).toString());
+                String path = pattern.replaceAll("\\{[^}]+}", Long.valueOf(Long.MAX_VALUE - 1).toString());
                 for (var method : entry.getKey().getMethodsCondition().getMethods()) {
                     requests.add(MockMvcRequestBuilders.request(HttpMethod.valueOf(method.name()), path)
                             .contentType(MediaType.APPLICATION_JSON)

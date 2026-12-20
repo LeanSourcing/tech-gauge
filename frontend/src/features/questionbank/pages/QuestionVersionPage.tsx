@@ -1,7 +1,8 @@
-import { Link, useParams } from 'react-router'
+import { Link } from 'react-router'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useIdParam } from '../../../shared/hooks/useIdParam'
 import styles from '../../../shared/styles/pages.module.css'
 import { getQuestion, getQuestionVersion } from '../api'
 import { DateTime } from '../components/DateTime'
@@ -9,9 +10,8 @@ import { QuestionContent } from '../components/QuestionContent'
 
 /** Technical administrators only: the read-only content of one version, current or earlier. */
 export function QuestionVersionPage() {
-  const params = useParams()
-  const id = params.id ?? ''
-  const versionId = params.versionId ?? ''
+  const id = useIdParam()
+  const versionId = useIdParam('versionId')
   const question = useAsync((signal) => getQuestion(id, signal), id)
   const version = useAsync((signal) => getQuestionVersion(id, versionId, signal), `${id}:${versionId}`)
   const content = version.data

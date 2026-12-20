@@ -1,7 +1,8 @@
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate } from 'react-router'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { getCompetency, updateCompetency } from '../api'
 import { CompetencyForm } from '../components/CompetencyForm'
 
@@ -10,7 +11,7 @@ import { CompetencyForm } from '../components/CompetencyForm'
  * starts the form again with the new values.
  */
 export function CompetencyEditPage() {
-  const id = useParams().id ?? ''
+  const id = useIdParam()
   const navigate = useNavigate()
   const competency = useAsync((signal) => getCompetency(id, signal), id)
   const details = `/competencies/${id}`

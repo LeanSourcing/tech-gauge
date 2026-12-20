@@ -18,7 +18,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -88,7 +87,7 @@ class AuthApiTests {
 
     @Test
     void logsInWithAnAccessTokenAndARefreshTokenCookie() throws Exception {
-        UUID id = data.user("ada@example.com", "TECHNICAL_ADMIN", "HR");
+        Long id = data.user("ada@example.com", "TECHNICAL_ADMIN", "HR");
 
         MvcResult result = login(" ADA@Example.com ", PASSWORD)
                 .andExpect(status().isOk())
@@ -158,7 +157,7 @@ class AuthApiTests {
 
     @Test
     void locksTheAccountAfterFiveFailedLogins() throws Exception {
-        UUID id = data.user("ada@example.com", "HR");
+        Long id = data.user("ada@example.com", "HR");
 
         for (int attempt = 0; attempt < 4; attempt++) {
             login("ada@example.com", "wrong password").andExpect(status().isUnauthorized());
@@ -185,7 +184,7 @@ class AuthApiTests {
 
     @Test
     void aTemporaryPasswordGrantsNoRolesUntilItIsChanged() throws Exception {
-        UUID id = data.user("ada@example.com", true, true, "TECHNICAL_ADMIN");
+        Long id = data.user("ada@example.com", true, true, "TECHNICAL_ADMIN");
         MvcResult temporary = login("ada@example.com", PASSWORD)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.mustChangePassword").value(true))
@@ -232,7 +231,7 @@ class AuthApiTests {
 
     @Test
     void checksTheCurrentAndTheNewPassword() throws Exception {
-        UUID id = data.user("ada@example.com", "HR");
+        Long id = data.user("ada@example.com", "HR");
         String token = accessToken(login("ada@example.com", PASSWORD).andReturn());
 
         changePassword(token, "wrong password", NEW_PASSWORD)
@@ -256,7 +255,7 @@ class AuthApiTests {
 
     @Test
     void aPasswordChangeResetsTheFailedLogins() throws Exception {
-        UUID id = data.user("ada@example.com", "HR");
+        Long id = data.user("ada@example.com", "HR");
         String token = accessToken(login("ada@example.com", PASSWORD).andReturn());
         for (int attempt = 0; attempt < 3; attempt++) {
             login("ada@example.com", "wrong password").andExpect(status().isUnauthorized());
@@ -365,7 +364,7 @@ class AuthApiTests {
 
     @Test
     void deactivationEndsAccessImmediately() throws Exception {
-        UUID id = data.user("ada@example.com", "HR");
+        Long id = data.user("ada@example.com", "HR");
         MvcResult loggedIn = login("ada@example.com", PASSWORD).andReturn();
         jdbcTemplate.update("update app_user set active = false where id = ?", id);
 
@@ -380,7 +379,7 @@ class AuthApiTests {
     @Test
     void reactivationDoesNotBringBackEarlierLogins() throws Exception {
         data.user("grace@example.com", "TECHNICAL_ADMIN");
-        UUID ada = data.user("ada@example.com", "HR");
+        Long ada = data.user("ada@example.com", "HR");
         String adminToken = accessToken(login("grace@example.com", PASSWORD).andReturn());
         MvcResult loggedIn = login("ada@example.com", PASSWORD).andReturn();
         // Ada's login is a few seconds older than the deactivation
@@ -399,7 +398,7 @@ class AuthApiTests {
     /** Token times have whole seconds: a token of the second in which the tokens became invalid is still accepted. */
     @Test
     void tokensOfTheSecondOfAPasswordChangeAreStillAccepted() throws Exception {
-        UUID ada = data.user("ada@example.com", "HR");
+        Long ada = data.user("ada@example.com", "HR");
         Instant second = Instant.now().minusSeconds(30).truncatedTo(ChronoUnit.SECONDS);
         jdbcTemplate.update("update app_user set tokens_valid_from = ?",
                 java.sql.Timestamp.from(second.plusMillis(500)));
@@ -411,7 +410,7 @@ class AuthApiTests {
 
     @Test
     void publicEndpointsIgnoreAnExpiredOrInvalidAccessToken() throws Exception {
-        UUID ada = data.user("ada@example.com", "HR");
+        Long ada = data.user("ada@example.com", "HR");
         MvcResult loggedIn = login("ada@example.com", PASSWORD).andReturn();
         String expired = signedToken(ada, Instant.now().minusSeconds(3600));
 
@@ -439,7 +438,7 @@ class AuthApiTests {
 
     @Test
     void roleChangesApplyImmediately() throws Exception {
-        UUID id = data.user("ada@example.com", "TECHNICAL_ADMIN", "HR");
+        Long id = data.user("ada@example.com", "TECHNICAL_ADMIN", "HR");
         String token = accessToken(login("ada@example.com", PASSWORD).andReturn());
         mockMvc.perform(withToken(get("/api/v1/users"), token)).andExpect(status().isOk());
 
@@ -452,7 +451,7 @@ class AuthApiTests {
 
     @Test
     void theCallerIsIdentifiedByTheToken() throws Exception {
-        UUID admin = data.user("ada@example.com", "TECHNICAL_ADMIN");
+        Long admin = data.user("ada@example.com", "TECHNICAL_ADMIN");
         data.user("grace@example.com", "TECHNICAL_ADMIN");
         String token = accessToken(login("ada@example.com", PASSWORD).andReturn());
 
@@ -477,14 +476,14 @@ class AuthApiTests {
                 JSON.writeValueAsString(Map.of("currentPassword", current, "newPassword", next))), token));
     }
 
-    private ResultActions changeStatus(String token, UUID id, boolean active, long version) throws Exception {
+    private ResultActions changeStatus(String token, Long id, boolean active, long version) throws Exception {
         return mockMvc.perform(withToken(json(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                 .patch("/api/v1/users/" + id + "/status"), "{\"active\": %s, \"version\": %d}".formatted(active, version)),
                 token));
     }
 
     /** An access token issued at the given time, as the backend issues them. */
-    private String signedToken(UUID userId, Instant issuedAt) {
+    private String signedToken(Long userId, Instant issuedAt) {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("techgauge")
                 .subject(userId.toString())
@@ -496,7 +495,7 @@ class AuthApiTests {
                 .getTokenValue();
     }
 
-    private int failedAttempts(UUID id) {
+    private int failedAttempts(Long id) {
         return jdbcTemplate.queryForObject("select failed_login_attempts from app_user where id = ?", Integer.class, id);
     }
 

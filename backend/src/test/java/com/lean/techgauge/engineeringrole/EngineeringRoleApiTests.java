@@ -16,7 +16,6 @@ import com.jayway.jsonpath.JsonPath;
 import com.lean.techgauge.TestcontainersConfiguration;
 import java.util.Arrays;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -42,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class EngineeringRoleApiTests {
 
     private static final String PATH = "/api/v1/engineering-roles";
-    private static final String UNKNOWN_ITEM_PATH = PATH + "/" + new UUID(0, 1);
+    private static final String UNKNOWN_ITEM_PATH = PATH + "/" + Long.valueOf(Long.MAX_VALUE - 1);
 
     @Autowired
     private MockMvc mockMvc;
@@ -54,7 +53,7 @@ class EngineeringRoleApiTests {
     private JdbcTemplate jdbcTemplate;
 
     private RoleTestData data;
-    private UUID senior;
+    private Long senior;
 
     @BeforeEach
     void setUp() {
@@ -70,7 +69,7 @@ class EngineeringRoleApiTests {
     // Authentication and authorization
 
     static Stream<MockHttpServletRequestBuilder> writes() {
-        UUID level = new UUID(0, 2);
+        Long level = Long.valueOf(Long.MAX_VALUE - 2);
         return Stream.of(
                 json(post(PATH), createBody("Senior Java Developer", level, 90)),
                 json(put(UNKNOWN_ITEM_PATH), updateBody("Senior Java Developer", level, 90, 0)),
@@ -112,8 +111,8 @@ class EngineeringRoleApiTests {
     @ParameterizedTest
     @ValueSource(strings = {"HR", "INTERVIEWER", "HIRING_MANAGER", "TECHNICAL_ADMIN"})
     void everyApplicationRoleCanReadRolesWithTheirCompetencies(String role) throws Exception {
-        UUID java = data.competency("Java and JVM", true);
-        UUID id = createRole("Senior Java Developer");
+        Long java = data.competency("Java and JVM", true);
+        Long id = createRole("Senior Java Developer");
         replace(id, 0, item(java, 100, true, 3, 4)).andExpect(status().isOk());
 
         mockMvc.perform(get(PATH).with(user("test").roles(role)))
@@ -164,9 +163,9 @@ class EngineeringRoleApiTests {
 
     @Test
     void requiresAnExistingActiveSeniorityLevel() throws Exception {
-        UUID inactive = data.seniorityLevel("LEGACY", false);
+        Long inactive = data.seniorityLevel("LEGACY", false);
 
-        for (UUID level : List.of(inactive, new UUID(0, 9))) {
+        for (Long level : List.of(inactive, Long.valueOf(Long.MAX_VALUE - 9))) {
             mockMvc.perform(asAdmin(json(post(PATH), createBody("Role", level, 60))))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errors[*].field").value(contains("seniorityLevelId")));
@@ -176,9 +175,9 @@ class EngineeringRoleApiTests {
 
     @Test
     void keepsADeactivatedSeniorityLevelButDoesNotAllowSelectingOne() throws Exception {
-        UUID id = createRole("Senior Java Developer");
+        Long id = createRole("Senior Java Developer");
         data.deactivateSeniorityLevel(senior);
-        UUID legacy = data.seniorityLevel("LEGACY", false);
+        Long legacy = data.seniorityLevel("LEGACY", false);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), updateBody("Senior Java Engineer", senior, 120, 0))))
                 .andExpect(status().isOk())
@@ -194,7 +193,7 @@ class EngineeringRoleApiTests {
 
     @Test
     void rejectsUpdatesBasedOnAnOutdatedVersionAndUnknownRoles() throws Exception {
-        UUID id = createRole("Senior Java Developer");
+        Long id = createRole("Senior Java Developer");
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id), updateBody("Renamed", senior, 90, 0))))
                 .andExpect(status().isOk());
 
@@ -205,16 +204,16 @@ class EngineeringRoleApiTests {
                 .andExpect(status().isNotFound());
         mockMvc.perform(asAdmin(json(patch(UNKNOWN_ITEM_PATH + "/status"), "{\"active\": true, \"version\": 0}")))
                 .andExpect(status().isNotFound());
-        replace(new UUID(0, 1), 0).andExpect(status().isNotFound());
+        replace(Long.valueOf(Long.MAX_VALUE - 1), 0).andExpect(status().isNotFound());
     }
 
     // Competency set
 
     @Test
     void replacesTheCompetencySetInTheRequestedOrder() throws Exception {
-        UUID java = data.competency("Java and JVM", true);
-        UUID spring = data.competency("Spring Framework", true);
-        UUID id = createRole("Senior Java Developer");
+        Long java = data.competency("Java and JVM", true);
+        Long spring = data.competency("Spring Framework", true);
+        Long id = createRole("Senior Java Developer");
 
         replace(id, 0, item(spring, 60, true, 3, 4), item(java, 40, false, null, 3))
                 .andExpect(status().isOk())
@@ -238,8 +237,8 @@ class EngineeringRoleApiTests {
 
     @Test
     void incrementsTheVersionEvenWhenOnlyAWeightChanges() throws Exception {
-        UUID java = data.competency("Java and JVM", true);
-        UUID id = createRole("Senior Java Developer");
+        Long java = data.competency("Java and JVM", true);
+        Long id = createRole("Senior Java Developer");
         replace(id, 0, item(java, 50, false, null, null)).andExpect(jsonPath("$.version").value(1));
 
         replace(id, 1, item(java, 60, false, null, null))
@@ -249,9 +248,9 @@ class EngineeringRoleApiTests {
 
     @Test
     void rejectsASecondReplacementBasedOnTheSameVersion() throws Exception {
-        UUID java = data.competency("Java and JVM", true);
-        UUID spring = data.competency("Spring Framework", true);
-        UUID id = createRole("Senior Java Developer");
+        Long java = data.competency("Java and JVM", true);
+        Long spring = data.competency("Spring Framework", true);
+        Long id = createRole("Senior Java Developer");
 
         replace(id, 0, item(java, 50, false, null, null)).andExpect(status().isOk());
         replace(id, 0, item(spring, 50, false, null, null)).andExpect(status().isConflict());
@@ -261,15 +260,15 @@ class EngineeringRoleApiTests {
 
     @Test
     void reportsEveryInvalidCompetency() throws Exception {
-        UUID java = data.competency("Java and JVM", true);
-        UUID inactive = data.competency("Struts", false);
-        UUID id = createRole("Senior Java Developer");
+        Long java = data.competency("Java and JVM", true);
+        Long inactive = data.competency("Struts", false);
+        Long id = createRole("Senior Java Developer");
 
         replace(id, 0,
                 item(java, 30, false, 3, null),
                 item(java, 10, true, null, null),
                 item(inactive, 10, true, 4, 3),
-                item(new UUID(0, 7), 60, false, null, null))
+                item(Long.valueOf(Long.MAX_VALUE - 7), 60, false, null, null))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[*].field").value(contains(
                         "competencies[0].minimumScore",
@@ -284,10 +283,10 @@ class EngineeringRoleApiTests {
 
     @Test
     void reportsCompetencyErrorsInListOrder() throws Exception {
-        UUID id = createRole("Senior Java Developer");
+        Long id = createRole("Senior Java Developer");
         String[] items = new String[12];
         for (int index = 0; index < items.length; index++) {
-            UUID competency = data.competency("Competency " + (char) ('a' + index), true);
+            Long competency = data.competency("Competency " + (char) ('a' + index), true);
             boolean invalid = index == 2 || index == 10;
             items[index] = item(competency, 1, false, invalid ? 3 : null, null);
         }
@@ -300,8 +299,8 @@ class EngineeringRoleApiTests {
 
     @Test
     void rejectsAReplacementBasedOnAVersionUsedByAStatusChange() throws Exception {
-        UUID java = data.competency("Java and JVM", true);
-        UUID id = createRole("Senior Java Developer");
+        Long java = data.competency("Java and JVM", true);
+        Long id = createRole("Senior Java Developer");
         replace(id, 0, item(java, 100, false, null, null)).andExpect(status().isOk());
 
         changeStatus(id, true, 1).andExpect(status().isOk());
@@ -319,8 +318,8 @@ class EngineeringRoleApiTests {
     })
     void rejectsValuesOutsideTheirRanges(int weight, Integer minimumScore, Integer expectedScore, String field)
             throws Exception {
-        UUID java = data.competency("Java and JVM", true);
-        UUID id = createRole("Senior Java Developer");
+        Long java = data.competency("Java and JVM", true);
+        Long id = createRole("Senior Java Developer");
 
         replace(id, 0, item(java, weight, true, minimumScore, expectedScore))
                 .andExpect(status().isBadRequest())
@@ -329,8 +328,8 @@ class EngineeringRoleApiTests {
 
     @Test
     void keepsACompetencyThatWasDeactivatedAfterItWasSelected() throws Exception {
-        UUID java = data.competency("Java and JVM", true);
-        UUID id = createRole("Senior Java Developer");
+        Long java = data.competency("Java and JVM", true);
+        Long id = createRole("Senior Java Developer");
         replace(id, 0, item(java, 40, true, 3, null)).andExpect(status().isOk());
         data.deactivateCompetency(java);
 
@@ -343,9 +342,9 @@ class EngineeringRoleApiTests {
 
     @Test
     void activatesARoleOnlyWhenItsWeightsTotal100() throws Exception {
-        UUID java = data.competency("Java and JVM", true);
-        UUID spring = data.competency("Spring Framework", true);
-        UUID id = createRole("Senior Java Developer");
+        Long java = data.competency("Java and JVM", true);
+        Long spring = data.competency("Spring Framework", true);
+        Long id = createRole("Senior Java Developer");
         replace(id, 0, item(java, 70, true, 3, null)).andExpect(status().isOk());
 
         changeStatus(id, true, 1)
@@ -362,8 +361,8 @@ class EngineeringRoleApiTests {
 
     @Test
     void activatesARoleThatStillUsesDeactivatedReferences() throws Exception {
-        UUID java = data.competency("Java and JVM", true);
-        UUID id = createRole("Senior Java Developer");
+        Long java = data.competency("Java and JVM", true);
+        Long id = createRole("Senior Java Developer");
         replace(id, 0, item(java, 100, true, 3, null)).andExpect(status().isOk());
         data.deactivateCompetency(java);
         data.deactivateSeniorityLevel(senior);
@@ -377,8 +376,8 @@ class EngineeringRoleApiTests {
 
     @Test
     void keepsTheWeightsOfAnActiveRoleAt100() throws Exception {
-        UUID java = data.competency("Java and JVM", true);
-        UUID id = activeRole("Senior Java Developer", java);
+        Long java = data.competency("Java and JVM", true);
+        Long id = activeRole("Senior Java Developer", java);
 
         replace(id, 2, item(java, 90, true, null, null))
                 .andExpect(status().isBadRequest())
@@ -391,9 +390,9 @@ class EngineeringRoleApiTests {
 
     @Test
     void namesAreUniqueAmongActiveRolesIgnoringCase() throws Exception {
-        UUID java = data.competency("Java and JVM", true);
+        Long java = data.competency("Java and JVM", true);
         activeRole("Senior Java Developer", java);
-        UUID second = createRole("SENIOR java developer");
+        Long second = createRole("SENIOR java developer");
         replace(second, 0, item(java, 100, false, null, null)).andExpect(status().isOk());
 
         changeStatus(second, true, 1)
@@ -401,7 +400,7 @@ class EngineeringRoleApiTests {
                 .andExpect(jsonPath("$.detail")
                         .value("An active engineering role named SENIOR java developer already exists."));
 
-        UUID third = activeRole("Technical Lead", java);
+        Long third = activeRole("Technical Lead", java);
         mockMvc.perform(asAdmin(json(put(PATH + "/" + third), updateBody("senior JAVA developer", senior, 90, 2))))
                 .andExpect(status().isConflict());
     }
@@ -410,11 +409,11 @@ class EngineeringRoleApiTests {
 
     @Test
     void listsAndFiltersRoles() throws Exception {
-        UUID lead = data.seniorityLevel("LEAD", true);
-        UUID java = data.competency("Java and JVM", true);
+        Long lead = data.seniorityLevel("LEAD", true);
+        Long java = data.competency("Java and JVM", true);
         createRole("Senior Java Developer");
         activeRole("Software Architect", java);
-        UUID techLead = createRole("Technical Lead");
+        Long techLead = createRole("Technical Lead");
         mockMvc.perform(asAdmin(json(put(PATH + "/" + techLead), updateBody("Technical Lead", lead, 60, 0))))
                 .andExpect(status().isOk());
 
@@ -433,7 +432,7 @@ class EngineeringRoleApiTests {
     }
 
     @ParameterizedTest
-    @CsvSource({"seniorityLevelId, not-a-uuid", "active, maybe", "sort, totalWeight", "size, 0"})
+    @CsvSource({"seniorityLevelId, not-a-number", "active, maybe", "sort, totalWeight", "size, 0"})
     void rejectsInvalidQueryParameters(String parameter, String value) throws Exception {
         mockMvc.perform(asAdmin(get(PATH).param(parameter, value)))
                 .andExpect(status().isBadRequest())
@@ -442,32 +441,32 @@ class EngineeringRoleApiTests {
 
     // Helpers
 
-    private UUID createRole(String name) throws Exception {
+    private Long createRole(String name) throws Exception {
         String response = mockMvc.perform(asAdmin(json(post(PATH), createBody(name, senior, 90))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return UUID.fromString(JsonPath.read(response, "$.id"));
+        return ((Number) JsonPath.read(response, "$.id")).longValue();
     }
 
     /** Creates a role with one competency weighted 100 and activates it; the resulting version is 2. */
-    private UUID activeRole(String name, UUID competency) throws Exception {
-        UUID id = createRole(name);
+    private Long activeRole(String name, Long competency) throws Exception {
+        Long id = createRole(name);
         replace(id, 0, item(competency, 100, true, 3, null)).andExpect(status().isOk());
         changeStatus(id, true, 1).andExpect(status().isOk());
         return id;
     }
 
-    private ResultActions replace(UUID id, long version, String... items) throws Exception {
+    private ResultActions replace(Long id, long version, String... items) throws Exception {
         String body = "{\"version\": %d, \"competencies\": [%s]}".formatted(version, String.join(", ", items));
         return mockMvc.perform(asAdmin(json(put(PATH + "/" + id + "/competencies"), body)));
     }
 
-    private ResultActions changeStatus(UUID id, boolean active, long version) throws Exception {
+    private ResultActions changeStatus(Long id, boolean active, long version) throws Exception {
         return mockMvc.perform(asAdmin(json(patch(PATH + "/" + id + "/status"),
                 "{\"active\": %s, \"version\": %d}".formatted(active, version))));
     }
 
-    private static String item(UUID competency, int weight, boolean mandatory, Integer minimum, Integer expected) {
+    private static String item(Long competency, int weight, boolean mandatory, Integer minimum, Integer expected) {
         return Arrays.stream(new String[] {
                         "\"competencyId\": \"" + competency + "\"",
                         "\"weight\": " + weight,
@@ -478,13 +477,13 @@ class EngineeringRoleApiTests {
                 .collect(Collectors.joining(", ", "{", "}"));
     }
 
-    private static String createBody(String name, UUID seniorityLevel, int duration) {
+    private static String createBody(String name, Long seniorityLevel, int duration) {
         return """
                 {"name": "%s", "seniorityLevelId": "%s", "defaultDurationMinutes": %d}
                 """.formatted(name, seniorityLevel, duration);
     }
 
-    private static String updateBody(String name, UUID seniorityLevel, int duration, long version) {
+    private static String updateBody(String name, Long seniorityLevel, int duration, long version) {
         return """
                 {"name": "%s", "seniorityLevelId": "%s", "defaultDurationMinutes": %d, "version": %d}
                 """.formatted(name, seniorityLevel, duration, version);

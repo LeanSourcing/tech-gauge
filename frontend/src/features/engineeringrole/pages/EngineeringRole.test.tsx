@@ -6,12 +6,12 @@ import { engineeringRole, page, tokens } from '../../../test/fixtures'
 import { renderApp } from '../../../test/renderApp'
 import type { CompetencyReference, EngineeringRole, RoleCompetencyRequest } from '../types'
 
-const ROLE = '00000000-0000-0000-0000-0000000000e1'
-const SENIOR = { id: '00000000-0000-0000-0000-0000000000a1', code: 'SENIOR', name: 'Senior', displayOrder: 3, active: true }
-const LEAD = { id: '00000000-0000-0000-0000-0000000000a2', code: 'LEAD', name: 'Lead', displayOrder: 4, active: true }
-const JAVA: CompetencyReference = { id: '00000000-0000-0000-0000-0000000000c1', name: 'Java and JVM', category: 'BACKEND', active: true }
-const SQL: CompetencyReference = { id: '00000000-0000-0000-0000-0000000000c2', name: 'Database Design', category: 'DATA', active: true }
-const LEADERSHIP: CompetencyReference = { id: '00000000-0000-0000-0000-0000000000c3', name: 'Leadership', category: 'LEADERSHIP', active: true }
+const ROLE = 225
+const SENIOR = { id: 161, code: 'SENIOR', name: 'Senior', displayOrder: 3, active: true }
+const LEAD = { id: 162, code: 'LEAD', name: 'Lead', displayOrder: 4, active: true }
+const JAVA: CompetencyReference = { id: 193, name: 'Java and JVM', category: 'BACKEND', active: true }
+const SQL: CompetencyReference = { id: 194, name: 'Database Design', category: 'DATA', active: true }
+const LEADERSHIP: CompetencyReference = { id: 195, name: 'Leadership', category: 'LEADERSHIP', active: true }
 const PATH = /^\/api\/v1\/engineering-roles(?:\/([^/]+))?(\/status|\/competencies)?$/
 
 /** A role with Java (60) and Database Design (25): 85 in total. */
@@ -34,8 +34,8 @@ function backend(
   roles: ApplicationRole[] = ['TECHNICAL_ADMIN'],
   override: (request: RecordedRequest) => Response | undefined = () => undefined,
 ) {
-  const engineeringRoles = new Map<string, EngineeringRole>([[ROLE, roleWithCompetencies()]])
-  const levels = [SENIOR, LEAD, { ...LEAD, id: '00000000-0000-0000-0000-0000000000a3', name: 'Junior', active: false }]
+  const engineeringRoles = new Map<number, EngineeringRole>([[ROLE, roleWithCompetencies()]])
+  const levels = [SENIOR, LEAD, { ...LEAD, id: 163, name: 'Junior', active: false }]
   const competencies = [JAVA, { ...SQL, active: false }, LEADERSHIP]
   const stub = stubFetch((request) => {
     if (request.path === '/api/v1/auth/refresh') {
@@ -52,7 +52,8 @@ function backend(
     if (request.path === '/api/v1/competencies') {
       return jsonResponse(200, page(competencies.filter((item) => item.active)))
     }
-    const [, id, sub] = PATH.exec(request.path) ?? []
+    const [, rawId, sub] = PATH.exec(request.path) ?? []
+    const id = rawId === undefined ? undefined : Number(rawId)
     const body = request.body as Record<string, unknown>
     const role = id ? engineeringRoles.get(id) : undefined
     if (request.method === 'GET') {
@@ -60,14 +61,14 @@ function backend(
         return role ? jsonResponse(200, role) : problemResponse(404, 'Not found.')
       }
       const level = request.query.get('seniorityLevelId')
-      return jsonResponse(200, page([...engineeringRoles.values()].filter((item) => !level || item.seniorityLevel.id === level)))
+      return jsonResponse(200, page([...engineeringRoles.values()].filter((item) => !level || String(item.seniorityLevel.id) === level)))
     }
     if (!roles.includes('TECHNICAL_ADMIN')) {
       return problemResponse(403, 'Access denied.')
     }
     const levelOf = (levelId: unknown) => levels.find((level) => level.id === levelId) ?? SENIOR
     if (request.method === 'POST') {
-      const created = engineeringRole({ ...(body as Partial<EngineeringRole>), id: 'new-role', seniorityLevel: levelOf(body.seniorityLevelId) })
+      const created = engineeringRole({ ...(body as Partial<EngineeringRole>), id: 999, seniorityLevel: levelOf(body.seniorityLevelId) })
       engineeringRoles.set(created.id, created)
       return jsonResponse(201, created)
     }
@@ -130,7 +131,7 @@ describe('engineering role list', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Seniority level' }), 'Lead')
 
     expect(await screen.findByText('No engineering roles match the search.')).toBeInTheDocument()
-    expect(requests('GET').at(-1)?.query.get('seniorityLevelId')).toBe(LEAD.id)
+    expect(requests('GET').at(-1)?.query.get('seniorityLevelId')).toBe(String(LEAD.id))
     expect(screen.getByRole('combobox', { name: 'Seniority level' })).toHaveDisplayValue('Lead')
   })
 })
@@ -213,7 +214,7 @@ describe('engineering role details', () => {
   test('says when the role does not exist', async () => {
     backend()
 
-    renderApp('/engineering-roles/no-such-role')
+    renderApp('/engineering-roles/12345')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Not found.')
   })
@@ -354,7 +355,7 @@ describe('competency editor', () => {
 
   test('allows at most 50 competencies and keeps the focus after a removal at the limit', async () => {
     const many = Array.from({ length: 51 }, (_, index) => ({
-      id: `00000000-0000-0000-0000-${String(index).padStart(12, '0')}`,
+      id: 1000 + index,
       name: `Competency ${index}`,
       category: 'BACKEND' as const,
       active: true,

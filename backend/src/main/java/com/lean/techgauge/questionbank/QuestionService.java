@@ -20,7 +20,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,18 +64,18 @@ class QuestionService {
         return PageResponse.from(page.map(references::summary));
     }
 
-    public QuestionResponse get(UUID id) {
+    public QuestionResponse get(Long id) {
         Question question = find(id);
         return toResponse(question, currentVersion(question));
     }
 
-    public PageResponse<QuestionVersionSummaryResponse> listVersions(UUID id, PageQuery pageQuery) {
+    public PageResponse<QuestionVersionSummaryResponse> listVersions(Long id, PageQuery pageQuery) {
         find(id);
         return PageResponse.from(versions.findByQuestionId(id, pageQuery.toPageable(Set.of(VERSION_SORT), VERSION_SORT))
                 .map(QuestionVersionSummaryResponse::from));
     }
 
-    public QuestionVersionResponse getVersion(UUID id, UUID versionId) {
+    public QuestionVersionResponse getVersion(Long id, Long versionId) {
         find(id);
         return versions.findByIdAndQuestionId(versionId, id)
                 .map(QuestionVersionResponse::from)
@@ -95,7 +94,7 @@ class QuestionService {
     }
 
     @Transactional
-    public QuestionResponse update(UUID id, UpdateQuestionRequest request) {
+    public QuestionResponse update(Long id, UpdateQuestionRequest request) {
         Question question = findEditable(id, request.version());
         requireSelectableReferences(request.competencyId(), request.seniorityLevelIds(), question);
         question.update(request.title().strip(), request.competencyId(), request.type(), request.difficulty(),
@@ -107,7 +106,7 @@ class QuestionService {
 
     /** Adds a content version and makes it current. */
     @Transactional
-    public QuestionResponse createVersion(UUID id, CreateQuestionVersionRequest request) {
+    public QuestionResponse createVersion(Long id, CreateQuestionVersionRequest request) {
         Question question = findEditable(id, request.version());
         int number = question.advanceVersion();
         Question saved = questions.saveAndFlush(question);
@@ -117,7 +116,7 @@ class QuestionService {
 
     /** Setting the current status again succeeds without changing the question. */
     @Transactional
-    public QuestionResponse changeStatus(UUID id, ChangeQuestionStatusRequest request) {
+    public QuestionResponse changeStatus(Long id, ChangeQuestionStatusRequest request) {
         Question question = findForUpdate(id, request.version());
         QuestionStatus target = request.status();
         if (question.getStatus() != target) {
@@ -132,7 +131,7 @@ class QuestionService {
     }
 
     /** A reference can be kept after it was deactivated, but only active ones can be newly selected. */
-    private void requireSelectableReferences(UUID competencyId, List<UUID> levelIds, Question current) {
+    private void requireSelectableReferences(Long competencyId, List<Long> levelIds, Question current) {
         List<Violation> violations = new ArrayList<>();
 
         CompetencyReference competency = competencies.findAll(List.of(competencyId)).get(competencyId);
@@ -142,11 +141,11 @@ class QuestionService {
             violations.add(new Violation("competencyId", "refers to an inactive competency"));
         }
 
-        Set<UUID> selected = current == null ? Set.of() : current.getSeniorityLevelIds();
-        Map<UUID, SeniorityLevelReference> found = seniorityLevels.findAll(levelIds);
-        Set<UUID> seen = new HashSet<>();
+        Set<Long> selected = current == null ? Set.of() : current.getSeniorityLevelIds();
+        Map<Long, SeniorityLevelReference> found = seniorityLevels.findAll(levelIds);
+        Set<Long> seen = new HashSet<>();
         for (int index = 0; index < levelIds.size(); index++) {
-            UUID levelId = levelIds.get(index);
+            Long levelId = levelIds.get(index);
             String field = "seniorityLevelIds[%d]".formatted(index);
             SeniorityLevelReference level = found.get(levelId);
             if (!seen.add(levelId)) {
@@ -168,15 +167,15 @@ class QuestionService {
 
     /** Loads the competencies and seniority levels of all given questions with one query each. */
     private References references(Collection<Question> page) {
-        Map<UUID, CompetencyReference> competencyById = competencies.findAll(
+        Map<Long, CompetencyReference> competencyById = competencies.findAll(
                 page.stream().map(Question::getCompetencyId).distinct().toList());
-        Map<UUID, SeniorityLevelReference> levelById = seniorityLevels.findAll(
+        Map<Long, SeniorityLevelReference> levelById = seniorityLevels.findAll(
                 page.stream().flatMap(question -> question.getSeniorityLevelIds().stream()).distinct().toList());
         return new References(competencyById, levelById);
     }
 
     private record References(
-            Map<UUID, CompetencyReference> competencyById, Map<UUID, SeniorityLevelReference> levelById) {
+            Map<Long, CompetencyReference> competencyById, Map<Long, SeniorityLevelReference> levelById) {
 
         QuestionSummaryResponse summary(Question question) {
             List<SeniorityLevelReference> levels = question.getSeniorityLevelIds().stream()
@@ -196,12 +195,12 @@ class QuestionService {
                 .orElseThrow(() -> new IllegalStateException("Missing current version of question " + question.getId()));
     }
 
-    private Question find(UUID id) {
+    private Question find(Long id) {
         return questions.findById(id).orElseThrow(() -> new ResourceNotFoundException("Question", id));
     }
 
     /** Rejects edits based on outdated data; changes made after this check are caught by the entity's version. */
-    private Question findForUpdate(UUID id, Long expectedVersion) {
+    private Question findForUpdate(Long id, Long expectedVersion) {
         Question question = find(id);
         if (!question.getVersion().equals(expectedVersion)) {
             throw ConflictException.staleVersion();
@@ -209,7 +208,7 @@ class QuestionService {
         return question;
     }
 
-    private Question findEditable(UUID id, Long expectedVersion) {
+    private Question findEditable(Long id, Long expectedVersion) {
         Question question = findForUpdate(id, expectedVersion);
         if (question.getStatus() == QuestionStatus.ARCHIVED) {
             throw new ConflictException("An archived question cannot be changed. Reactivate it first.");

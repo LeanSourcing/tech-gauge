@@ -13,7 +13,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.Immutable;
 
@@ -24,11 +23,11 @@ import org.hibernate.annotations.Immutable;
 class QuestionVersion {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(nullable = false)
-    private UUID questionId;
+    private Long questionId;
 
     @Column(nullable = false)
     private int versionNumber;
@@ -69,7 +68,7 @@ class QuestionVersion {
     protected QuestionVersion() {
     }
 
-    QuestionVersion(UUID questionId, int versionNumber, QuestionContent content) {
+    QuestionVersion(Long questionId, int versionNumber, QuestionContent content) {
         this.questionId = questionId;
         this.versionNumber = versionNumber;
         this.questionText = content.questionText();
@@ -83,11 +82,11 @@ class QuestionVersion {
         this.followUpQuestions = new ArrayList<>(content.followUpQuestions());
     }
 
-    UUID getId() {
+    Long getId() {
         return id;
     }
 
-    UUID getQuestionId() {
+    Long getQuestionId() {
         return questionId;
     }
 

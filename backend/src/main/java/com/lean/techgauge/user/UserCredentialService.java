@@ -4,7 +4,6 @@ import com.lean.techgauge.common.InvalidFieldException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -38,7 +37,7 @@ class UserCredentialService implements UserCredentials, UserAccountLookup {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<UserAccountReference> find(UUID id) {
+    public Optional<UserAccountReference> find(Long id) {
         return repository.findWithRolesById(id).map(UserAccountReference::from);
     }
 
@@ -71,7 +70,7 @@ class UserCredentialService implements UserCredentials, UserAccountLookup {
 
     /** A wrong current password is counted, so a stolen access token cannot be used to guess the password. */
     @Override
-    public UserAccountReference changePassword(UUID userId, String currentPassword, String newPassword) {
+    public UserAccountReference changePassword(Long userId, String currentPassword, String newPassword) {
         UserAccount user = repository.findWithRolesById(userId)
                 .orElseThrow(() -> new IllegalStateException("Missing user " + userId));
         if (user.isLocked(Instant.now()) || !matches(currentPassword, user.getPasswordHash())) {

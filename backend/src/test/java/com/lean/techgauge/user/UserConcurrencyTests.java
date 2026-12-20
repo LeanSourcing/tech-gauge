@@ -12,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.lean.techgauge.TestcontainersConfiguration;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -71,24 +70,24 @@ class UserConcurrencyTests {
     /** Without the lock, both requests could see two active administrators and both succeed. */
     @RepeatedTest(5)
     void twoAdministratorsCannotDeactivateEachOtherAtTheSameTime() throws Exception {
-        UUID ada = data.administrator("ada@example.com");
-        UUID grace = data.administrator("grace@example.com");
+        Long ada = data.administrator("ada@example.com");
+        Long grace = data.administrator("grace@example.com");
 
         expectOneSuccess(deactivate(grace, ada), deactivate(ada, grace));
     }
 
     @RepeatedTest(5)
     void twoAdministratorsCannotRemoveEachOthersAdministratorRoleAtTheSameTime() throws Exception {
-        UUID ada = data.administrator("ada@example.com");
-        UUID grace = data.administrator("grace@example.com");
+        Long ada = data.administrator("ada@example.com");
+        Long grace = data.administrator("grace@example.com");
 
         expectOneSuccess(removeAdministratorRole(grace, ada), removeAdministratorRole(ada, grace));
     }
 
     @RepeatedTest(5)
     void aDeactivationAndARoleRemovalCannotBothRemoveAnAdministrator() throws Exception {
-        UUID ada = data.administrator("ada@example.com");
-        UUID grace = data.administrator("grace@example.com");
+        Long ada = data.administrator("ada@example.com");
+        Long grace = data.administrator("grace@example.com");
 
         expectOneSuccess(deactivate(grace, ada), removeAdministratorRole(ada, grace));
     }
@@ -114,7 +113,7 @@ class UserConcurrencyTests {
 
     @Test
     void rejectsAChangeWhenAnotherChangeToTheUserCommitsFirst() throws Exception {
-        UUID ada = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        Long ada = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
         doAnswer(invocation -> {
             TransactionTemplate transaction = new TransactionTemplate(transactionManager);
             transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -128,7 +127,7 @@ class UserConcurrencyTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roles\": [\"INTERVIEWER\"], \"version\": 0}")
                         .with(csrf())
-                        .with(user(new UUID(0, 99).toString()).roles("TECHNICAL_ADMIN")))
+                        .with(user(Long.valueOf(Long.MAX_VALUE - 99).toString()).roles("TECHNICAL_ADMIN")))
                 .andExpect(status().isConflict());
         assertThat(jdbcTemplate.queryForList("select role from app_user_role", String.class)).containsExactly("HR");
     }
@@ -136,7 +135,7 @@ class UserConcurrencyTests {
     /** Only changed columns are written, so an administrator's edit keeps failed logins counted meanwhile. */
     @Test
     void anAdministratorsEditKeepsFailedLoginsCountedDuringTheEdit() throws Exception {
-        UUID ada = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
+        Long ada = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
         doAnswer(invocation -> {
             TransactionTemplate transaction = new TransactionTemplate(transactionManager);
             transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -144,7 +143,7 @@ class UserConcurrencyTests {
             return mockingDetails(repository).getMockCreationSettings().getDefaultAnswer().answer(invocation);
         }).when(repository).saveAndFlush(any());
 
-        mockMvc.perform(asUser(new UUID(0, 99), put("/api/v1/users/" + ada),
+        mockMvc.perform(asUser(Long.valueOf(Long.MAX_VALUE - 99), put("/api/v1/users/" + ada),
                         "{\"email\": \"ada@example.com\", \"firstName\": \"Augusta\", \"lastName\": \"Lovelace\", "
                                 + "\"version\": 0}"))
                 .andExpect(status().isOk());
@@ -176,15 +175,15 @@ class UserConcurrencyTests {
         };
     }
 
-    private static MockHttpServletRequestBuilder deactivate(UUID actor, UUID target) {
+    private static MockHttpServletRequestBuilder deactivate(Long actor, Long target) {
         return asUser(actor, patch("/api/v1/users/" + target + "/status"), "{\"active\": false, \"version\": 0}");
     }
 
-    private static MockHttpServletRequestBuilder removeAdministratorRole(UUID actor, UUID target) {
+    private static MockHttpServletRequestBuilder removeAdministratorRole(Long actor, Long target) {
         return asUser(actor, put("/api/v1/users/" + target + "/roles"), "{\"roles\": [\"HR\"], \"version\": 0}");
     }
 
-    private static MockHttpServletRequestBuilder asUser(UUID actor, MockHttpServletRequestBuilder request,
+    private static MockHttpServletRequestBuilder asUser(Long actor, MockHttpServletRequestBuilder request,
             String body) {
         return request.contentType(MediaType.APPLICATION_JSON)
                 .content(body)

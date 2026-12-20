@@ -11,7 +11,7 @@ export const ROLE_LABELS: Record<ApplicationRole, string> = {
 
 /** `GET /api/v1/me`, and the `user` of every token response. */
 export interface CurrentUser {
-  id: string
+  id: number
   email: string
   firstName: string
   lastName: string

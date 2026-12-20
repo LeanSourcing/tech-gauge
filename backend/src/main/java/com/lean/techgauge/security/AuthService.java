@@ -4,7 +4,6 @@ import com.lean.techgauge.common.UnauthenticatedException;
 import com.lean.techgauge.user.UserAccountLookup;
 import com.lean.techgauge.user.UserAccountReference;
 import com.lean.techgauge.user.UserCredentials;
-import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /** Login, token refresh, logout and password change. */
@@ -46,13 +45,13 @@ class AuthService {
         }
     }
 
-    CurrentUserResponse currentUser(UUID userId) {
+    CurrentUserResponse currentUser(Long userId) {
         return users.find(userId).map(CurrentUserResponse::from)
                 .orElseThrow(() -> new IllegalStateException("Missing user " + userId));
     }
 
     /** Starts a new login and ends all others, including logins on other devices. */
-    Tokens changePassword(UUID userId, ChangePasswordRequest request) {
+    Tokens changePassword(Long userId, ChangePasswordRequest request) {
         UserAccountReference user = credentials.changePassword(userId, request.currentPassword(),
                 request.newPassword());
         RefreshTokenService.IssuedToken refresh = refreshTokens.issue(userId);

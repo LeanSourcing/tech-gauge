@@ -227,7 +227,7 @@ Do not change the authentication approach, add an identity provider, or introduc
 - Use pagination for potentially large collections.
 - Keep business rules out of controllers.
 
-Use UUID identifiers unless there is a documented reason not to.
+Use numeric identifiers: `bigint` identity columns in the database and `Long` in Java, `number` in TypeScript (decided by the developer on 2026-12-20, replacing UUIDs). Numeric IDs can be guessed, so every endpoint must check authorization on the backend for the resource it serves; never rely on an ID being hard to guess.
 
 ## 7. Database and Liquibase Guidelines
 

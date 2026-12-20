@@ -402,7 +402,7 @@ Rules:
 - Use `ddl-auto=validate`.
 - Add database constraints for important business invariants.
 - Use indexes for frequently queried fields.
-- Use UUID identifiers unless there is a justified alternative.
+- Use numeric `bigint` identity identifiers (decided 2026-12-20; see `CLAUDE.md` §6).
 - Use transactions for multi-step business operations.
 
 The database model must preserve historical interview snapshots.

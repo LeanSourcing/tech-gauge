@@ -6,16 +6,16 @@ import { page, question, tokens } from '../../../test/fixtures'
 import { renderApp } from '../../../test/renderApp'
 import type { CompetencyReference, Question, QuestionStatus, QuestionVersion } from '../types'
 
-const QUESTION = '00000000-0000-0000-0000-0000000000f1'
-const SENIOR = { id: '00000000-0000-0000-0000-0000000000a1', code: 'SENIOR', name: 'Senior', displayOrder: 3, active: true }
-const LEAD = { id: '00000000-0000-0000-0000-0000000000a2', code: 'LEAD', name: 'Lead', displayOrder: 4, active: true }
-const JUNIOR = { id: '00000000-0000-0000-0000-0000000000a3', code: 'JUNIOR', name: 'Junior', displayOrder: 1, active: false }
-const JAVA: CompetencyReference = { id: '00000000-0000-0000-0000-0000000000c1', name: 'Java and JVM', category: 'BACKEND', active: true }
-const SQL: CompetencyReference = { id: '00000000-0000-0000-0000-0000000000c2', name: 'Database Design', category: 'DATA', active: false }
-const LEADERSHIP: CompetencyReference = { id: '00000000-0000-0000-0000-0000000000c3', name: 'Leadership', category: 'LEADERSHIP', active: true }
+const QUESTION = 241
+const SENIOR = { id: 161, code: 'SENIOR', name: 'Senior', displayOrder: 3, active: true }
+const LEAD = { id: 162, code: 'LEAD', name: 'Lead', displayOrder: 4, active: true }
+const JUNIOR = { id: 163, code: 'JUNIOR', name: 'Junior', displayOrder: 1, active: false }
+const JAVA: CompetencyReference = { id: 193, name: 'Java and JVM', category: 'BACKEND', active: true }
+const SQL: CompetencyReference = { id: 194, name: 'Database Design', category: 'DATA', active: false }
+const LEADERSHIP: CompetencyReference = { id: 195, name: 'Leadership', category: 'LEADERSHIP', active: true }
 const PATH = /^\/api\/v1\/questions(?:\/([^/]+))?(\/status)?$/
 const VERSIONS = /^\/api\/v1\/questions\/([^/]+)\/versions(?:\/([^/]+))?$/
-const EARLIER_VERSION = '00000000-0000-0000-0000-0000000000f0'
+const EARLIER_VERSION = 240
 const TRANSITIONS: Record<QuestionStatus, QuestionStatus[]> = { DRAFT: ['ACTIVE', 'ARCHIVED'], ACTIVE: ['ARCHIVED'], ARCHIVED: ['ACTIVE'] }
 
 /**
@@ -26,9 +26,9 @@ function backend(
   roles: ApplicationRole[] = ['TECHNICAL_ADMIN'],
   override: (request: RecordedRequest) => Response | undefined = () => undefined,
 ) {
-  const questions = new Map<string, Question>([[QUESTION, question()]])
+  const questions = new Map<number, Question>([[QUESTION, question()]])
   /** The content versions of each question, oldest first. */
-  const versions = new Map<string, QuestionVersion[]>([[QUESTION, [question().currentVersion]]])
+  const versions = new Map<number, QuestionVersion[]>([[QUESTION, [question().currentVersion]]])
   const stub = stubFetch((request) => {
     if (request.path === '/api/v1/auth/refresh') {
       return jsonResponse(200, tokens('token-1', { roles }))
@@ -51,7 +51,8 @@ function backend(
     const body = request.body as Record<string, unknown>
     const versionPath = VERSIONS.exec(request.path)
     if (versionPath) {
-      const [, questionId, versionId] = versionPath
+      const questionId = Number(versionPath[1])
+      const versionId = versionPath[2] === undefined ? undefined : Number(versionPath[2])
       const owner = questions.get(questionId)
       const history = versions.get(questionId) ?? []
       if (!owner) {
@@ -74,7 +75,7 @@ function backend(
       const number = owner.currentVersionNumber + 1
       const created: QuestionVersion = {
         ...(body.content as Omit<QuestionVersion, 'id' | 'versionNumber' | 'createdAt'>),
-        id: `version-${number}`,
+        id: 700 + number,
         versionNumber: number,
         createdAt: '2026-12-20T12:00:00Z',
       }
@@ -83,7 +84,8 @@ function backend(
       questions.set(questionId, updated)
       return jsonResponse(201, updated)
     }
-    const [, id, status] = PATH.exec(request.path) ?? []
+    const [, rawId, status] = PATH.exec(request.path) ?? []
+    const id = rawId === undefined ? undefined : Number(rawId)
     const current = id ? questions.get(id) : undefined
     if (request.method === 'GET') {
       if (id) {
@@ -93,7 +95,7 @@ function backend(
       return jsonResponse(200, page([...questions.values()].map((item) => ({ ...summary, ...item, currentVersion: undefined }))))
     }
     if (request.method === 'POST') {
-      const created = question({ id: 'new-question', title: String(body.title) })
+      const created = question({ id: 999, title: String(body.title) })
       questions.set(created.id, created)
       return jsonResponse(201, created)
     }
@@ -533,8 +535,8 @@ describe('edit question details', () => {
   })
 
   test('offers the own competency and levels when they are not among those loaded, with the levels in display order', async () => {
-    const LATER = { id: '00000000-0000-0000-0000-0000000000a9', code: 'PRINCIPAL', name: 'Principal', displayOrder: 2, active: true }
-    const RUST: CompetencyReference = { id: '00000000-0000-0000-0000-0000000000c9', name: 'Rust', category: 'BACKEND', active: true }
+    const LATER = { id: 169, code: 'PRINCIPAL', name: 'Principal', displayOrder: 2, active: true }
+    const RUST: CompetencyReference = { id: 201, name: 'Rust', category: 'BACKEND', active: true }
     const { questions, requests } = backend()
     questions.set(QUESTION, question({ competency: RUST, seniorityLevels: [JUNIOR, LATER] }))
     const { user } = renderApp(`/questions/${QUESTION}/edit`)
@@ -737,7 +739,7 @@ describe('question versions', () => {
 
   test('the current version says so', async () => {
     backend()
-    renderApp(`/questions/${QUESTION}/versions/00000000-0000-0000-0000-0000000000f2`)
+    renderApp(`/questions/${QUESTION}/versions/242`)
 
     expect(await screen.findByText(/This is the current version\./)).toBeInTheDocument()
   })
@@ -749,7 +751,7 @@ describe('question versions', () => {
       }
       const pageNumber = Number(request.query.get('page'))
       const number = pageNumber === 1 ? 1 : 21
-      return jsonResponse(200, { ...page([{ id: `v-${number}`, versionNumber: number, createdAt: '2026-12-01T09:00:00Z' }], pageNumber, 2), totalElements: 21 })
+      return jsonResponse(200, { ...page([{ id: 800 + number, versionNumber: number, createdAt: '2026-12-01T09:00:00Z' }], pageNumber, 2), totalElements: 21 })
     })
     const { user } = renderApp(`/questions/${QUESTION}/versions`)
 
@@ -776,7 +778,7 @@ describe('question versions', () => {
     backend(['TECHNICAL_ADMIN'], (request) =>
       failing && request.path === `/api/v1/questions/${QUESTION}` ? problemResponse(500, 'Internal error') : undefined,
     )
-    const { user } = renderApp(`/questions/${QUESTION}/versions/00000000-0000-0000-0000-0000000000f2`)
+    const { user } = renderApp(`/questions/${QUESTION}/versions/242`)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on the server.')
     expect(screen.getByText('How does the G1 collector decide what to collect?')).toBeInTheDocument()
@@ -789,7 +791,7 @@ describe('question versions', () => {
 
   test('explains when a version does not exist', async () => {
     backend()
-    renderApp(`/questions/${QUESTION}/versions/00000000-0000-0000-0000-000000000999`)
+    renderApp(`/questions/${QUESTION}/versions/2457`)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The question version was not found.')
   })

@@ -7,7 +7,6 @@ import com.lean.techgauge.common.PageResponse;
 import com.lean.techgauge.common.ResourceNotFoundException;
 import com.lean.techgauge.common.SearchPattern;
 import java.util.Set;
-import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +30,7 @@ class SeniorityLevelService {
                 .map(SeniorityLevelResponse::from));
     }
 
-    public SeniorityLevelResponse get(UUID id) {
+    public SeniorityLevelResponse get(Long id) {
         return SeniorityLevelResponse.from(find(id));
     }
 
@@ -45,25 +44,25 @@ class SeniorityLevelService {
     }
 
     @Transactional
-    public SeniorityLevelResponse update(UUID id, UpdateSeniorityLevelRequest request) {
+    public SeniorityLevelResponse update(Long id, UpdateSeniorityLevelRequest request) {
         SeniorityLevel level = findForUpdate(id, request.version());
         level.update(request.name().strip(), normalize(request.description()), request.displayOrder());
         return save(level);
     }
 
     @Transactional
-    public SeniorityLevelResponse changeStatus(UUID id, ChangeStatusRequest request) {
+    public SeniorityLevelResponse changeStatus(Long id, ChangeStatusRequest request) {
         SeniorityLevel level = findForUpdate(id, request.version());
         level.setActive(request.active());
         return save(level);
     }
 
-    private SeniorityLevel find(UUID id) {
+    private SeniorityLevel find(Long id) {
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Seniority level", id));
     }
 
     /** Rejects edits based on outdated data; changes made after this check are caught by the entity's version. */
-    private SeniorityLevel findForUpdate(UUID id, Long expectedVersion) {
+    private SeniorityLevel findForUpdate(Long id, Long expectedVersion) {
         SeniorityLevel level = find(id);
         if (!level.getVersion().equals(expectedVersion)) {
             throw ConflictException.staleVersion();

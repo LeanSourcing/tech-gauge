@@ -1,10 +1,9 @@
 package com.lean.techgauge.competency;
 
-import java.util.UUID;
 
 /** Competency details, including the evaluation criteria. Returned only to technical administrators. */
 record CompetencyResponse(
-        UUID id,
+        Long id,
         String name,
         String description,
         CompetencyCategory category,

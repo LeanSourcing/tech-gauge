@@ -7,7 +7,6 @@ import com.lean.techgauge.common.AnyApplicationRole;
 import com.lean.techgauge.common.TechnicalAdminOnly;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,7 +44,7 @@ class CompetencyController {
 
     @GetMapping("/{id}")
     @TechnicalAdminOnly
-    public CompetencyResponse get(@PathVariable UUID id) {
+    public CompetencyResponse get(@PathVariable Long id) {
         return service.get(id);
     }
 
@@ -58,13 +57,13 @@ class CompetencyController {
 
     @PutMapping("/{id}")
     @TechnicalAdminOnly
-    public CompetencyResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateCompetencyRequest request) {
+    public CompetencyResponse update(@PathVariable Long id, @Valid @RequestBody UpdateCompetencyRequest request) {
         return service.update(id, request);
     }
 
     @PatchMapping("/{id}/status")
     @TechnicalAdminOnly
-    public CompetencyResponse changeStatus(@PathVariable UUID id, @Valid @RequestBody ChangeStatusRequest request) {
+    public CompetencyResponse changeStatus(@PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request) {
         return service.changeStatus(id, request);
     }
 }

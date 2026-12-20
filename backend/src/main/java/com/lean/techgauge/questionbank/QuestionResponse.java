@@ -4,11 +4,10 @@ import com.lean.techgauge.competency.CompetencyReference;
 import com.lean.techgauge.seniority.SeniorityLevelReference;
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 /** Question details: the fields of {@link QuestionSummaryResponse} and the full current content version. */
 record QuestionResponse(
-        UUID id,
+        Long id,
         String title,
         CompetencyReference competency,
         QuestionType type,

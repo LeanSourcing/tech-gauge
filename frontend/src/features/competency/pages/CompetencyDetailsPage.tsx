@@ -1,9 +1,10 @@
-import { Link, useParams } from 'react-router'
+import { Link } from 'react-router'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { StatusFeedback } from '../../../shared/components/StatusFeedback'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { useStatusChange } from '../../../shared/hooks/useStatusChange'
 import styles from '../../../shared/styles/pages.module.css'
 import { changeCompetencyStatus, getCompetency } from '../api'
@@ -11,7 +12,7 @@ import { CATEGORY_LABELS } from '../types'
 
 /** Technical administrators only, because the details contain the evaluation criteria. */
 export function CompetencyDetailsPage() {
-  const id = useParams().id ?? ''
+  const id = useIdParam()
   const loaded = useAsync((signal) => getCompetency(id, signal), id)
   const status = useStatusChange(id, loaded, (active: boolean, version) => changeCompetencyStatus(id, { active, version }),
     (active) => (active ? 'The competency has been activated.' : 'The competency has been deactivated.'),

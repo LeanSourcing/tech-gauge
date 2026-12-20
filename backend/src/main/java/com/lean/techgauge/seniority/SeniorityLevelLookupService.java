@@ -4,7 +4,6 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,12 +19,12 @@ class SeniorityLevelLookupService implements SeniorityLevelLookup {
     }
 
     @Override
-    public Optional<SeniorityLevelReference> find(UUID id) {
+    public Optional<SeniorityLevelReference> find(Long id) {
         return repository.findById(id).map(SeniorityLevelReference::from);
     }
 
     @Override
-    public Map<UUID, SeniorityLevelReference> findAll(Collection<UUID> ids) {
+    public Map<Long, SeniorityLevelReference> findAll(Collection<Long> ids) {
         if (ids.isEmpty()) {
             return Map.of();
         }

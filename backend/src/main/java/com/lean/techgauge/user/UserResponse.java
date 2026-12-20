@@ -2,11 +2,10 @@ package com.lean.techgauge.user;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 /** Never contains password data. {@code locked} means that failed logins temporarily block the account. */
 record UserResponse(
-        UUID id,
+        Long id,
         String email,
         String firstName,
         String lastName,

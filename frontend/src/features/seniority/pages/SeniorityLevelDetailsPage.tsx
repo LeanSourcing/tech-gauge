@@ -1,9 +1,10 @@
-import { Link, useParams } from 'react-router'
+import { Link } from 'react-router'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { StatusFeedback } from '../../../shared/components/StatusFeedback'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { useStatusChange } from '../../../shared/hooks/useStatusChange'
 import styles from '../../../shared/styles/pages.module.css'
 import { useHasRole } from '../../auth/useAuth'
@@ -11,7 +12,7 @@ import { changeSeniorityLevelStatus, getSeniorityLevel } from '../api'
 
 /** Every role can see a level; technical administrators can also edit it and change its status. */
 export function SeniorityLevelDetailsPage() {
-  const id = useParams().id ?? ''
+  const id = useIdParam()
   const admin = useHasRole('TECHNICAL_ADMIN')
   const loaded = useAsync((signal) => getSeniorityLevel(id, signal), id)
   const status = useStatusChange(id, loaded, (active: boolean, version) => changeSeniorityLevelStatus(id, { active, version }),

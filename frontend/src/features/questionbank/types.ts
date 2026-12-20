@@ -47,7 +47,7 @@ export const STATUS_ACTIONS: Record<QuestionStatus, readonly { target: QuestionS
 }
 
 export interface CompetencyReference {
-  id: string
+  id: number
   name: string
   category: CompetencyCategory
   /** False when the competency was deactivated after it was selected. */
@@ -55,7 +55,7 @@ export interface CompetencyReference {
 }
 
 export interface SeniorityLevelReference {
-  id: string
+  id: number
   code: string
   name: string
   displayOrder: number
@@ -64,7 +64,7 @@ export interface SeniorityLevelReference {
 
 /** `QuestionSummaryResponse`: a question in the list, without its content. */
 export interface QuestionSummary {
-  id: string
+  id: number
   title: string
   competency: CompetencyReference
   type: QuestionType
@@ -94,7 +94,7 @@ export const RUBRIC_SCORES = ['score1', 'score2', 'score3', 'score4', 'score5'] 
 
 /** `QuestionVersionResponse`: the full, immutable content of one version. */
 export interface QuestionVersion {
-  id: string
+  id: number
   versionNumber: number
   questionText: string
   expectedAnswer: string
@@ -106,7 +106,7 @@ export interface QuestionVersion {
 
 /** `QuestionVersionSummaryResponse`: a version in the history, without its content. */
 export interface QuestionVersionSummary {
-  id: string
+  id: number
   versionNumber: number
   createdAt: string
 }
@@ -130,11 +130,11 @@ export interface QuestionQuery {
 /** The metadata of a question: edited in place, not versioned. */
 export interface QuestionMetadataRequest {
   title: string
-  competencyId: string
+  competencyId: number
   type: QuestionType
   difficulty: QuestionDifficulty
   estimatedDurationMinutes: number
-  seniorityLevelIds: string[]
+  seniorityLevelIds: number[]
   tags: string[]
 }
 

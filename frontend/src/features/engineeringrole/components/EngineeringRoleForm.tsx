@@ -35,7 +35,7 @@ export function EngineeringRoleForm({ role, submitLabel, onSubmit, onCancel, onR
   const levels = useAsync((signal) => listSeniorityLevelOptions(true, signal), 'active-levels')
   const [name, setName] = useState(role?.name ?? '')
   const [description, setDescription] = useState(role?.description ?? '')
-  const [levelId, setLevelId] = useState(role?.seniorityLevel.id ?? '')
+  const [levelId, setLevelId] = useState(role ? String(role.seniorityLevel.id) : '')
   const [duration, setDuration] = useState(role ? String(role.defaultDurationMinutes) : '60')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -79,7 +79,7 @@ export function EngineeringRoleForm({ role, submitLabel, onSubmit, onCancel, onR
       await onSubmit({
         name: name.trim(),
         description: description.trim() || null,
-        seniorityLevelId: levelId,
+        seniorityLevelId: Number(levelId),
         defaultDurationMinutes: Number(duration.trim()),
       })
     } catch (error) {

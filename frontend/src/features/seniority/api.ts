@@ -14,7 +14,7 @@ export function listSeniorityLevels(query: SeniorityLevelQuery, signal?: AbortSi
   })
 }
 
-export function getSeniorityLevel(id: string, signal?: AbortSignal): Promise<SeniorityLevel> {
+export function getSeniorityLevel(id: number, signal?: AbortSignal): Promise<SeniorityLevel> {
   return request(`${PATH}/${encodeURIComponent(id)}`, { signal })
 }
 
@@ -24,11 +24,11 @@ export function createSeniorityLevel(body: CreateSeniorityLevelRequest): Promise
 }
 
 /** Technical administrators only. A stale `version` is rejected with 409. */
-export function updateSeniorityLevel(id: string, body: UpdateSeniorityLevelRequest): Promise<SeniorityLevel> {
+export function updateSeniorityLevel(id: number, body: UpdateSeniorityLevelRequest): Promise<SeniorityLevel> {
   return request(`${PATH}/${encodeURIComponent(id)}`, { method: 'PUT', body })
 }
 
 /** Technical administrators only. */
-export function changeSeniorityLevelStatus(id: string, body: ChangeStatusRequest): Promise<SeniorityLevel> {
+export function changeSeniorityLevelStatus(id: number, body: ChangeStatusRequest): Promise<SeniorityLevel> {
   return request(`${PATH}/${encodeURIComponent(id)}/status`, { method: 'PATCH', body })
 }

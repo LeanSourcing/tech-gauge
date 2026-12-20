@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { PagedList } from '../../../shared/components/PagedList'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { isId } from '../../../shared/hooks/useIdParam'
 import { useListParams } from '../../../shared/hooks/useListParams'
 import styles from '../../../shared/styles/pages.module.css'
 import { listCompetencyOptions, listQuestions, listSeniorityLevelOptions } from '../api'
@@ -17,10 +18,9 @@ import {
   type QuestionType,
 } from '../types'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const FILTERS = {
-  competencyId: (value: string) => UUID.test(value),
-  seniorityLevelId: (value: string) => UUID.test(value),
+  competencyId: isId,
+  seniorityLevelId: isId,
   type: QUESTION_TYPES,
   difficulty: DIFFICULTIES,
   status: QUESTION_STATUSES,
@@ -85,7 +85,7 @@ export function QuestionListPage() {
             onChange={(event) => list.filter('competencyId', event.target.value)}
           >
             <option value="">All</option>
-            {competencyId && !competencies.data?.items.some((item) => item.id === competencyId) && (
+            {competencyId && !competencies.data?.items.some((item) => String(item.id) === competencyId) && (
               <option value={competencyId}>{competencies.data ? 'Unknown competency' : 'Loading…'}</option>
             )}
             {competencies.data?.items.map((item) => (
@@ -104,7 +104,7 @@ export function QuestionListPage() {
             onChange={(event) => list.filter('seniorityLevelId', event.target.value)}
           >
             <option value="">All</option>
-            {seniorityLevelId && !levels.data?.items.some((item) => item.id === seniorityLevelId) && (
+            {seniorityLevelId && !levels.data?.items.some((item) => String(item.id) === seniorityLevelId) && (
               <option value={seniorityLevelId}>{levels.data ? 'Unknown level' : 'Loading…'}</option>
             )}
             {levels.data?.items.map((item) => (
@@ -177,7 +177,7 @@ export function QuestionListPage() {
               {page.content.map((question) => (
                 <tr key={question.id}>
                   <th scope="row">
-                    <Link to={question.id}>{question.title}</Link>
+                    <Link to={String(question.id)}>{question.title}</Link>
                   </th>
                   <td>
                     {question.competency.name}

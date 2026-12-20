@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lean.techgauge.TestcontainersConfiguration;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,7 +56,7 @@ class SeniorityLevelConcurrencyTests {
 
     @Test
     void rejectsAnUpdateWhenAnotherUpdateCommitsFirst() throws Exception {
-        UUID id = repository.saveAndFlush(new SeniorityLevel("SENIOR", "Senior", null, 3)).getId();
+        Long id = repository.saveAndFlush(new SeniorityLevel("SENIOR", "Senior", null, 3)).getId();
         doAnswer(invocation -> {
             inSeparateTransaction(() -> jdbcTemplate.update(
                     "update seniority_level set name = 'Concurrent', version = version + 1 where id = ?", id));

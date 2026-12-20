@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,7 +44,7 @@ import tools.jackson.databind.json.JsonMapper;
 class QuestionApiTests {
 
     private static final String PATH = "/api/v1/questions";
-    private static final String UNKNOWN_ITEM_PATH = PATH + "/" + new UUID(0, 1);
+    private static final String UNKNOWN_ITEM_PATH = PATH + "/" + Long.valueOf(Long.MAX_VALUE - 1);
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Autowired
@@ -58,9 +57,9 @@ class QuestionApiTests {
     private JdbcTemplate jdbcTemplate;
 
     private QuestionTestData data;
-    private UUID mid;
-    private UUID senior;
-    private UUID java;
+    private Long mid;
+    private Long senior;
+    private Long java;
 
     @BeforeEach
     void setUp() {
@@ -83,10 +82,10 @@ class QuestionApiTests {
                 get(PATH),
                 get(UNKNOWN_ITEM_PATH),
                 get(UNKNOWN_ITEM_PATH + "/versions"),
-                get(UNKNOWN_ITEM_PATH + "/versions/" + new UUID(0, 2)),
-                json(post(PATH), JSON.writeValueAsString(createBody("Title", new UUID(0, 3), List.of(new UUID(0, 4))))),
+                get(UNKNOWN_ITEM_PATH + "/versions/" + Long.valueOf(Long.MAX_VALUE - 2)),
+                json(post(PATH), JSON.writeValueAsString(createBody("Title", Long.valueOf(Long.MAX_VALUE - 3), List.of(Long.valueOf(Long.MAX_VALUE - 4))))),
                 json(put(UNKNOWN_ITEM_PATH), JSON.writeValueAsString(
-                        updateBody("Title", new UUID(0, 3), List.of(new UUID(0, 4)), 0))),
+                        updateBody("Title", Long.valueOf(Long.MAX_VALUE - 3), List.of(Long.valueOf(Long.MAX_VALUE - 4)), 0))),
                 json(patch(UNKNOWN_ITEM_PATH + "/status"), "{\"status\": \"ACTIVE\", \"version\": 0}"),
                 json(post(UNKNOWN_ITEM_PATH + "/versions"), versionBody));
     }
@@ -112,7 +111,7 @@ class QuestionApiTests {
     @ParameterizedTest
     @ValueSource(strings = {"HR", "INTERVIEWER", "HIRING_MANAGER"})
     void onlyTechnicalAdminsCanReadOrWriteQuestions(String role) throws Exception {
-        UUID id = createQuestion("Garbage collection");
+        Long id = createQuestion("Garbage collection");
 
         List<MockHttpServletRequestBuilder> requests = new ArrayList<>(allRequests().toList());
         requests.add(get(PATH + "/" + id));
@@ -219,12 +218,12 @@ class QuestionApiTests {
 
     @Test
     void reportsEveryInvalidReference() throws Exception {
-        UUID inactiveLevel = data.seniorityLevel("LEGACY", 9, false);
-        UUID inactiveCompetency = data.competency("Struts", false);
+        Long inactiveLevel = data.seniorityLevel("LEGACY", 9, false);
+        Long inactiveCompetency = data.competency("Struts", false);
 
-        for (UUID competency : List.of(inactiveCompetency, new UUID(0, 5))) {
+        for (Long competency : List.of(inactiveCompetency, Long.valueOf(Long.MAX_VALUE - 5))) {
             mockMvc.perform(asAdmin(json(post(PATH), JSON.writeValueAsString(
-                            createBody("Title", competency, List.of(senior, senior, inactiveLevel, new UUID(0, 6)))))))
+                            createBody("Title", competency, List.of(senior, senior, inactiveLevel, Long.valueOf(Long.MAX_VALUE - 6)))))))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errors[*].field").value(contains("competencyId",
                             "seniorityLevelIds[1]", "seniorityLevelIds[2]", "seniorityLevelIds[3]")));
@@ -236,8 +235,8 @@ class QuestionApiTests {
 
     @Test
     void updatesMetadataWithoutCreatingAContentVersion() throws Exception {
-        UUID spring = data.competency("Spring Framework", true);
-        UUID id = createQuestion("Garbage collection");
+        Long spring = data.competency("Spring Framework", true);
+        Long id = createQuestion("Garbage collection");
         Map<String, Object> body = updateBody("Bean scopes", spring, List.of(mid), 0);
         body.put("type", "CODING");
         body.put("difficulty", "EXPERT");
@@ -267,7 +266,7 @@ class QuestionApiTests {
         String response = mockMvc.perform(asAdmin(json(post(PATH), JSON.writeValueAsString(create))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        String id = JsonPath.read(response, "$.id");
+        Number id = JsonPath.read(response, "$.id");
         String updatedAt = JsonPath.read(mockMvc.perform(asAdmin(get(PATH + "/" + id)))
                 .andReturn().getResponse().getContentAsString(), "$.updatedAt");
 
@@ -282,10 +281,10 @@ class QuestionApiTests {
 
     @Test
     void keepsDeactivatedReferencesButDoesNotAllowSelectingThem() throws Exception {
-        UUID id = createQuestion("Garbage collection");
+        Long id = createQuestion("Garbage collection");
         data.deactivateCompetency(java);
         data.deactivateSeniorityLevel(senior);
-        UUID legacy = data.seniorityLevel("LEGACY", 9, false);
+        Long legacy = data.seniorityLevel("LEGACY", 9, false);
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id),
                         JSON.writeValueAsString(updateBody("Renamed", java, List.of(senior), 0)))))
@@ -301,7 +300,7 @@ class QuestionApiTests {
 
     @Test
     void rejectsChangesBasedOnAnOutdatedVersion() throws Exception {
-        UUID id = createQuestion("Garbage collection");
+        Long id = createQuestion("Garbage collection");
         changeStatus(id, "ACTIVE", 0).andExpect(status().isOk());
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id),
@@ -313,24 +312,24 @@ class QuestionApiTests {
 
     @Test
     void returnsNotFoundForUnknownQuestionsAndVersions() throws Exception {
-        UUID id = createQuestion("Garbage collection");
-        UUID other = createQuestion("Class loading");
-        String versionOfOther = JsonPath.read(mockMvc.perform(asAdmin(get(PATH + "/" + other)))
+        Long id = createQuestion("Garbage collection");
+        Long other = createQuestion("Class loading");
+        Number versionOfOther = JsonPath.read(mockMvc.perform(asAdmin(get(PATH + "/" + other)))
                 .andReturn().getResponse().getContentAsString(), "$.currentVersion.id");
 
         mockMvc.perform(asAdmin(get(UNKNOWN_ITEM_PATH))).andExpect(status().isNotFound());
         mockMvc.perform(asAdmin(get(UNKNOWN_ITEM_PATH + "/versions"))).andExpect(status().isNotFound());
         mockMvc.perform(asAdmin(get(PATH + "/" + id + "/versions/" + versionOfOther)))
                 .andExpect(status().isNotFound());
-        createVersion(new UUID(0, 1), 0, versionContent("Text")).andExpect(status().isNotFound());
-        changeStatus(new UUID(0, 1), "ACTIVE", 0).andExpect(status().isNotFound());
+        createVersion(Long.valueOf(Long.MAX_VALUE - 1), 0, versionContent("Text")).andExpect(status().isNotFound());
+        changeStatus(Long.valueOf(Long.MAX_VALUE - 1), "ACTIVE", 0).andExpect(status().isNotFound());
     }
 
     // Versions
 
     @Test
     void addsContentVersionsAndKeepsTheHistory() throws Exception {
-        UUID id = createQuestion("Garbage collection");
+        Long id = createQuestion("Garbage collection");
         Map<String, Object> second = versionContent("How does ZGC work?");
         second.put("practicalScenario", "A service with 64 GB heap.");
 
@@ -354,7 +353,7 @@ class QuestionApiTests {
         mockMvc.perform(asAdmin(get(PATH + "/" + id + "/versions").param("direction", "DESC")))
                 .andExpect(jsonPath("$.content[*].versionNumber").value(contains(3, 2, 1)));
 
-        String firstId = JsonPath.read(history, "$.content[0].id");
+        Number firstId = JsonPath.read(history, "$.content[0].id");
         mockMvc.perform(asAdmin(get(PATH + "/" + id + "/versions/" + firstId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.versionNumber").value(1))
@@ -366,7 +365,7 @@ class QuestionApiTests {
 
     @Test
     void validatesTheContentOfANewVersion() throws Exception {
-        UUID id = createQuestion("Garbage collection");
+        Long id = createQuestion("Garbage collection");
         Map<String, Object> content = versionContent("Text");
         content.put("rubric", Map.of("score1", "Only one level"));
 
@@ -382,7 +381,7 @@ class QuestionApiTests {
 
     @Test
     void followsTheStatusWorkflow() throws Exception {
-        UUID id = createQuestion("Garbage collection");
+        Long id = createQuestion("Garbage collection");
 
         changeStatus(id, "ACTIVE", 0).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
         changeStatus(id, "ACTIVE", 1).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
@@ -392,14 +391,14 @@ class QuestionApiTests {
         changeStatus(id, "ARCHIVED", 1).andExpect(status().isOk());
         changeStatus(id, "ACTIVE", 2).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIVE"));
 
-        UUID draft = createQuestion("Class loading");
+        Long draft = createQuestion("Class loading");
         changeStatus(draft, "ARCHIVED", 0).andExpect(status().isOk());
         changeStatus(draft, "DRAFT", 1).andExpect(status().isConflict());
     }
 
     @Test
     void archivedQuestionsAreReadOnlyUntilReactivated() throws Exception {
-        UUID id = createQuestion("Garbage collection");
+        Long id = createQuestion("Garbage collection");
         changeStatus(id, "ARCHIVED", 0).andExpect(status().isOk());
 
         mockMvc.perform(asAdmin(json(put(PATH + "/" + id),
@@ -416,8 +415,8 @@ class QuestionApiTests {
 
     @Test
     void listsAndFiltersQuestionsWithoutTheirContent() throws Exception {
-        UUID spring = data.competency("Spring Framework", true);
-        UUID gc = createQuestion("Garbage collection");
+        Long spring = data.competency("Spring Framework", true);
+        Long gc = createQuestion("Garbage collection");
         Map<String, Object> beans = createBody("Bean scopes", spring, List.of(mid));
         beans.put("type", "CODING");
         beans.put("difficulty", "BASIC");
@@ -448,7 +447,7 @@ class QuestionApiTests {
 
     @ParameterizedTest
     @CsvSource({
-            "competencyId, not-a-uuid", "seniorityLevelId, 42", "type, ESSAY", "difficulty, HARD",
+            "competencyId, not-a-number", "seniorityLevelId, 4.2", "type, ESSAY", "difficulty, HARD",
             "status, DELETED", "sort, difficulty"
     })
     void rejectsInvalidQueryParameters(String parameter, String value) throws Exception {
@@ -459,7 +458,7 @@ class QuestionApiTests {
 
     @Test
     void sortsVersionsOnlyByNumber() throws Exception {
-        UUID id = createQuestion("Garbage collection");
+        Long id = createQuestion("Garbage collection");
 
         mockMvc.perform(asAdmin(get(PATH + "/" + id + "/versions").param("sort", "createdAt")))
                 .andExpect(status().isBadRequest())
@@ -474,37 +473,37 @@ class QuestionApiTests {
                 .andExpect(jsonPath("$.content[*].title").value(contains(titles)));
     }
 
-    private UUID createQuestion(String title) throws Exception {
+    private Long createQuestion(String title) throws Exception {
         String response = mockMvc.perform(asAdmin(json(post(PATH),
                         JSON.writeValueAsString(createBody(title, java, List.of(senior))))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return UUID.fromString(JsonPath.read(response, "$.id"));
+        return ((Number) JsonPath.read(response, "$.id")).longValue();
     }
 
-    private ResultActions createVersion(UUID id, long version, Map<String, Object> content) throws Exception {
+    private ResultActions createVersion(Long id, long version, Map<String, Object> content) throws Exception {
         return mockMvc.perform(asAdmin(json(post(PATH + "/" + id + "/versions"),
                 JSON.writeValueAsString(Map.of("version", version, "content", content)))));
     }
 
-    private ResultActions changeStatus(UUID id, String status, long version) throws Exception {
+    private ResultActions changeStatus(Long id, String status, long version) throws Exception {
         return mockMvc.perform(asAdmin(json(patch(PATH + "/" + id + "/status"),
                 "{\"status\": \"%s\", \"version\": %d}".formatted(status, version))));
     }
 
-    private static Map<String, Object> createBody(String title, UUID competency, List<UUID> levels) {
+    private static Map<String, Object> createBody(String title, Long competency, List<Long> levels) {
         Map<String, Object> body = metadata(title, competency, levels);
         body.put("content", versionContent("Question text"));
         return body;
     }
 
-    private static Map<String, Object> updateBody(String title, UUID competency, List<UUID> levels, long version) {
+    private static Map<String, Object> updateBody(String title, Long competency, List<Long> levels, long version) {
         Map<String, Object> body = metadata(title, competency, levels);
         body.put("version", version);
         return body;
     }
 
-    private static Map<String, Object> metadata(String title, UUID competency, List<UUID> levels) {
+    private static Map<String, Object> metadata(String title, Long competency, List<Long> levels) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("title", title);
         body.put("competencyId", competency);

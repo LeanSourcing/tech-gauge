@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lean.techgauge.TestcontainersConfiguration;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -85,7 +84,7 @@ class CompetencyPersistenceTests {
 
     @Test
     void onlyOneOfTwoUpdatesLoadedWithTheSameVersionSucceeds() {
-        UUID id = repository.saveAndFlush(
+        Long id = repository.saveAndFlush(
                 new Competency("Java", null, CompetencyCategory.BACKEND, "Criteria")).getId();
         Competency first = repository.findById(id).orElseThrow();
         Competency second = repository.findById(id).orElseThrow();
@@ -102,8 +101,8 @@ class CompetencyPersistenceTests {
     private void insert(String name, String category, String criteria, boolean active) {
         jdbcTemplate.update("""
                 insert into competency
-                    (id, name, category, evaluation_criteria, active, version, created_at, updated_at)
-                values (?, ?, ?, ?, ?, 0, now(), now())
-                """, UUID.randomUUID(), name, category, criteria, active);
+                    (name, category, evaluation_criteria, active, version, created_at, updated_at)
+                values (?, ?, ?, ?, 0, now(), now())
+                """, name, category, criteria, active);
     }
 }

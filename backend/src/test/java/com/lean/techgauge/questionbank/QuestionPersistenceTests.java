@@ -8,7 +8,6 @@ import com.lean.techgauge.common.PageQuery;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.AfterEach;
@@ -46,8 +45,8 @@ class QuestionPersistenceTests {
     private EntityManagerFactory entityManagerFactory;
 
     private QuestionTestData data;
-    private UUID level;
-    private UUID competency;
+    private Long level;
+    private Long competency;
 
     @BeforeEach
     void setUp() {
@@ -80,14 +79,14 @@ class QuestionPersistenceTests {
 
     @Test
     void databaseRequiresExistingReferences() {
-        assertThatThrownBy(() -> insertQuestion("Title", UUID.randomUUID(), "CODING", "BASIC", "DRAFT", 15, 1))
+        assertThatThrownBy(() -> insertQuestion("Title", Long.MAX_VALUE, "CODING", "BASIC", "DRAFT", 15, 1))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("fk_question_competency");
 
-        UUID question = insertQuestion("Title", competency, "CODING", "BASIC", "DRAFT", 15, 1);
+        Long question = insertQuestion("Title", competency, "CODING", "BASIC", "DRAFT", 15, 1);
         assertThatThrownBy(() -> jdbcTemplate.update(
                 "insert into question_seniority_level (question_id, seniority_level_id) values (?, ?)",
-                question, UUID.randomUUID()))
+                question, Long.MAX_VALUE))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("fk_question_seniority_level_level");
     }
@@ -96,7 +95,7 @@ class QuestionPersistenceTests {
     @CsvSource({"Java, ck_question_tag_format", "java memory, ck_question_tag_format", "-java, ck_question_tag_format",
             "java--memory, ck_question_tag_format", "java, pk_question_tag"})
     void databaseRejectsInvalidAndDuplicateTags(String tag, String expectedError) {
-        UUID question = insertQuestion("Title", competency, "CODING", "BASIC", "DRAFT", 15, 1);
+        Long question = insertQuestion("Title", competency, "CODING", "BASIC", "DRAFT", 15, 1);
         jdbcTemplate.update("insert into question_tag (question_id, tag) values (?, 'java')", question);
 
         assertThatThrownBy(() -> jdbcTemplate.update(
@@ -114,7 +113,7 @@ class QuestionPersistenceTests {
             "2, Text, Answer, '''r1'', ''r2'', '' '',  ''r4'', ''r5''', ck_question_version_rubric"
     })
     void databaseRejectsInvalidVersions(int number, String text, String answer, String rubric, String expectedError) {
-        UUID question = insertQuestion("Title", competency, "CODING", "BASIC", "DRAFT", 15, 1);
+        Long question = insertQuestion("Title", competency, "CODING", "BASIC", "DRAFT", 15, 1);
         insertVersion(question, 1, "Text", "Answer", RUBRIC);
 
         assertThatThrownBy(() -> insertVersion(question, number, text, answer, rubric))
@@ -126,8 +125,8 @@ class QuestionPersistenceTests {
     @CsvSource({"10, Follow-up, ck_question_version_follow_up_position", "0, ' ', ck_question_version_follow_up_text",
             "-1, Follow-up, ck_question_version_follow_up_position"})
     void databaseRejectsInvalidFollowUpQuestions(int position, String text, String expectedError) {
-        UUID question = insertQuestion("Title", competency, "CODING", "BASIC", "DRAFT", 15, 1);
-        UUID version = insertVersion(question, 1, "Text", "Answer", RUBRIC);
+        Long question = insertQuestion("Title", competency, "CODING", "BASIC", "DRAFT", 15, 1);
+        Long version = insertVersion(question, 1, "Text", "Answer", RUBRIC);
 
         assertThatThrownBy(() -> jdbcTemplate.update(
                 "insert into question_version_follow_up (question_version_id, position, text) values (?, ?, ?)",
@@ -138,11 +137,11 @@ class QuestionPersistenceTests {
 
     @Test
     void storesFollowUpQuestionsInOrder() {
-        UUID question = repository.saveAndFlush(new Question("Title", competency, QuestionType.CODING,
+        Long question = repository.saveAndFlush(new Question("Title", competency, QuestionType.CODING,
                 QuestionDifficulty.BASIC, 15, Set.of(level), Set.of())).getId();
         QuestionContent content = new QuestionContent("Text", "Answer", List.of("1", "2", "3", "4", "5"), null,
                 List.of("Second?", "First?", "Third?"));
-        UUID version = versions.saveAndFlush(new QuestionVersion(question, 1, content)).getId();
+        Long version = versions.saveAndFlush(new QuestionVersion(question, 1, content)).getId();
 
         assertThat(jdbcTemplate.queryForList(
                 "select text from question_version_follow_up where question_version_id = ? order by position",
@@ -154,7 +153,7 @@ class QuestionPersistenceTests {
     @Test
     void listsAPageWithABoundedNumberOfQueries() {
         for (int index = 0; index < 12; index++) {
-            UUID otherLevel = data.seniorityLevel("LEVEL" + index, index, true);
+            Long otherLevel = data.seniorityLevel("LEVEL" + index, index, true);
             repository.saveAndFlush(new Question("Question " + index, data.competency("Competency " + index, true),
                     QuestionType.CODING, QuestionDifficulty.BASIC, 15, Set.of(level, otherLevel),
                     Set.of("tag-" + index, "common")));
@@ -170,24 +169,24 @@ class QuestionPersistenceTests {
         assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(6);
     }
 
-    private UUID insertQuestion(String title, UUID competencyId, String type, String difficulty, String status,
+    private Long insertQuestion(String title, Long competencyId, String type, String difficulty, String status,
             int duration, int currentVersion) {
-        UUID id = UUID.randomUUID();
-        jdbcTemplate.update("""
-                insert into question (id, title, competency_id, question_type, difficulty, estimated_duration_minutes,
+        Long id = jdbcTemplate.queryForObject("""
+                insert into question (title, competency_id, question_type, difficulty, estimated_duration_minutes,
                     status, current_version_number, version, created_at, updated_at)
-                values (?, ?, ?, ?, ?, ?, ?, ?, 0, now(), now())
-                """, id, title, competencyId, type, difficulty, duration, status, currentVersion);
+                values (?, ?, ?, ?, ?, ?, ?, 0, now(), now())
+                returning id
+                """, Long.class, title, competencyId, type, difficulty, duration, status, currentVersion);
         return id;
     }
 
-    private UUID insertVersion(UUID question, int number, String text, String answer, String rubric) {
-        UUID id = UUID.randomUUID();
-        jdbcTemplate.update("""
-                insert into question_version (id, question_id, version_number, question_text, expected_answer,
+    private Long insertVersion(Long question, int number, String text, String answer, String rubric) {
+        Long id = jdbcTemplate.queryForObject("""
+                insert into question_version (question_id, version_number, question_text, expected_answer,
                     rubric_score_1, rubric_score_2, rubric_score_3, rubric_score_4, rubric_score_5, created_at)
-                values (?, ?, ?, ?, ?, %s, now())
-                """.formatted(rubric), id, question, number, text, answer);
+                values (?, ?, ?, ?, %s, now())
+                returning id
+                """.formatted(rubric), Long.class, question, number, text, answer);
         return id;
     }
 }

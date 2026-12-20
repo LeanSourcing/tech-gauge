@@ -5,7 +5,7 @@ export type { Option, Options } from '../../shared/api/options'
 
 /** `SeniorityLevelReference`: `active` is false when the level was deactivated after it was selected. */
 export interface SeniorityLevelReference {
-  id: string
+  id: number
   code: string
   name: string
   displayOrder: number
@@ -14,7 +14,7 @@ export interface SeniorityLevelReference {
 
 /** `CompetencyReference`, without evaluation criteria: `active` is false when deactivated after selection. */
 export interface CompetencyReference {
-  id: string
+  id: number
   name: string
   category: CompetencyCategory
   active: boolean
@@ -22,7 +22,7 @@ export interface CompetencyReference {
 
 /** `EngineeringRoleSummaryResponse`: a role in a list, without its competencies. */
 export interface EngineeringRoleSummary {
-  id: string
+  id: number
   name: string
   description: string | null
   seniorityLevel: SeniorityLevelReference
@@ -58,7 +58,7 @@ export interface EngineeringRoleQuery {
 export interface CreateEngineeringRoleRequest {
   name: string
   description: string | null
-  seniorityLevelId: string
+  seniorityLevelId: number
   defaultDurationMinutes: number
 }
 
@@ -69,7 +69,7 @@ export interface UpdateEngineeringRoleRequest extends CreateEngineeringRoleReque
 
 /** `RoleCompetencyRequest`. */
 export interface RoleCompetencyRequest {
-  competencyId: string
+  competencyId: number
   weight: number
   mandatory: boolean
   minimumScore: number | null
