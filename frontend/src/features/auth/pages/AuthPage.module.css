@@ -21,3 +21,7 @@
   margin: var(--space-4) 0;
   color: var(--color-success);
 }
+
+.status:empty {
+  margin: 0;
+}

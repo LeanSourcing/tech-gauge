@@ -177,7 +177,7 @@ describe('password change', () => {
 
     wrong = false
     await user.click(screen.getByRole('button', { name: 'Change password' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Your password has been changed.')
+    expect(await screen.findByText(/^Your password has been changed\./)).toHaveAttribute('role', 'status')
     expect(screen.getByLabelText('Current password')).toHaveValue('')
   })
 })

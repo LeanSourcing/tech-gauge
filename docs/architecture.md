@@ -343,7 +343,7 @@ frontend/src/
 │   ├── domain/             # reference values used by several features (competency categories)
 │   └── config.ts           # API base path (/api/v1), page size
 ├── features/
-│   ├── auth/               # login, logout, password change, current user
+│   ├── auth/               # login, logout, password change, current user, open tabs kept in step (tabSync)
 │   ├── seniority/
 │   ├── competency/
 │   ├── engineeringrole/
@@ -359,6 +359,7 @@ Rules:
 - API calls live in each feature's `api.ts` and use the shared client; components never call `fetch` directly.
 - API types are written by hand per feature and match the backend DTOs.
 - The access token is kept in memory only. The refresh token is an `HttpOnly` cookie that the frontend cannot read.
+- Open tabs of the browser are kept in step with logins and logouts through the `BroadcastChannel` `techgauge-auth` (FRN-05). The messages are only the event names `logged-in`, `logged-out` and `login-ended`, never tokens or user data; a tab that receives one logs out locally or refreshes its login once.
 - Route guards only shape the UI; the backend enforces all access.
 - Admin screens are pages with their own addresses (`/<area>`, `/<area>/new`, `/<area>/:id`, `/<area>/:id/edit`); dialogs are used only to confirm deactivations. Only a 409 with the stale-version problem type offers "Load the latest version"; edit forms are keyed by the version, so reloading starts them again with the new values.
 - Business logic stays out of presentation components.

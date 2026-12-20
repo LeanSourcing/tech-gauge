@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-20, against commit `b0ebba0` (FRN-04 Step 11, question bank screens).
+**Last synchronized:** 2026-12-20, against commit `53bc1de` (FRN-04 Step 12, question content versions; FRN-04 complete).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -17,7 +17,7 @@ Priority values: Critical, High, Medium, Low.
 | 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migrations 001 (seniority levels), 002 (competencies), 003 (engineering roles), 004 (question bank), 005 (users) and 006 (refresh tokens, `app_user.tokens_valid_from`), all applied to the Compose database. |
 | 2 | SEC – Authentication and authorization | Backend Done. Own accounts with JWT access tokens and rotated refresh tokens, multiple roles (decided 2026-12-18, D1-D19). Step 5 (users, `4b4e4b5`) and Step 6 (login, `14b87bb`) Done. Open: SEC-08 (screens, with the frontend) and SEC-09 (role matrix with real tokens). |
 | 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Admin screens (FRN-03): seniority levels Done (Step 8, `69f9f4c`), competencies Done (Step 9, `4406e52`), engineering roles Done (Step 10, `8d0c55e`). |
-| 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Screens (FRN-04): Step 11 (questions) Done (`b0ebba0`); Step 12 (versions) implemented and reviewed, uncommitted. |
+| 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Screens (FRN-04): Step 11 (questions) Done (`b0ebba0`); Step 12 (versions) Done (`53bc1de`). Phase 4 Done. |
 | 5-11 | TPL, CAN, INT, EVA, RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
@@ -156,13 +156,13 @@ Status: decisions D1-D12 approved by the developer on 2026-12-18. QBK-02 to QBK-
 | QBK-05 | Content versions: create a version (version check, number increment), list versions, get a version | Critical | 🟢 Done | QBK-04 |
 | QBK-06 | REST API and DTOs per `api-design.md` §5.6; list omits expected answers and rubrics | Critical | 🟢 Done | QBK-05 |
 | QBK-07 | Tests: service, API with the per-role matrix, persistence (every constraint), concurrency (two versions on the same question version), migration rollback | Critical | 🟢 Done | QBK-06 |
-| QBK-08 | Question bank screens | Medium | In Progress | FRN-04 Step 11 Done (`b0ebba0`); Step 12 implemented and reviewed, uncommitted (§4). |
+| QBK-08 | Question bank screens | Medium | 🟢 Done | FRN-04 Steps 11 (`b0ebba0`) and 12 (`53bc1de`). |
 
 ### FRN – Frontend (Phases 3-9)
 
 Timing (agreed with the developer on 2026-12-18): the first frontend slice starts after the Phase 4 backend and the login (Steps 5 and 6), so the frontend is built against real tokens from the start. It covers the admin area (seniority levels, competencies, engineering roles, questions). From Phase 5 on, backend and frontend are built together per module.
 
-Status: FRN-01 decisions D1-D14 approved by the developer on 2026-12-19 (recommended by the planner, checked against the code; React Router 8 confirmed by the developer). FRN-02 (Step 7) Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `2b6a587` on 2026-12-19. FRN-03 plan and decisions F1-F8 approved by the developer on 2026-12-19; Step 8 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `69f9f4c`. Step 9 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `4406e52`. Step 10 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `8d0c55e`; FRN-03 is complete. FRN-04 plan approved by the developer on 2026-12-20 (decisions Q1-Q9 as recommended); Step 11 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `b0ebba0`. Step 12 implemented and reviewed (APPROVED WITH COMMENTS, items fixed), uncommitted.
+Status: FRN-01 decisions D1-D14 approved by the developer on 2026-12-19 (recommended by the planner, checked against the code; React Router 8 confirmed by the developer). FRN-02 (Step 7) Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `2b6a587` on 2026-12-19. FRN-03 plan and decisions F1-F8 approved by the developer on 2026-12-19; Step 8 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `69f9f4c`. Step 9 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `4406e52`. Step 10 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `8d0c55e`; FRN-03 is complete. FRN-04 plan approved by the developer on 2026-12-20 (decisions Q1-Q9 as recommended); Step 11 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `b0ebba0`. Step 12 Done: reviewed (APPROVED WITH COMMENTS, items fixed) and committed as `53bc1de`; FRN-04 is complete. FRN-05 plan approved by the developer on 2026-12-20 (decisions T1-T7 as recommended); Step 13 implemented and reviewed (APPROVED WITH COMMENTS, items fixed), uncommitted; the two-tab browser check is pending.
 
 Current frontend (checked 2026-12-20): React 19.3, TypeScript 7, Vite 8 (dev proxy `/api` to `http://localhost:8080`), Vitest 5 with jsdom, React Testing Library, oxlint (FND-04: `npm run lint:docker`, and CI on Node 24), React Router 8. `src/` has the FRN-02 foundation (`app/`, `shared/`, `features/auth`), the seniority level screens (`features/seniority`, Step 8), the competency screens (`features/competency`, Step 9) and the engineering role screens (`features/engineeringrole`, Step 10).
 
@@ -259,7 +259,7 @@ Each step is done when `npm run build`, `npm test` and `npm run lint:docker` pas
 
 Not in FRN-03: the question bank screens (FRN-04), user management screens (SEC-08), sorting by column, unsaved-changes warnings, generated API types, MSW.
 
-FRN-04 plan (Steps 11 and 12, question bank screens; approved 2026-12-20, Step 11 Done, Step 12 implemented):
+FRN-04 plan (Steps 11 and 12, question bank screens; approved 2026-12-20, all steps Done):
 
 Checked against the backend on 2026-12-20 (`questionbank`, `api-design.md` §5.6). No backend change is needed:
 - Every endpoint is for TECHNICAL_ADMIN only, because questions contain expected answers and rubrics. The list (`GET /questions`) has no content.
@@ -331,13 +331,66 @@ Each step is done when `npm run build`, `npm test` and `npm run lint:docker` pas
 
 Not in FRN-04: an approval workflow for question changes (D12, open in `requirements.md`), comparing versions, the engineering role filter (Phase 5), sorting by column, generated API types, MSW, a data router.
 
+FRN-05 plan (Step 13, open tabs; approved 2026-12-20, Step 13 implemented; see §4 for two deviations: the event `login-ended` and the redirect for T5):
+
+Current behaviour, checked in the code on 2026-12-20 (`features/auth/session.ts`, `shared/api/http.ts`, SEC D9-D16):
+- Every tab keeps its own access token in memory. The refresh token cookie is shared by all tabs of the browser.
+- Logging out in one tab revokes the refresh token family and clears the cookie. Other tabs keep working with their access token until it expires (up to 15 minutes), and only then go to the login page. This includes showing data that was loaded for that user.
+- Logging in or changing the password in one tab does not reach the others. A tab on the login page stays there. A tab showing the password change keeps showing it.
+- If another user logs in in a second tab, a first tab that is still logged in quietly continues as the new user at its next refresh. Data loaded for the previous user may stay on its screen until then.
+
+Proposed decisions:
+- T1 Mechanism:
+  - One `BroadcastChannel` named `techgauge-auth` (built into browsers and Node; no new dependency).
+  - Messages carry only an event name. They never carry tokens, user IDs or other user data, because any script of the origin can listen.
+  - Where `BroadcastChannel` is missing, tabs behave as today.
+  - Not `localStorage` events: nothing about the login is written to storage (SEC D11).
+- T2 Events: `logged-out` and `logged-in`.
+  - A tab sends `logged-out` when its user logs out, also when the server cannot be reached. It also sends it when the tab finds that the login has ended, that is, when a refresh returns 401. The cookie is shared, so the login has ended for every tab.
+  - A tab sends `logged-in` after a login and after a password change.
+- T3 Receiving `logged-out`: the tab ends its login at once.
+  - It drops the access token and does not call the server (the login is already ended there). Refreshes that are still running are ignored (the existing generation counter).
+  - It goes to the login page with "You have been logged out in another tab.", or "Your login has ended." when the login had expired.
+  - As after a local logout, the next login starts on the home page, not on the page that was open, because the next user may be someone else.
+  - Unsaved form changes are lost. The `beforeunload` warning does not apply, because the page is not unloaded.
+- T4 Receiving `logged-in`: the tab refreshes its login once with the shared cookie (the existing single-refresh path).
+  - A tab on the login page becomes logged in and goes to the home page.
+  - A logged-in tab picks up changed roles and a completed password change.
+  - Several tabs refreshing at once stay within the 10-second grace period (SEC D13).
+- T5 A different user:
+  - When a refresh returns a different user ID than the tab had, the routed content is mounted again (keyed by the user ID) and the tab goes to the home page with "You are now logged in as <name> in this tab too."
+  - Nothing loaded for the previous user stays on screen.
+  - This also covers a refresh at expiry, without a message from another tab.
+- T6 Placement:
+  - `features/auth/tabSync.ts` opens the channel, sends events and passes received ones to `session.ts`. The channel can be replaced in tests.
+  - `session.ts` sends the events at its existing start and end points.
+  - `app/` keys the routed content by user ID.
+  - Notices for the login page use the existing navigation notice (`useNavigationNotice`).
+- T7 Tests:
+  - `tabSync` with a fake channel: the messages carry only the event, nothing is sent without `BroadcastChannel`, and closing stops listening.
+  - Auth flow tests for both directions:
+    - logged out in another tab, with the notice and the next login on the home page;
+    - logged in in another tab from the login page;
+    - a password change in another tab ending the password-change-only state;
+    - a different user remounting and going home;
+    - a refresh returning 401 sending `logged-out`;
+    - a refresh started before the message being ignored.
+  - A live check in a real browser with two tabs (Vite and the local backend).
+
+Step 13 is done when `npm run build`, `npm test` and `npm run lint:docker` pass and the two-tab check confirms each case.
+
+Not in FRN-05:
+- Making the backend refuse old access tokens at logout. Access tokens stay valid until they expire; the other tabs stop using them. Shortening that would mean setting `tokens_valid_from` at logout, which would also end the user's logins on other devices, a security decision for the developer.
+- Keeping unsaved form changes across a logout.
+- Messages between different browsers or devices.
+
 | ID | Title | Priority | Status | Notes |
 |---|---|---|---|---|
 | FRN-01 | Frontend foundation decisions (D1-D14) | High | 🟢 Done | Approved by the developer on 2026-12-19. |
 | FRN-02 | Frontend foundation (Step 7): dependencies, folder structure, API client with token refresh, login, logout and password change, route guards, layout and role-based navigation, error and 404/403 pages, shared UI, seniority level list | High | 🟢 Done | FRN-01, SEC-05. Commit `2b6a587`, reviewed and approved 2026-12-19. |
 | FRN-03 | Admin screens: seniority levels (create, edit, status), competencies, engineering roles (covers SEN-06, COM-07, ROL-08) | Medium | 🟢 Done | FRN-02. Plan approved (Steps 8-10, F1-F8). Steps 8 (`69f9f4c`), 9 (`4406e52`) and 10 (`8d0c55e`) Done. MSW reconsidered: not needed yet (F8). |
-| FRN-04 | Question bank screens (QBK-08) | Medium | In Progress | FRN-03. Plan approved (Steps 11 and 12, Q1-Q9). Step 11 Done (`b0ebba0`); Step 12 implemented and reviewed, uncommitted (§4). |
-| FRN-05 | Log out all open tabs at once (for example `BroadcastChannel`, never carrying tokens) | Low | ⚪ Deferred | FRN-02. Known risk until then: all tabs share one rotating refresh cookie. Two tabs refreshing within the 10-second grace period are fine; a tab that presents a rotated token after the grace period ends the login family for every tab (by design, as theft detection), and the user has to log in again. |
+| FRN-04 | Question bank screens (QBK-08) | Medium | 🟢 Done | FRN-03. Plan approved (Steps 11 and 12, Q1-Q9). Steps 11 (`b0ebba0`) and 12 (`53bc1de`) Done. |
+| FRN-05 | Keep open tabs in step with logins and logouts (`BroadcastChannel`, never carrying tokens) | Low | In Progress | FRN-02. Plan approved (Step 13, T1-T7). Step 13 implemented and reviewed, uncommitted; two-tab browser check pending (§4). Risk before Step 13: logging out in one tab revokes the refresh token, but other open tabs keep working with their access token for up to 15 minutes; all tabs share one rotating refresh cookie (two tabs refreshing within the 10-second grace period are fine; a tab that presents a rotated token after the grace period ends the login family for every tab, by design, as theft detection). |
 
 ### Later chapters (not started)
 
@@ -374,38 +427,84 @@ Ticket breakdown happens when the chapter is the next to start.
 
 - FRN-04 Step 11 (question bank: list, details, create, edit details and status; QBK-08), commit `b0ebba0` (labeled "FRN"), approved 2026-12-20. Review APPROVED WITH COMMENTS, no blocking or major items; the minor items were fixed before the commit. 184 of 184 frontend tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors; no backend change. All question routes and the navigation item are for TECHNICAL_ADMIN only. Shared additions: `fieldErrors` with a path mapping (Q8), `useStatusChange` with a target value (Q7), `CheckboxGroupField` (Q4), `useUnsavedChangesWarning` (Q3), `formatDateTime` (Q9), `shared/api/options.ts`, text filters in `useListParams`. Checked live through the Vite dev server with temporary check users and data, all deleted afterwards. Left as they are: each checkbox of a group is described by the hint and the error; a server error on the competency cannot take the focus while its options are loading; the option loaders are duplicated in two features until a third needs them.
 
+- FRN-04 Step 12 (question content versions; completes QBK-08 and FRN-04), commit `53bc1de` (labeled "FRN"), approved 2026-12-20. Review APPROVED WITH COMMENTS, no blocking items; the items were fixed before the commit. 200 of 200 frontend tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors; no backend change. New version (prefilled from the current content, sent with the question's `version`, reset after a conflict, refused for archived questions and for unchanged content as sent), history (newest first, paged, current marked) and read-only version view, all for TECHNICAL_ADMIN only. Checked live through the Vite dev server with temporary check users and data, all deleted afterwards. Open: Q-08 (whether the backend should also refuse an unchanged version).
+
 ## 4. Current work
 
-- FRN-04 Step 12 (question content versions; completes QBK-08) is implemented, reviewed and uncommitted. No backend change and no new dependency.
-  - Routes, all for TECHNICAL_ADMIN only: `/questions/:id/versions/new` (new version), `/questions/:id/versions` (history), `/questions/:id/versions/:versionId` (one version, read-only).
-  - Details page: "New version" (hidden while archived, like "Edit details") and "Version history".
-  - New version:
-    - `QuestionForm` gains the part `content`: the content fields only, starting from the current version's content.
-    - The page says which version the form starts from, that saving creates the next version and makes it current, and that earlier versions and the interviews that used them stay unchanged.
-    - It sends `{content, version}`, with the question's `version`.
-    - The form is keyed by the question's version, so "Load the latest version" after a conflict starts again from the new current content.
-    - An archived question gets a message instead of the form.
-    - The form refuses to save when the content is unchanged ("Change the content before saving a new version."). The backend accepts an unchanged version (checked live: it created version 3 with the content of version 2), so this guard exists only in the screen; decide whether the backend should refuse it too (Q-08 below).
-  - History: newest first (`sort=versionNumber&direction=DESC`), paged, with the creation date and the current version marked; each version links to its view.
-  - Version view: the content, read-only, with its creation date, and whether it is the current version or an earlier one ("kept unchanged for the interviews that used it").
-  - The read-only content display moved from the details page to `components/QuestionContent.tsx` (shared by the details and the version view), and the date display to `components/DateTime.tsx`.
-  - Frontend checks: 195 of 195 tests passing (11 new), `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. Allowing an unchanged version, offering "New version" for an archived question, listing the history oldest first, or not resetting the form after a conflict each made the related tests fail.
-  - Review of Step 12 on 2026-12-20: APPROVED WITH COMMENTS, no blocking items. The review confirmed that the new version is sent with the question's `version`, that the form starts again from the new content after a conflict, the archived handling, the history order, paging and current marker, the access, and that moving the content display changed nothing on the details page. It found the frontend-only unchanged-content check acceptable while Q-08 is open. Fixed:
-    - The new open question had been numbered Q-06, which already existed (roles per user); it is Q-08 now.
-    - The unchanged-content check compares the trimmed content that would be sent, so a change of spaces alone no longer saves an identical version.
-    - The history and the version view show one error when the question does not exist, not two.
-    - Earlier versions in the history have a visually hidden "Earlier version" in the Current column.
-    - `QuestionForm` renders the content fields in one place.
-    - Tests added: a change of spaces alone; a question archived after the new-version form was opened; paging through the history; one error when the question does not exist; a failed load of the question on a version page, with retry. Comparing the raw form values, or showing both errors, made the related test fail.
-    - Frontend checks after the fixes: 200 of 200 tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors.
-    - Left as they are: the version view's heading shows "Question" until the question has loaded, like every details page, because the layout focuses the page's `h1` after each navigation and it must exist at once; the save button names the next version from the loaded question, and a conflict reload corrects it; the wording about interviews keeping their version anticipates Phase 9, in line with the snapshot rule in `CLAUDE.md`.
-  - Checked live on 2026-12-20 through the Vite dev server with temporary check users and data, all deleted afterwards:
-    - A new version returns the question with the next `currentVersionNumber`.
-    - A stale version returns the stale-version type. Invalid content returns `content.rubric.score2` and `content.followUpQuestions[0]`.
-    - The history sorts newest first and has no content. An earlier version returns its own content.
-    - A missing version returns 404 with its detail.
-    - A new version of an archived question returns 409 with the reason the screen shows.
-    - HR gets 403 on the history and on a version.
+- FRN-05 Step 13 (open tabs in step with logins and logouts) is implemented, reviewed and uncommitted; the two-tab browser check is pending. No backend change and no new dependency.
+  - `features/auth/tabSync.ts`:
+    - opens the `BroadcastChannel` `techgauge-auth` while the application is mounted (`AuthProvider`), not when the module loads;
+    - sends event names only, and passes on only known event names;
+    - does nothing where `BroadcastChannel` is missing.
+  - `session.ts`:
+    - sends `logged-in` after a login and a password change, and `logged-out` after a logout (also when the server cannot be reached);
+    - sends `login-ended` when a refresh returns 401 while the tab was logged in. A page load without a login sends nothing.
+  - `receiveTabEvent`:
+    - `logged-out` and `login-ended` end the login at once, without calling the server; refreshes still running are ignored (the generation counter).
+    - `logged-in` refreshes once through the existing single-refresh path. A failure to reach the server is ignored until the tab's next request.
+  - The anonymous state records why a login ended while the tab was logged in: `expired`, `expired-elsewhere` or `logged-out-elsewhere`.
+    - The login page shows "Your login has ended. Log in again." or "You have been logged out in another tab." in an always-present status region.
+    - After an end in another tab, the next login starts on the home page. After the tab's own expiry it still returns to the page that was open.
+  - `RequireAuth`, on a different user without a logout in this tab:
+    - it renders only a redirect to the home page, so every page is unmounted;
+    - the home page starts again with "You are now logged in as <name> in this tab too." (the home page gains a status region for notices).
+  - Deviations from the plan:
+    - A third event name, `login-ended`: a receiving tab otherwise cannot tell a logout from an expired login, and T3 shows a different message for each. It carries no data either.
+    - T5 is implemented with a redirect instead of a remount keyed by the user ID. The redirect already unmounts every page, and the keyed remount mounted the home page before the redirect arrived, so a tab that was on the home page missed the notice. Navigations are transitions in React Router, so the redirect stays until the address has moved on (tracked by the location key).
+  - Tests:
+    - `test/fakeBroadcastChannel.ts` replaces `BroadcastChannel` in every test (`test/setup.ts`), so that test files running in parallel never reach each other.
+    - `tabSync.test.ts` (4) and `OtherTabs.test.tsx` (12) cover each case of T7, the user switch with the home page already open, and the same user logging in again.
+  - Frontend checks: 216 of 216 tests passing (16 new), `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors.
+  - Mutation checks: each of these made the related tests fail:
+    - ignoring the messages;
+    - passing on unknown messages;
+    - sending `login-ended` on a page load;
+    - returning to the old page after a logout elsewhere;
+    - dropping the redirect for another user.
+  - Review of Step 13 on 2026-12-20: APPROVED WITH COMMENTS, no blocking or major items.
+    - The review confirmed:
+      - the messages carry no data, and unknown ones are ignored;
+      - a message from another tab or any script of the origin can do no more than log the tab out or start a refresh;
+      - concurrent refreshes stay within the SEC D13 grace period, and there are no announcement loops;
+      - the channel lifecycle works under StrictMode;
+      - a single tab behaves as before.
+    - It judged the user-switch redirect worth keeping. The case occurs, for example, when a tab left open past the 8-hour expiry is still showing data and another user logs in in a second tab.
+    - Fixed:
+      - A `logged-in` arriving after a `logged-out`, while a refresh started earlier is still running, joined that refresh, whose result is ignored. The tab stayed logged out with a valid cookie. It now refreshes once more if the joined refresh was ignored and the tab is still logged out.
+      - A login or password change in this tab raises the generation counter, so a refresh still running cannot replace the new login.
+      - A message received while the tab is still checking its login, or could not reach the server, ends the check without "logged out in another tab". That message is only for tabs that were logged in.
+      - A refresh that returns 401 in a tab that is already logged out keeps its message.
+      - A user switch to a user who must change the password goes straight to the password change. The notice is carried there too, and that page gains a status region for it.
+      - The redirect's state is one object per user, because `Navigate` navigates again when its state object changes.
+      - The comment explains why the redirect is tied to the location key: navigations are transitions in React Router.
+      - A new `shared/components/LiveStatus` fills its message in just after it is rendered, because screen readers often do not announce text that is already in a region when the page appears. It is used on the login page, the home page and the password change.
+      - The empty login-page region takes no space.
+      - `setRefreshHandler` forgets a refresh still running, so that one test cannot leave a pending refresh to the next.
+    - Tests added:
+      - the channel closes when the application unmounts;
+      - a message while the login is being checked;
+      - a `logged-out` then `logged-in` with a refresh still running;
+      - a login here not replaced by a late refresh;
+      - a user switch to a user who must change the password;
+      - a logout announced when the server cannot be reached;
+      - the next login after the tab's own expiry returning to the page that was open.
+    - Mutation checks: each of these made the related tests fail:
+      - removing the second refresh;
+      - not raising the counter at a login;
+      - ignoring the password change on a switch;
+      - mentioning another tab during the check;
+      - never filling the status region.
+    - Frontend checks after the fixes: 223 of 223 tests passing, `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors.
+    - Left as they are:
+      - A logout when the server cannot be reached still tells the other tabs (T2). They log out locally, but the cookie may still be valid, and a reload there restores the login.
+      - Some "nothing happens" checks in the tests wait a fixed 20-100 ms.
+      - The navigation notices of the earlier pages (`StatusFeedback` after create and save) are still in their region when the page appears. Moving them to `LiveStatus` is a small follow-up for a later step.
+  - Not yet done: the check with two tabs of a real browser. It needs a browser, so it is left to the developer:
+    - log out in one tab: the other shows the login page with the message at once;
+    - log in in one tab: the other, on the login page, logs in;
+    - change a temporary password in one tab: the other leaves the password change;
+    - the user switch cannot be produced through the screens in a normal session (a logout in one tab now logs out the others, and a new tab picks up the existing login); it is covered by the tests and can be skipped.
+- Open decision: Q-08 (should the backend refuse a question version with unchanged content).
 - Developer action before running the backend locally: set `TECHGAUGE_JWT_SECRET` (for example `openssl rand -base64 32`), `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` in `.env`. The backend does not start without the secret; without the administrator variables it warns that no administrator exists.
 
 ## 5. Blocked
@@ -447,4 +546,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-The developer's check of FRN-04 Step 12 (question content versions) in a browser and the decision on Q-08, then the commit, which completes FRN-04 and QBK-08.
+The developer's check of FRN-05 Step 13 with two browser tabs, then the commit, which completes FRN-05. The decision on Q-08 can be taken at any time.

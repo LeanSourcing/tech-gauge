@@ -2,12 +2,20 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { errorMessage, fieldErrors } from '../../../shared/api/problem'
 import { FormField } from '../../../shared/components/FormField'
+import { LiveStatus } from '../../../shared/components/LiveStatus'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { returnPath } from '../returnPath'
+import type { EndReason } from '../session'
 import { useAuth } from '../useAuth'
 import styles from './AuthPage.module.css'
 
 const FIELDS = ['email', 'password'] as const
+
+const ENDED_MESSAGES: Record<EndReason, string> = {
+  expired: 'Your login has ended. Log in again.',
+  'expired-elsewhere': 'Your login has ended. Log in again.',
+  'logged-out-elsewhere': 'You have been logged out in another tab.',
+}
 
 export function LoginPage() {
   const { state, login } = useAuth()
@@ -59,6 +67,7 @@ export function LoginPage() {
     <main className={styles.page}>
       <div className={styles.card}>
         <h1>Log in to TechGauge</h1>
+        <LiveStatus message={state.status === 'anonymous' && state.ended ? ENDED_MESSAGES[state.ended] : null} className={styles.status} />
         <form noValidate onSubmit={handleSubmit}>
           {formError && <p role="alert">{formError}</p>}
           <FormField

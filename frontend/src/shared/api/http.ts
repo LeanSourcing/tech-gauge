@@ -24,8 +24,10 @@ type RefreshHandler = () => Promise<boolean>
 let refreshHandler: RefreshHandler = async () => false
 let refreshing: Promise<boolean> | null = null
 
+/** Sets how the access token is refreshed. A refresh still running is forgotten (between tests). */
 export function setRefreshHandler(handler: RefreshHandler): void {
   refreshHandler = handler
+  refreshing = null
 }
 
 /**

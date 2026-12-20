@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { errorMessage, fieldErrors } from '../../../shared/api/problem'
 import { FormField } from '../../../shared/components/FormField'
+import { LiveStatus } from '../../../shared/components/LiveStatus'
+import { useNavigationNotice } from '../../../shared/hooks/useNavigationNotice'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../types'
 import { useAuth } from '../useAuth'
 import styles from './AuthPage.module.css'
@@ -19,6 +21,7 @@ export function ChangePasswordPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [changed, setChanged] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [notice] = useNavigationNotice()
   const forced = state.status === 'authenticated' && state.user.mustChangePassword
 
   function validate(): Record<string, string> {
@@ -67,6 +70,7 @@ export function ChangePasswordPage() {
   return (
     <div className={styles.card}>
       <h1 tabIndex={-1}>Change password</h1>
+      <LiveStatus message={notice} className={styles.status} />
       {forced && <p>Your password was set by an administrator. Choose a new password to continue.</p>}
       {changed && (
         <p role="status" className={styles.success}>
