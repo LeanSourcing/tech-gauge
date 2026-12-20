@@ -709,6 +709,7 @@ Update this section as development progresses.
 | Development seed data (Step 14: seniority levels, competencies, engineering roles; migration 007, local profile only) | Done: `648966d` |
 | Numeric identifiers instead of UUIDs (Step 15; migrations 001-007 edited in place, databases reset) | Done: `146853a`; reviewed and checked live; 491 backend and 240 frontend tests passing |
 | Modern visual design (Step 16: Inter font, sidebar layout, design settings in `index.css`, status badges) | Done: `98dc590` and `3e52b21`; reviewed; 244 frontend tests passing; browser check by the developer recommended |
+| Question bank seed data (Step 17: 18 questions, two per competency; migration 008, local profile only) | Implemented and reviewed; uncommitted; 495 backend tests passing |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

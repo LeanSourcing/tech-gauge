@@ -619,7 +619,22 @@ Ticket breakdown happens when the chapter is the next to start.
 
 ## 4. Current work
 
-- No step is in progress.
+- Step 17 (question bank development data) is implemented and reviewed; uncommitted. Approved by the developer on 2026-12-20.
+  - New migration `008-seed-question-bank.yaml`, context `seed` (applied only with the local profile), included after 007. Migration 007 is not changed: it is already applied in the developer's database.
+  - 18 questions, two for each seeded competency, covering all five question types and all four difficulties (one Basic), each with one to three seniority levels, two or three tags, a full five-level rubric, follow-up questions and, for three of them, a practical scenario.
+  - 15 Active, 2 Draft (virtual threads, mentoring) and 1 Archived (memory leak), so all three badges appear. "How G1 garbage collection works" has two versions, so the version history has something to show. Creation dates are spread over the last 60 days.
+  - Rows are found by title, competency name and level code, never by ID. Statements are not split, so the texts may contain semicolons. The rollback deletes the seeded questions by title, with their versions, follow-ups, tags and levels.
+  - Tests: `DevelopmentSeedTests` has 3 new tests: two questions for every active competency and all three statuses; every question complete (a level, a tag, one version for each number up to the current one, the row version matching); a seeded question read through `GET /api/v1/questions/{id}`. The class also rolls back the changesets and applies them again (`test-rollback-on-update`).
+  - Review of Step 17 on 2026-12-20: APPROVED WITH COMMENTS, no blocking or major items. The reviewer checked every row against the application's rules (lengths, tag format and count, durations, follow-up count), the timestamps, the SQL and the rollback order, and found no factual errors in the content. Fixed:
+    - The backlog claimed four difficulties while the seed had three: "Race condition in a counter" is now Basic.
+    - Row versions now match what `QuestionService` would leave: a question starts as a draft with version 0, and each status change and each added version adds 1. Active questions have 1, the archived one 2 (with a later update date), and the G1 question 2. The test that restated the old, wrong rule now checks this rule.
+    - The tests count every intended row (18 questions, 37 level links, 45 tags, 19 versions, 21 follow-ups), the statuses (15 Active, 1 Archived, 2 Draft), the difficulties, and a follow-up for every current version, so a typo that drops rows fails a test.
+    - A precondition skips the changeset (marked as run, with a message) if a question with a seeded title already exists, so the seed never attaches data to a question the developer created. The comment, `database-design.md` and this entry state that the rollback deletes by title.
+    - Content: the N+1 follow-up now says that a join fetch of a collection breaks pagination; the virtual threads question compares them with a fixed thread pool and says they are not pooled; the two leadership questions for leads and principals are Advanced.
+    - `database-design.md` describes migration 008; the roadmap has a Step 17 row.
+  - Not tested: the precondition's skip path (it would need a database with a clashing title before the seed runs). The check itself runs in every seeded test database.
+  - Checks after the fixes: `./gradlew build` passing, 495 backend tests (`DevelopmentSeedTests` 8).
+  - Not yet applied to the developer's database: Liquibase applies it when the backend restarts. Checked on 2026-12-20: `databasechangelog` has 007 only, and `question` is empty.
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.

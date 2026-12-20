@@ -1,0 +1,331 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-seed-question-bank
+      author: techgauge
+      context: seed
+      preConditions:
+        - onFail: MARK_RAN
+        - onFailMessage: >-
+            A question with a seeded title already exists, so the question bank seed was skipped and marked as run.
+        - sqlCheck:
+            expectedResult: 0
+            sql: |-
+              select count(*) from question where title in (
+                  'How G1 garbage collection works',
+                  'Diagnosing a memory leak',
+                  'Transaction propagation and self-invocation',
+                  'Securing a REST endpoint by role',
+                  'Race condition in a counter',
+                  'Virtual threads versus a thread pool',
+                  'Designing an order schema with constraints',
+                  'Finding and fixing an N+1 query',
+                  'Idempotent payment processing with retries',
+                  'Choosing consistency for an inventory service',
+                  'Designing a URL shortener',
+                  'Designing a rate limiter',
+                  'Zero-downtime deployment',
+                  'Investigating a production incident',
+                  'Storing passwords and tokens safely',
+                  'Reviewing code for injection and access-control flaws',
+                  'Handling a technical disagreement in the team',
+                  'Mentoring a struggling developer'
+              )
+      comment: >-
+        Development data: 18 questions, two for each competency of changeset 007, with their seniority levels,
+        tags, versions and follow-up questions. Applied only with the Liquibase context "seed" (local profile).
+        Rows are found by title, name or code, never by ID. Skipped if a question with a seeded title already
+        exists. The rollback deletes questions by title, so it would also delete a later question with a seeded
+        title. Statements are not split, so that texts may contain semicolons.
+      changes:
+        - sql:
+            comment: Questions, found later by title; the competency by name.
+            splitStatements: false
+            sql: |-
+              insert into question (title, competency_id, question_type, difficulty, estimated_duration_minutes, status,
+                  current_version_number, version, created_at, updated_at)
+              select v.title, c.id, v.question_type, v.difficulty, v.minutes, v.status, v.current_version, v.row_version,
+                  now() - make_interval(days => v.created_days), now() - make_interval(days => v.updated_days)
+              from (values
+                  ('How G1 garbage collection works', 'Java and JVM', 'THEORETICAL', 'ADVANCED', 15, 'ACTIVE', 2, 2, 30, 7),
+                  ('Diagnosing a memory leak', 'Java and JVM', 'CODING', 'ADVANCED', 30, 'ARCHIVED', 1, 2, 60, 21),
+                  ('Transaction propagation and self-invocation', 'Spring Framework', 'THEORETICAL', 'INTERMEDIATE', 15, 'ACTIVE', 1, 1, 20, 20),
+                  ('Securing a REST endpoint by role', 'Spring Framework', 'CODING', 'INTERMEDIATE', 25, 'ACTIVE', 1, 1, 20, 20),
+                  ('Race condition in a counter', 'Concurrency', 'CODING', 'BASIC', 20, 'ACTIVE', 1, 1, 15, 15),
+                  ('Virtual threads versus a thread pool', 'Concurrency', 'THEORETICAL', 'ADVANCED', 15, 'DRAFT', 1, 0, 3, 3),
+                  ('Designing an order schema with constraints', 'Database Design', 'SYSTEM_DESIGN', 'INTERMEDIATE', 30, 'ACTIVE', 1, 1, 25, 25),
+                  ('Finding and fixing an N+1 query', 'Database Design', 'CODING', 'INTERMEDIATE', 20, 'ACTIVE', 1, 1, 25, 25),
+                  ('Idempotent payment processing with retries', 'Distributed Systems', 'SYSTEM_DESIGN', 'ADVANCED', 40, 'ACTIVE', 1, 1, 18, 18),
+                  ('Choosing consistency for an inventory service', 'Distributed Systems', 'ARCHITECTURE_DECISION', 'EXPERT', 35, 'ACTIVE', 1, 1, 18, 18),
+                  ('Designing a URL shortener', 'System Design', 'SYSTEM_DESIGN', 'INTERMEDIATE', 45, 'ACTIVE', 1, 1, 40, 40),
+                  ('Designing a rate limiter', 'System Design', 'SYSTEM_DESIGN', 'ADVANCED', 40, 'ACTIVE', 1, 1, 40, 40),
+                  ('Zero-downtime deployment', 'Cloud and DevOps', 'ARCHITECTURE_DECISION', 'ADVANCED', 30, 'ACTIVE', 1, 1, 12, 12),
+                  ('Investigating a production incident', 'Cloud and DevOps', 'BEHAVIORAL_LEADERSHIP', 'INTERMEDIATE', 20, 'ACTIVE', 1, 1, 12, 12),
+                  ('Storing passwords and tokens safely', 'Security', 'THEORETICAL', 'INTERMEDIATE', 15, 'ACTIVE', 1, 1, 10, 10),
+                  ('Reviewing code for injection and access-control flaws', 'Security', 'CODING', 'ADVANCED', 25, 'ACTIVE', 1, 1, 10, 10),
+                  ('Handling a technical disagreement in the team', 'Leadership', 'BEHAVIORAL_LEADERSHIP', 'ADVANCED', 20, 'ACTIVE', 1, 1, 8, 8),
+                  ('Mentoring a struggling developer', 'Leadership', 'BEHAVIORAL_LEADERSHIP', 'ADVANCED', 20, 'DRAFT', 1, 0, 2, 2)
+              ) as v (title, competency, question_type, difficulty, minutes, status, current_version, row_version,
+                  created_days, updated_days)
+              join competency c on c.name = v.competency and c.active
+        - sql:
+            splitStatements: false
+            sql: |-
+              insert into question_seniority_level (question_id, seniority_level_id)
+              select q.id, s.id from (values
+                  ('How G1 garbage collection works', 'SENIOR'),
+                  ('How G1 garbage collection works', 'LEAD'),
+                  ('Diagnosing a memory leak', 'SENIOR'),
+                  ('Transaction propagation and self-invocation', 'MEDIOR'),
+                  ('Transaction propagation and self-invocation', 'SENIOR'),
+                  ('Securing a REST endpoint by role', 'MEDIOR'),
+                  ('Securing a REST endpoint by role', 'SENIOR'),
+                  ('Race condition in a counter', 'MEDIOR'),
+                  ('Race condition in a counter', 'SENIOR'),
+                  ('Virtual threads versus a thread pool', 'SENIOR'),
+                  ('Virtual threads versus a thread pool', 'LEAD'),
+                  ('Designing an order schema with constraints', 'MEDIOR'),
+                  ('Designing an order schema with constraints', 'SENIOR'),
+                  ('Finding and fixing an N+1 query', 'MEDIOR'),
+                  ('Finding and fixing an N+1 query', 'SENIOR'),
+                  ('Idempotent payment processing with retries', 'SENIOR'),
+                  ('Idempotent payment processing with retries', 'LEAD'),
+                  ('Choosing consistency for an inventory service', 'LEAD'),
+                  ('Choosing consistency for an inventory service', 'PRINCIPAL'),
+                  ('Designing a URL shortener', 'SENIOR'),
+                  ('Designing a URL shortener', 'LEAD'),
+                  ('Designing a rate limiter', 'SENIOR'),
+                  ('Designing a rate limiter', 'LEAD'),
+                  ('Zero-downtime deployment', 'SENIOR'),
+                  ('Zero-downtime deployment', 'LEAD'),
+                  ('Investigating a production incident', 'MEDIOR'),
+                  ('Investigating a production incident', 'SENIOR'),
+                  ('Investigating a production incident', 'LEAD'),
+                  ('Storing passwords and tokens safely', 'MEDIOR'),
+                  ('Storing passwords and tokens safely', 'SENIOR'),
+                  ('Reviewing code for injection and access-control flaws', 'SENIOR'),
+                  ('Reviewing code for injection and access-control flaws', 'LEAD'),
+                  ('Handling a technical disagreement in the team', 'SENIOR'),
+                  ('Handling a technical disagreement in the team', 'LEAD'),
+                  ('Handling a technical disagreement in the team', 'PRINCIPAL'),
+                  ('Mentoring a struggling developer', 'LEAD'),
+                  ('Mentoring a struggling developer', 'PRINCIPAL')
+              ) as v (title, level)
+              join question q on q.title = v.title
+              join seniority_level s on s.code = v.level
+        - sql:
+            splitStatements: false
+            sql: |-
+              insert into question_tag (question_id, tag)
+              select q.id, v.tag from (values
+                  ('How G1 garbage collection works', 'jvm'),
+                  ('How G1 garbage collection works', 'garbage-collection'),
+                  ('Diagnosing a memory leak', 'jvm'),
+                  ('Diagnosing a memory leak', 'memory'),
+                  ('Diagnosing a memory leak', 'troubleshooting'),
+                  ('Transaction propagation and self-invocation', 'spring'),
+                  ('Transaction propagation and self-invocation', 'transactions'),
+                  ('Securing a REST endpoint by role', 'spring'),
+                  ('Securing a REST endpoint by role', 'security'),
+                  ('Securing a REST endpoint by role', 'rest'),
+                  ('Race condition in a counter', 'concurrency'),
+                  ('Race condition in a counter', 'threads'),
+                  ('Virtual threads versus a thread pool', 'concurrency'),
+                  ('Virtual threads versus a thread pool', 'virtual-threads'),
+                  ('Virtual threads versus a thread pool', 'java-21'),
+                  ('Designing an order schema with constraints', 'sql'),
+                  ('Designing an order schema with constraints', 'schema-design'),
+                  ('Designing an order schema with constraints', 'postgresql'),
+                  ('Finding and fixing an N+1 query', 'sql'),
+                  ('Finding and fixing an N+1 query', 'jpa'),
+                  ('Finding and fixing an N+1 query', 'performance'),
+                  ('Idempotent payment processing with retries', 'idempotency'),
+                  ('Idempotent payment processing with retries', 'payments'),
+                  ('Idempotent payment processing with retries', 'messaging'),
+                  ('Choosing consistency for an inventory service', 'consistency'),
+                  ('Choosing consistency for an inventory service', 'architecture-decision'),
+                  ('Designing a URL shortener', 'system-design'),
+                  ('Designing a URL shortener', 'scalability'),
+                  ('Designing a URL shortener', 'caching'),
+                  ('Designing a rate limiter', 'system-design'),
+                  ('Designing a rate limiter', 'rate-limiting'),
+                  ('Zero-downtime deployment', 'deployment'),
+                  ('Zero-downtime deployment', 'kubernetes'),
+                  ('Zero-downtime deployment', 'database-migration'),
+                  ('Investigating a production incident', 'incident'),
+                  ('Investigating a production incident', 'observability'),
+                  ('Storing passwords and tokens safely', 'security'),
+                  ('Storing passwords and tokens safely', 'authentication'),
+                  ('Reviewing code for injection and access-control flaws', 'security'),
+                  ('Reviewing code for injection and access-control flaws', 'code-review'),
+                  ('Reviewing code for injection and access-control flaws', 'owasp'),
+                  ('Handling a technical disagreement in the team', 'leadership'),
+                  ('Handling a technical disagreement in the team', 'communication'),
+                  ('Mentoring a struggling developer', 'leadership'),
+                  ('Mentoring a struggling developer', 'mentoring')
+              ) as v (title, tag)
+              join question q on q.title = v.title
+        - sql:
+            comment: Every version of each question; the question keeps the number of its current one.
+            splitStatements: false
+            sql: |-
+              insert into question_version (question_id, version_number, question_text, expected_answer, rubric_score_1,
+                  rubric_score_2, rubric_score_3, rubric_score_4, rubric_score_5, practical_scenario, created_at)
+              select q.id, v.version_number, v.question_text, v.expected_answer, v.score_1, v.score_2, v.score_3, v.score_4,
+                  v.score_5, v.practical_scenario, now() - make_interval(days => v.age_days)
+              from (values
+                  ('How G1 garbage collection works', 1, 'Explain how the G1 garbage collector organises the heap and decides what to collect.', 'G1 divides the heap into equal regions that are eden, survivor, old or humongous. Young collections evacuate eden and survivor regions. Concurrent marking finds live data in old regions, and mixed collections then evacuate the old regions with the most garbage first, within a pause-time goal.', 'Does not know what a garbage collector does.', 'Knows that the JVM frees unused objects, but not how G1 works.', 'Knows generations and young collections.', 'Explains regions, concurrent marking and mixed collections.', 'Also explains pause-time goals, humongous objects and when to choose another collector.', null, 30),
+                  ('How G1 garbage collection works', 2, 'Explain how the G1 garbage collector organises the heap and decides what to collect. How would you tell from the logs that it struggles?', 'G1 divides the heap into equal regions that are eden, survivor, old or humongous. Young collections evacuate eden and survivor regions. Concurrent marking finds live data in old regions, and mixed collections then evacuate the old regions with the most garbage first, within a pause-time goal. Signs of trouble in the logs: to-space exhausted, full GCs, pauses well above the goal, or many humongous allocations.', 'Does not know what a garbage collector does.', 'Knows that the JVM frees unused objects, but not how G1 works.', 'Knows generations and young collections.', 'Explains regions, concurrent marking and mixed collections, and reads basic GC logs.', 'Also explains pause-time goals, humongous objects and tuning based on the logs.', null, 7),
+                  ('Diagnosing a memory leak', 1, 'A service slowly runs out of heap over several days. How do you find the cause, and what do you look for in the code?', 'Confirm the trend with GC logs or metrics, take heap dumps some time apart and compare them (for example in Eclipse MAT), and follow the dominator tree to the objects that keep growing. Typical causes: unbounded caches or maps, listeners that are never removed, ThreadLocals in pooled threads, and static collections.', 'Would only restart the service or add memory.', 'Knows heap dumps exist but not how to use them.', 'Takes and reads a heap dump to find large objects.', 'Compares dumps over time and names typical causes.', 'Also prevents recurrence: bounded caches, alerts, and a test that reproduces the leak.', 'The heap of an order service grows by about 200 MB a day and the service restarts every weekend with OutOfMemoryError.', 60),
+                  ('Transaction propagation and self-invocation', 1, 'A method annotated with @Transactional(propagation = REQUIRES_NEW) is called from another method of the same bean, and it does not start a new transaction. Why, and how do you fix it?', 'Spring applies @Transactional through a proxy. A call from one method of the bean to another does not go through the proxy, so the annotation is ignored. Fixes: move the method to another bean, or use TransactionTemplate for the inner work.', 'Does not know what @Transactional does.', 'Knows that it starts a transaction, but not the proxy.', 'Explains the proxy and why self-invocation bypasses it.', 'Gives a clean fix and explains the propagation types.', 'Also discusses rollback rules, read-only transactions and testing the behaviour.', null, 20),
+                  ('Securing a REST endpoint by role', 1, 'Only users with the role HR may create candidates through POST /api/v1/candidates. Show how you would enforce this in Spring Security and how you would test it.', 'Either a request matcher in the security filter chain or method security with @PreAuthorize("hasRole(''HR'')"), deny by default for everything else, and MockMvc tests for an HR user (201), another role (403) and an anonymous request (401).', 'Would only hide the button in the frontend.', 'Knows Spring Security, but not how to restrict by role.', 'Restricts the endpoint correctly.', 'Restricts it and tests allowed, forbidden and anonymous requests.', 'Also explains deny by default, the ROLE_ prefix and keeping the rules in one place.', null, 20),
+                  ('Race condition in a counter', 1, 'A request counter is a plain long field incremented by many threads, and the total is too low. Explain why and fix it.', 'count++ is a read, an add and a write, so concurrent increments overwrite each other. Fixes: AtomicLong or LongAdder (better under heavy contention), or synchronization. volatile alone does not help.', 'Does not see a problem.', 'Suspects threads but cannot explain the cause.', 'Explains the lost update and fixes it with synchronization.', 'Uses AtomicLong or LongAdder and explains why volatile is not enough.', 'Also compares the options under contention and writes a test that shows the problem.', null, 15),
+                  ('Virtual threads versus a thread pool', 1, 'When do virtual threads help a service compared with a fixed thread pool, and when do they not?', 'They help with many concurrent tasks that mostly wait on I/O, because blocking a virtual thread is cheap. They do not make CPU-bound work faster, and pinning (for example blocking inside synchronized code on older JDKs) or limited downstream resources such as a connection pool still limit throughput. Virtual threads are not pooled: create one per task (for example Executors.newVirtualThreadPerTaskExecutor()) and limit concurrency with a semaphore instead of a pool size.', 'Does not know virtual threads.', 'Knows they are lightweight, but not when they help.', 'Explains the benefit for blocking I/O.', 'Also explains CPU-bound work, pinning, resource limits and why they are not pooled.', 'Also explains how to migrate safely and what to measure.', null, 3),
+                  ('Designing an order schema with constraints', 1, 'Design the tables for customers, orders and order lines in PostgreSQL. Which constraints and indexes would you add?', 'customer, customer_order (foreign key to customer, status with a check constraint, created timestamp) and order_line (foreign key to the order, product, quantity > 0, price >= 0, unique line number per order). Index the foreign keys and the columns used for searching, and keep the price on the line so that later price changes do not change old orders.', 'Puts everything in one table.', 'Splits the tables but adds no constraints.', 'Uses primary and foreign keys and sensible types.', 'Adds check and unique constraints and indexes the foreign keys.', 'Also keeps historical prices and explains the trade-offs of the design.', null, 25),
+                  ('Finding and fixing an N+1 query', 1, 'A page that lists 50 orders with their customer names runs 51 queries. Explain why and fix it with JPA.', 'Loading the orders runs one query, and reading each lazy customer runs one more per order. Fixes: a join fetch or an entity graph, a DTO projection with a join, or batch fetching. Check the result with SQL logging or a statement count in a test.', 'Does not see a problem.', 'Notices many queries but cannot explain them.', 'Explains lazy loading and fixes it with a join fetch.', 'Chooses between join fetch, projection and batch fetching.', 'Also guards against it with a test that counts statements.', null, 25),
+                  ('Idempotent payment processing with retries', 1, 'A payment service receives requests from clients that retry on timeouts. Design it so that a payment is never charged twice.', 'Clients send an idempotency key. The service stores the key with the result in the same transaction as the payment, and returns the stored result for a repeated key. Calls to the payment provider also use an idempotency key, and an outbox publishes events reliably.', 'Assumes the network is reliable.', 'Knows retries cause duplicates, but has no design.', 'Uses an idempotency key stored with the result.', 'Covers concurrent duplicates, the provider call and timeouts.', 'Also covers the outbox, key expiry and how to reconcile with the provider.', 'A mobile app retries a payment after a timeout, but the first request has already reached the provider.', 18),
+                  ('Choosing consistency for an inventory service', 1, 'An online shop shows stock levels on product pages and reserves stock at checkout. Which parts need strong consistency, and which can be eventually consistent? Justify the decision.', 'Reserving stock at checkout needs strong consistency (a conditional update or a lock on the stock row) so that it cannot be oversold. The stock shown on product pages can be eventually consistent and cached. The decision should name the cost: overselling versus latency and availability.', 'Wants everything strongly consistent without reason.', 'Knows the terms but cannot apply them.', 'Separates reservation from display correctly.', 'Justifies the choice with its costs and failure cases.', 'Also records the decision with alternatives and how it would be revisited.', null, 18),
+                  ('Designing a URL shortener', 1, 'Design a URL shortener that creates 1,000 links a second and serves 100,000 redirects a second.', 'Clarify requirements first. Generate short codes from a counter encoded in base 62 or from random values with a collision check. Store code and target in a key-value store or a partitioned database, put a cache in front of the reads, and use 301 or 302 redirects on purpose. Discuss analytics, expiry and abuse.', 'Starts coding without clarifying requirements.', 'Describes a single server and database.', 'Gives a working design with code generation and storage.', 'Sizes the system and adds caching and partitioning.', 'Also covers failure, abuse, analytics and the trade-offs of each choice.', null, 40),
+                  ('Designing a rate limiter', 1, 'Design a rate limiter for a public API that allows each client 100 requests a minute, across many API servers.', 'Choose an algorithm (token bucket or sliding window), keep the counters in a shared store such as Redis with atomic operations, decide what happens when the store is down (fail open or closed), and return 429 with Retry-After.', 'Has no design.', 'Counts requests on one server only.', 'Uses a shared counter with a fixed window.', 'Chooses an algorithm, makes updates atomic and returns 429.', 'Also covers store failure, latency, fairness and limits per plan.', null, 40),
+                  ('Zero-downtime deployment', 1, 'How do you deploy a new version of a service and its database migration without downtime?', 'Rolling or blue-green deployment with readiness checks and graceful shutdown. Database changes in backward-compatible steps (expand, migrate, contract), so that the old and new versions both work during the rollout, and a tested rollback.', 'Stops the service to deploy.', 'Knows rolling deployments, but not the database side.', 'Uses readiness checks and a rolling or blue-green deployment.', 'Also makes the migration backward compatible.', 'Also covers rollback, feature flags and monitoring the rollout.', 'A column must be renamed in a table that the running version reads on every request.', 12),
+                  ('Investigating a production incident', 1, 'Tell me about a production incident you investigated. How did you find the cause, and what changed afterwards?', 'A good answer follows the situation, the steps (metrics, logs, traces, recent changes), the communication during the incident, the fix and the follow-up: a blameless review and changes that prevent it from happening again.', 'Has no example, or blames others.', 'Describes the incident but not the investigation.', 'Describes a structured investigation.', 'Also describes communication and the fix.', 'Also describes a blameless review and lasting improvements.', null, 12),
+                  ('Storing passwords and tokens safely', 1, 'How should an application store user passwords and refresh tokens?', 'Passwords with a slow, salted hash such as bcrypt or Argon2, never encrypted or in plain text. Refresh tokens are random values stored only as a hash, rotated on use, with expiry and revocation. Secrets for signing come from configuration, not from the code.', 'Would store passwords in plain text or encrypted.', 'Knows hashing, but uses a fast hash.', 'Uses a slow salted hash for passwords.', 'Also hashes refresh tokens and rotates them.', 'Also covers revocation, reuse detection and handling of signing keys.', null, 10),
+                  ('Reviewing code for injection and access-control flaws', 1, 'In a code review you find a query built by concatenating a request parameter, and an endpoint that returns any order by its ID. What do you point out, and how should they be fixed?', 'The query allows SQL injection: use bind parameters. The endpoint allows anyone to read other users'' orders by trying IDs (broken access control): check on the backend that the caller may see that order. Add tests for both.', 'Sees no problem.', 'Sees one of the two problems.', 'Explains both and how to fix them.', 'Also asks for tests and checks similar code.', 'Also explains why guessable IDs make the access check essential.', null, 10),
+                  ('Handling a technical disagreement in the team', 1, 'Tell me about a time when two engineers strongly disagreed on a technical approach. What did you do?', 'A good answer shows listening to both sides, making the criteria explicit (for example cost, risk and time), using data or a small experiment where possible, making and recording a decision, and keeping the relationship intact.', 'Avoided the conflict or decided alone without explanation.', 'Describes the conflict but not how it was resolved.', 'Facilitated a discussion and reached a decision.', 'Used explicit criteria or data and recorded the decision.', 'Also followed up on the outcome and on the people involved.', null, 8),
+                  ('Mentoring a struggling developer', 1, 'A developer in your team keeps missing estimates and their pull requests need many rounds of review. How do you help them?', 'Talk privately to understand the cause, agree on concrete goals, break work into smaller pieces, pair on difficult tasks, give specific and timely feedback, and check progress regularly, involving the manager if needed.', 'Would only report them to the manager.', 'Offers general advice only.', 'Finds the cause and agrees on concrete steps.', 'Supports them with pairing, smaller tasks and regular feedback.', 'Also measures progress and adapts the approach.', null, 2)
+              ) as v (title, version_number, question_text, expected_answer, score_1, score_2, score_3, score_4, score_5,
+                  practical_scenario, age_days)
+              join question q on q.title = v.title
+        - sql:
+            splitStatements: false
+            sql: |-
+              insert into question_version_follow_up (question_version_id, position, text)
+              select qv.id, v.position, v.text from (values
+                  ('How G1 garbage collection works', 1, 0, 'What changes with ZGC?'),
+                  ('How G1 garbage collection works', 2, 0, 'What changes with ZGC?'),
+                  ('How G1 garbage collection works', 2, 1, 'Which JVM options would you look at first?'),
+                  ('Diagnosing a memory leak', 1, 0, 'How would you reproduce it in a test environment?'),
+                  ('Transaction propagation and self-invocation', 1, 0, 'Which exceptions cause a rollback by default?'),
+                  ('Securing a REST endpoint by role', 1, 0, 'Where would you keep the rule if ten endpoints need it?'),
+                  ('Race condition in a counter', 1, 0, 'When would you choose LongAdder over AtomicLong?'),
+                  ('Virtual threads versus a thread pool', 1, 0, 'What happens to a ThreadLocal cache with a million virtual threads?'),
+                  ('Designing an order schema with constraints', 1, 0, 'How would you model an order whose status history must be kept?'),
+                  ('Finding and fixing an N+1 query', 1, 0, 'Why can a join fetch of a collection, such as the order lines, break pagination?'),
+                  ('Idempotent payment processing with retries', 1, 0, 'How long would you keep the keys?'),
+                  ('Idempotent payment processing with retries', 1, 1, 'What if two identical requests arrive at the same moment?'),
+                  ('Choosing consistency for an inventory service', 1, 0, 'How would you handle a reservation that is never paid?'),
+                  ('Designing a URL shortener', 1, 0, 'How would you avoid two servers creating the same code?'),
+                  ('Designing a rate limiter', 1, 0, 'What do you do if Redis is unavailable?'),
+                  ('Zero-downtime deployment', 1, 0, 'How do you roll back if the new version fails after the migration?'),
+                  ('Investigating a production incident', 1, 0, 'What would you do differently now?'),
+                  ('Storing passwords and tokens safely', 1, 0, 'Why is a fast hash such as SHA-256 not enough for passwords?'),
+                  ('Reviewing code for injection and access-control flaws', 1, 0, 'Would random IDs instead of numbers fix the second problem?'),
+                  ('Handling a technical disagreement in the team', 1, 0, 'What if you had been one of the two engineers?'),
+                  ('Mentoring a struggling developer', 1, 0, 'How do you give feedback that is hard to hear?')
+              ) as v (title, version_number, position, text)
+              join question q on q.title = v.title
+              join question_version qv on qv.question_id = q.id and qv.version_number = v.version_number
+      rollback:
+        - sql:
+            splitStatements: true
+            sql: |-
+              delete from question_version_follow_up where question_version_id in
+                  (select id from question_version where question_id in (select id from question where title in (
+                  'How G1 garbage collection works',
+                  'Diagnosing a memory leak',
+                  'Transaction propagation and self-invocation',
+                  'Securing a REST endpoint by role',
+                  'Race condition in a counter',
+                  'Virtual threads versus a thread pool',
+                  'Designing an order schema with constraints',
+                  'Finding and fixing an N+1 query',
+                  'Idempotent payment processing with retries',
+                  'Choosing consistency for an inventory service',
+                  'Designing a URL shortener',
+                  'Designing a rate limiter',
+                  'Zero-downtime deployment',
+                  'Investigating a production incident',
+                  'Storing passwords and tokens safely',
+                  'Reviewing code for injection and access-control flaws',
+                  'Handling a technical disagreement in the team',
+                  'Mentoring a struggling developer'
+              )));
+              delete from question_version where question_id in (select id from question where title in (
+                  'How G1 garbage collection works',
+                  'Diagnosing a memory leak',
+                  'Transaction propagation and self-invocation',
+                  'Securing a REST endpoint by role',
+                  'Race condition in a counter',
+                  'Virtual threads versus a thread pool',
+                  'Designing an order schema with constraints',
+                  'Finding and fixing an N+1 query',
+                  'Idempotent payment processing with retries',
+                  'Choosing consistency for an inventory service',
+                  'Designing a URL shortener',
+                  'Designing a rate limiter',
+                  'Zero-downtime deployment',
+                  'Investigating a production incident',
+                  'Storing passwords and tokens safely',
+                  'Reviewing code for injection and access-control flaws',
+                  'Handling a technical disagreement in the team',
+                  'Mentoring a struggling developer'
+              ));
+              delete from question_tag where question_id in (select id from question where title in (
+                  'How G1 garbage collection works',
+                  'Diagnosing a memory leak',
+                  'Transaction propagation and self-invocation',
+                  'Securing a REST endpoint by role',
+                  'Race condition in a counter',
+                  'Virtual threads versus a thread pool',
+                  'Designing an order schema with constraints',
+                  'Finding and fixing an N+1 query',
+                  'Idempotent payment processing with retries',
+                  'Choosing consistency for an inventory service',
+                  'Designing a URL shortener',
+                  'Designing a rate limiter',
+                  'Zero-downtime deployment',
+                  'Investigating a production incident',
+                  'Storing passwords and tokens safely',
+                  'Reviewing code for injection and access-control flaws',
+                  'Handling a technical disagreement in the team',
+                  'Mentoring a struggling developer'
+              ));
+              delete from question_seniority_level where question_id in (select id from question where title in (
+                  'How G1 garbage collection works',
+                  'Diagnosing a memory leak',
+                  'Transaction propagation and self-invocation',
+                  'Securing a REST endpoint by role',
+                  'Race condition in a counter',
+                  'Virtual threads versus a thread pool',
+                  'Designing an order schema with constraints',
+                  'Finding and fixing an N+1 query',
+                  'Idempotent payment processing with retries',
+                  'Choosing consistency for an inventory service',
+                  'Designing a URL shortener',
+                  'Designing a rate limiter',
+                  'Zero-downtime deployment',
+                  'Investigating a production incident',
+                  'Storing passwords and tokens safely',
+                  'Reviewing code for injection and access-control flaws',
+                  'Handling a technical disagreement in the team',
+                  'Mentoring a struggling developer'
+              ));
+              delete from question where title in (
+                  'How G1 garbage collection works',
+                  'Diagnosing a memory leak',
+                  'Transaction propagation and self-invocation',
+                  'Securing a REST endpoint by role',
+                  'Race condition in a counter',
+                  'Virtual threads versus a thread pool',
+                  'Designing an order schema with constraints',
+                  'Finding and fixing an N+1 query',
+                  'Idempotent payment processing with retries',
+                  'Choosing consistency for an inventory service',
+                  'Designing a URL shortener',
+                  'Designing a rate limiter',
+                  'Zero-downtime deployment',
+                  'Investigating a production incident',
+                  'Storing passwords and tokens safely',
+                  'Reviewing code for injection and access-control flaws',
+                  'Handling a technical disagreement in the team',
+                  'Mentoring a struggling developer'
+              )

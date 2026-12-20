@@ -16,8 +16,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * The development data (changeset 007, context "seed", turned on by the local profile). This context has its own
- * database container, so the data never reaches the other tests. The changeset is also rolled back and applied again.
+ * The development data (changesets 007 and 008, context "seed", turned on by the local profile). This context has its
+ * own database container, so the data never reaches the other tests. The changesets are also rolled back and applied
+ * again.
  */
 @SpringBootTest(properties = {"spring.liquibase.contexts=main,seed", "spring.liquibase.test-rollback-on-update=true"})
 @AutoConfigureMockMvc
@@ -79,6 +80,76 @@ class DevelopmentSeedTests {
         } finally {
             jdbcTemplate.update("delete from seniority_level where id = ?", id);
         }
+    }
+
+    @Test
+    void seedsTwoQuestionsForEveryCompetency() {
+        assertThat(jdbcTemplate.queryForList("""
+                select count(q.id) from competency c left join question q on q.competency_id = c.id
+                where c.active group by c.id
+                """, Integer.class)).hasSize(9).containsOnly(2);
+        assertThat(jdbcTemplate.queryForList(
+                "select status || ' ' || count(*) from question group by status order by status", String.class))
+                .containsExactly("ACTIVE 15", "ARCHIVED 1", "DRAFT 2");
+        assertThat(jdbcTemplate.queryForList("select distinct difficulty from question", String.class))
+                .containsExactlyInAnyOrder("BASIC", "INTERMEDIATE", "ADVANCED", "EXPERT");
+    }
+
+    @Test
+    void seedsEveryIntendedRow() {
+        // The seed joins on titles and codes, so a typo would drop rows without an error: count them all
+        assertThat(jdbcTemplate.queryForObject("""
+                select (select count(*) from question) || ' ' || (select count(*) from question_seniority_level)
+                    || ' ' || (select count(*) from question_tag) || ' ' || (select count(*) from question_version)
+                    || ' ' || (select count(*) from question_version_follow_up)
+                """, String.class)).isEqualTo("18 37 45 19 21");
+        // Every current version has at least one follow-up question
+        assertThat(jdbcTemplate.queryForObject("""
+                select count(*) from question q
+                join question_version v on v.question_id = q.id and v.version_number = q.current_version_number
+                where not exists (select 1 from question_version_follow_up f where f.question_version_id = v.id)
+                """, Integer.class)).isZero();
+    }
+
+    @Test
+    void everySeededQuestionIsComplete() {
+        // Each question has a seniority level, a tag, and one version per number up to its current one
+        assertThat(jdbcTemplate.queryForObject("""
+                select count(*) from question q
+                where not exists (select 1 from question_seniority_level l where l.question_id = q.id)
+                   or not exists (select 1 from question_tag t where t.question_id = q.id)
+                   or (select count(*) from question_version v where v.question_id = q.id) <> q.current_version_number
+                   or not exists (select 1 from question_version v
+                                  where v.question_id = q.id and v.version_number = q.current_version_number)
+                """, Integer.class)).isZero();
+        // Row versions as QuestionService leaves them: a question starts as a draft with version 0, and each status
+        // change and each added version adds 1. The seed's path is draft, then active, then (if archived) archived.
+        assertThat(jdbcTemplate.queryForObject("""
+                select count(*) from question
+                where version <> current_version_number - 1
+                    + case status when 'DRAFT' then 0 when 'ACTIVE' then 1 else 2 end
+                   or updated_at < created_at
+                   or (status = 'ARCHIVED' and updated_at = created_at)
+                """, Integer.class)).isZero();
+        // One question has a history of two versions
+        assertThat(jdbcTemplate.queryForList("select title from question where current_version_number > 1",
+                String.class)).containsExactly("How G1 garbage collection works");
+    }
+
+    @Test
+    void questionsAreReadableThroughTheApi() throws Exception {
+        Long question = jdbcTemplate.queryForObject(
+                "select id from question where title = 'How G1 garbage collection works'", Long.class);
+
+        mockMvc.perform(get("/api/v1/questions/" + question).with(user("test").roles("TECHNICAL_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.competency.name").value("Java and JVM"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.seniorityLevels.length()").value(2))
+                .andExpect(jsonPath("$.currentVersionNumber").value(2))
+                .andExpect(jsonPath("$.currentVersion.versionNumber").value(2))
+                .andExpect(jsonPath("$.currentVersion.rubric.score5").exists())
+                .andExpect(jsonPath("$.currentVersion.followUpQuestions.length()").value(2));
     }
 
     @Test

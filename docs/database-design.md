@@ -29,6 +29,7 @@ Use database constraints to enforce important invariants.
 All database schema changes must be managed through Liquibase.
 
 Development data (decided by the developer on 2026-12-20) is a Liquibase changeset with the context `seed`: migration 007 (`007-seed-development-data.yaml`) inserts five seniority levels, the nine competencies of `CLAUDE.md` and the four target engineering roles. It finds rows by code or name, not by ID, so that the identity columns number all rows and later rows do not collide with seeded ones; its rollback deletes the rows by code or name.
+- Migration 008 (`008-seed-question-bank.yaml`, Step 17) adds 18 questions, two for each seeded competency, with their seniority levels, tags, versions and follow-up questions. It finds questions by title. It is skipped (marked as run) if a question with one of its titles already exists. Its rollback deletes the questions by title, so it would also delete a question created later with a seeded title.
 - `application.properties` sets `spring.liquibase.contexts=main`, so the seed is never applied outside the `local` profile. Without a named context Liquibase would run every changeset.
 - The `local` profile sets `main,seed`.
 - Changesets without a context always run. Schema changesets never get a context.
