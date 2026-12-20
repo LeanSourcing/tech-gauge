@@ -89,7 +89,8 @@ The application should be independently testable at module level while remaining
 | Vite | Development server and build |
 | React Hooks | Component state and lifecycle |
 | React Router (8.x, declarative mode) | Routing and route guards (approved 2026-12-19, FRN-01) |
-| CSS modules | Component styles, built into Vite |
+| CSS modules | Component styles, built into Vite. Shared design settings (colours, spacing, corners, shadows) are CSS variables in `index.css` |
+| Inter (`@fontsource-variable/inter`, OFL-1.1) | The interface font, served with the app; no request to an outside server (approved 2026-12-20, Step 16) |
 | Vitest, React Testing Library, `user-event`, `jest-dom` | Frontend tests |
 
 Additional frontend libraries should be introduced only when a concrete requirement justifies them. Decided against for now (FRN-01, 2026-12-19): a server-state library (TanStack Query), a form library, a component library, generated API types and MSW; each has a revisit point in `backlog.md` (FRN section).
@@ -334,8 +335,10 @@ frontend/src/
 ├── shared/
 │   ├── api/                # fetch wrapper, problem details, pagination, select options, in-memory token, refresh
 │   ├── components/         # LoadingState, ErrorState, EmptyState, Pagination, FormField (also TextAreaField,
-│   │                       # SelectField, CheckboxGroupField), ConflictMessage, ConfirmDialog, PagedList, StatusFeedback
-│   ├── hooks/              # data loading (useAsync), list parameters in the address (useListParams),
+│   │                       # SelectField, CheckboxGroupField), ConflictMessage, ConfirmDialog, PagedList, StatusFeedback,
+│   │                       # LiveStatus, StatusBadge (also ActiveBadge)
+│   ├── hooks/              # data loading (useAsync), list parameters in the address (useListParams), IDs in the
+│   │                       # address (useIdParam),
 │   │                       # status changes (useStatusChange), one-time messages (useNavigationNotice),
 │   │                       # the warning before unsaved changes are lost (useUnsavedChangesWarning)
 │   ├── format/             # dates in the browser's language and time zone
@@ -509,7 +512,7 @@ Do not introduce Kubernetes, message brokers, Redis or distributed infrastructur
 
 ## 16. Open Architecture Decisions
 
-- UI component library and visual design system (none for now; revisit for complex widgets).
+- UI component library (none for now; revisit for complex widgets). The visual design is plain CSS: shared settings in `index.css`, a sidebar layout and status badges (Step 16).
 - Exact API versioning strategy.
 - Deployment environment.
 - File and CV storage strategy.
