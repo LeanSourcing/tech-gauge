@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-21, against commit `4b6e235` (backlog update after Step 24).
+**Last synchronized:** 2026-12-21, against commit `9e98694` (Step 25, candidate screens).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -19,7 +19,7 @@ Priority values: Critical, High, Medium, Low.
 | 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Admin screens (FRN-03): seniority levels Done (Step 8, `69f9f4c`), competencies Done (Step 9, `4406e52`), engineering roles Done (Step 10, `8d0c55e`). |
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Screens (FRN-04): Step 11 (questions) Done (`b0ebba0`); Step 12 (versions) Done (`53bc1de`). Phase 4 Done. |
 | 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens done as Step 21 (`2ab26a6`); editors done as Step 22 (`4cc0f0e`). Phase 5 Done. |
-| 6 | CAN | Planned on 2026-12-21 (C1-C9); backend done as Step 23 (`2e72ce6`); seed done as Step 24 (`55b45be`); candidate screens implemented as Step 25 (reviewed, not committed); application screens (Step 26) follow. |
+| 6 | CAN | Planned on 2026-12-21 (C1-C9); backend done as Step 23 (`2e72ce6`); seed done as Step 24 (`55b45be`); candidate screens done as Step 25 (`9e98694`); application screens implemented as Step 26 (reviewed, not committed). |
 | 7-11 | INT, EVA, RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
@@ -210,8 +210,8 @@ Status: planned on 2026-12-21; decisions C1-C9 approved by the developer on 2026
 | CAN-04 | REST API and DTOs; `api-design.md` §5.8, `database-design.md` §8 | Critical | 🟢 Done (Step 23, `2e72ce6`) | CAN-03 |
 | CAN-05 | Tests: API with the per-role matrix, persistence, concurrency, OpenAPI, status transitions, rollback | Critical | 🟢 Done (Step 23, `2e72ce6`) | CAN-04 |
 | CAN-06 | Development seed (changeset 012, local only): five candidates, seven applications, every status and role | Medium | 🟢 Done (Step 24, `55b45be`) | CAN-05 |
-| CAN-07 | Candidate screens: list, details, create, edit; navigation for HR. The profile reference is shown as a link only when it starts with `http://` or `https://` (never a `javascript:` or other link; review of Step 23) | Medium | In Progress (Step 25) | CAN-04 |
-| CAN-08 | Application screens: add, edit, change status on the candidate details page | Medium | 🟡 Planned (Step 26) | CAN-07 |
+| CAN-07 | Candidate screens: list, details, create, edit; navigation for HR. The profile reference is shown as a link only when it starts with `http://` or `https://` (never a `javascript:` or other link; review of Step 23) | Medium | 🟢 Done (Step 25, `9e98694`) | CAN-04 |
+| CAN-08 | Application screens: add, edit, change status on the candidate details page | Medium | In Progress (Step 26) | CAN-07 |
 | CAN-D | Deletion or anonymisation of candidates once the retention period is decided (Q-09) | High | ⚪ Deferred | Q-09 |
 | AUD-01 | Keep personal data out of logs when the database refuses a write: log only the SQL state and the constraint name for integrity violations (`ApiExceptionHandler`), and keep Hibernate's SQL warning from logging key values (review of Step 23) | High | ⚪ Deferred (AUD) | CAN-05 |
 
@@ -800,10 +800,7 @@ Ticket breakdown happens when the chapter is the next to start.
   - To see the candidates, a user needs HR (C9). The developer can add HR to their own account once in Swagger UI: `GET /api/v1/users` for the ID and version, then `PUT /api/v1/users/{id}/roles` with `{"roles": ["TECHNICAL_ADMIN", "HR"], "version": <version>}`.
   - After the commit: the developer restarted the backend; changeset `012-seed-candidates` was EXECUTED at 16:45:59 (five candidates, seven applications, versions as seeded). Check through Vite on 2026-12-21 with a temporary HR user and a temporary technical administrator, removed afterwards: 17 of 17 passed. Covered: the list of the five in name order without phone, profile or notes; Emma Clarke's applications newest first; Maria Jensen's details with every field, IN_PROCESS and the date of 12 days ago; Emma Clarke without phone or profile; the filter for each of the six statuses; search finding Tomás Silva; 403 for the technical administrator; and that the seeded data behaves like data from the service (the HIRED application cannot change, the open application blocks a second one for its role, version 1 of Maria Jensen is stale). Every write was refused, so the seeded rows are unchanged.
   - This record was committed as `4b6e235` ("candidates").
-
-## 4. Current work
-
-- Step 25 (candidate screens, CAN-07), implemented on 2026-12-21, reviewed (APPROVED WITH COMMENTS, items fixed), not committed. Decisions F1-F7 approved as recommended.
+- Step 25 (candidate screens, CAN-07), commit `9e98694` ("candidates"), committed by the developer on 2026-12-21. Reviewed (APPROVED WITH COMMENTS, items fixed before the commit). Decisions F1-F7 approved as recommended.
   - New feature `features/candidate` (API, types, `CandidateForm`, four pages), using only `shared`. Routes `/candidates`, `/candidates/new`, `/candidates/:id`, `/candidates/:id/edit` in a new HR-only route group (C4); the backend enforces the same rule. Navigation item "Candidates" for HR, also on the home page.
   - List: search by name or email, "Applied for" (every role, inactive ones marked, F7) and application status filters, kept in the address (F3); name, email and the applications as role and status badge; no phone, profile reference or notes (C5).
   - Details: every field, internal notes, created and last changed; the applications newest first (role with "(inactive)", recruitment reference, applied-on date, status, last change). Application actions follow in Step 26.
@@ -817,7 +814,24 @@ Ticket breakdown happens when the chapter is the next to start.
     - The "(inactive)" text is one constant of the feature (`INACTIVE_SUFFIX`).
     - Left as they are: a filter whose roles cannot be loaded stays empty without a message, as in the template and question lists; recorded as FRN-06 for every list. `formatDate` and `formatDateTime` fail on a malformed value; the backend always sends valid dates.
   - Checks after the fixes: 344 frontend tests passing (315 before Step 25), `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. No backend change.
-  - The developer needs HR on their account to see the screens (C9).
+  - Browser check by the developer recommended; it needs HR on the developer's account (C9).
+
+## 4. Current work
+
+- Step 26 (application screens, CAN-08), implemented on 2026-12-21, reviewed (APPROVED WITH COMMENTS, items fixed), not committed. Decisions A1-A6 approved as recommended.
+  - Routes `/candidates/:id/applications/new` and `/candidates/:id/applications/:applicationId/edit` in the HR-only group; "Add application" on the candidate details page, and for each open application an "Edit" link and a status change. Closed applications show "Closed" and no actions.
+  - Status change (A1, A2): a select of the allowed next statuses (`APPLICATION_STATUS_CHANGES`, a copy of the backend's rules; the backend checks again) and "Change status", through `useStatusChange` (notice naming the role, outdated version, refusals). Hired, Rejected and Withdrawn are confirmed first, as they close the application for good. Accessible names carry the role ("Change status of Senior Software Developer").
+  - `ApplicationForm` (A3, A4): active roles only; a role with another open application of the candidate is shown "(open application)" and disabled; the role is locked unless the application is new; an inactive current role is kept. Native date input from 2000-01-01 to the browser's today, filled with today when adding and always sent. Reference trimmed, empty sent as null.
+  - Errors (A5, A6): the candidate's version on every request; the outdated version offers the latest one (forms keyed by version); field errors on the fields; the backend's 409 messages as the form error. The edit page refuses a closed or unknown application.
+  - Test support: the in-memory candidate backend moved to `pages/candidateTestBackend.ts`, extended with the application endpoints and their rules, and used by both test files. `listEngineeringRoleOptions` takes `active`.
+  - Tests: `Application.test.tsx` (14: access; adding with role choices, today's date, the new row; checks; refusal and conflict; editing a new application, an application in process, an inactive role, closed and unknown applications, conflict; status changes allowed and applied, confirmation for final statuses, refusal and conflict). Skipping the confirmation fails the final-status test (checked).
+  - Review fixes:
+    - An application dated after the browser's today (the API allows the server's today plus a day) could not be saved from the edit form without changing its date; the form's latest date is now the later of today and the saved date.
+    - A saved active role missing from the role list (more than 100 active roles) showed as "Choose an engineering role"; the current role is now listed on its own whenever it is not among the options.
+    - The in-memory test backend now checks the date range and the reference length like the backend. Tests added: the backend's field errors shown on the date and reference fields; the two fixes above (each fails without its fix; checked); `today()` late in the evening and at the turn of the year, the open and final statuses and `isWebAddress` (`types.test.ts`).
+    - The comment of `isFinal` says it is about a status.
+    - Left as they are: the latest date is computed at each render, so a page left open past midnight keeps the previous day as its limit until it renders again; reloading after a conflict starts the form again without the typed values (A5, as on every edit page). Already covered: cancelling the final-status confirmation sends nothing, and the routes are HR only.
+  - Checks after the fixes: 364 frontend tests passing (344 before Step 26), `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. No backend change.
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.
@@ -865,4 +879,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-The developer's commit of Step 25 (CAN-07, the candidate screens) and a browser check with HR; Step 26 (CAN-08, the application screens) follows. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 is needed before production use.
+Review of Step 26 (CAN-08, the application screens), then the developer's commit and a browser check with HR; with it the candidate chapter (Phase 6) is complete. The developer's browser check of Step 25 with HR is recommended. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 is needed before production use.

@@ -121,3 +121,53 @@ export const INACTIVE_SUFFIX = ' (inactive)'
 export function isWebAddress(value: string): boolean {
   return /^https?:\/\/\S+$/i.test(value.trim())
 }
+
+/**
+ * The status changes the backend allows (`ApplicationStatus`), to offer only those; the backend checks again. HIRED,
+ * REJECTED and WITHDRAWN are final: a new attempt is a new application.
+ */
+export const APPLICATION_STATUS_CHANGES: Record<ApplicationStatus, readonly ApplicationStatus[]> = {
+  NEW: ['IN_PROCESS', 'ON_HOLD', 'REJECTED', 'WITHDRAWN'],
+  IN_PROCESS: ['ON_HOLD', 'HIRED', 'REJECTED', 'WITHDRAWN'],
+  ON_HOLD: ['IN_PROCESS', 'REJECTED', 'WITHDRAWN'],
+  HIRED: [],
+  REJECTED: [],
+  WITHDRAWN: [],
+}
+
+/** Open applications can be edited and change status; at most one per candidate and role. */
+export function isOpen(status: ApplicationStatus): boolean {
+  return APPLICATION_STATUS_CHANGES[status].length > 0
+}
+
+/** Whether a status closes the application for good; changing to it is confirmed first. */
+export function isFinal(status: ApplicationStatus): boolean {
+  return !isOpen(status)
+}
+
+export interface AddApplicationRequest {
+  engineeringRoleId: number
+  recruitmentReference: string | null
+  appliedOn: string
+  /** The candidate's version: an application is part of the candidate. */
+  version: number
+}
+
+/** A null reference is cleared. The role can change only while the application is new. */
+export type UpdateApplicationRequest = AddApplicationRequest
+
+export interface ChangeApplicationStatusRequest {
+  status: ApplicationStatus
+  version: number
+}
+
+/** `CandidateRules`: the reference's length and the earliest application date. */
+export const RECRUITMENT_REFERENCE_MAX_LENGTH = 100
+export const EARLIEST_APPLIED_ON = '2000-01-01'
+
+/** Today in the browser's time zone, as `YYYY-MM-DD`. */
+export function today(now: Date = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}

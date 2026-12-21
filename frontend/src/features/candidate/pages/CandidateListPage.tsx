@@ -23,7 +23,7 @@ const FILTERS = { engineeringRoleId: isId, applicationStatus: APPLICATION_STATUS
  */
 export function CandidateListPage() {
   const list = useListParams(FILTERS)
-  const roles = useAsync((signal) => listEngineeringRoleOptions(signal), 'all-roles')
+  const roles = useAsync((signal) => listEngineeringRoleOptions(undefined, signal), 'all-roles')
   const { engineeringRoleId, applicationStatus } = list.filters
   const query = {
     search: list.search || undefined,

@@ -6,3 +6,17 @@
   padding: 0;
   list-style: none;
 }
+
+/* The actions of an open application: edit, and the status change. */
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.statusControl {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

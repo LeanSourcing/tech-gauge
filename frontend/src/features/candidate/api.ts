@@ -3,11 +3,14 @@ import { OPTIONS_PAGE_SIZE, toOptions, type Options } from '../../shared/api/opt
 import type { PageResponse } from '../../shared/api/pagination'
 import { PAGE_SIZE } from '../../shared/config'
 import type {
+  AddApplicationRequest,
   Candidate,
+  ChangeApplicationStatusRequest,
   CandidateQuery,
   CandidateSummary,
   CreateCandidateRequest,
   EngineeringRoleOption,
+  UpdateApplicationRequest,
   UpdateCandidateRequest,
 } from './types'
 
@@ -42,10 +45,38 @@ export function updateCandidate(id: number, body: UpdateCandidateRequest): Promi
   return request(`${PATH}/${encodeURIComponent(id)}`, { method: 'PUT', body })
 }
 
-/** Every engineering role, inactive ones too, so that older applications can still be found. Sorted by name. */
-export async function listEngineeringRoleOptions(signal?: AbortSignal): Promise<Options<EngineeringRoleOption>> {
+/** Starts as NEW. A second open application for the role, or an inactive role, is refused. Returns the candidate. */
+export function addApplication(candidateId: number, body: AddApplicationRequest): Promise<Candidate> {
+  return request(`${PATH}/${encodeURIComponent(candidateId)}/applications`, { method: 'POST', body })
+}
+
+/** Open applications only; the role only while NEW. Returns the candidate. */
+export function updateApplication(candidateId: number, applicationId: number, body: UpdateApplicationRequest): Promise<Candidate> {
+  return request(`${PATH}/${encodeURIComponent(candidateId)}/applications/${encodeURIComponent(applicationId)}`, {
+    method: 'PUT',
+    body,
+  })
+}
+
+/** A change the backend does not allow is refused with 409. Returns the candidate. */
+export function changeApplicationStatus(
+  candidateId: number,
+  applicationId: number,
+  body: ChangeApplicationStatusRequest,
+): Promise<Candidate> {
+  return request(`${PATH}/${encodeURIComponent(candidateId)}/applications/${encodeURIComponent(applicationId)}/status`, {
+    method: 'PATCH',
+    body,
+  })
+}
+
+/**
+ * Engineering roles, sorted by name. Without `active`, inactive ones too, so that older applications can still be
+ * found; with `active`, those a new application can choose.
+ */
+export async function listEngineeringRoleOptions(active?: boolean, signal?: AbortSignal): Promise<Options<EngineeringRoleOption>> {
   const page = await request<PageResponse<EngineeringRoleOption>>('/engineering-roles', {
-    query: { page: 0, size: OPTIONS_PAGE_SIZE },
+    query: { active, page: 0, size: OPTIONS_PAGE_SIZE },
     signal,
   })
   return toOptions(page, ({ id, name, active }) => ({ id, name, active }))

@@ -2,6 +2,8 @@ import { Route, Routes } from 'react-router'
 import { ChangePasswordPage } from '../features/auth/pages/ChangePasswordPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { APPLICATION_ROLES } from '../features/auth/types'
+import { ApplicationCreatePage } from '../features/candidate/pages/ApplicationCreatePage'
+import { ApplicationEditPage } from '../features/candidate/pages/ApplicationEditPage'
 import { CandidateCreatePage } from '../features/candidate/pages/CandidateCreatePage'
 import { CandidateDetailsPage } from '../features/candidate/pages/CandidateDetailsPage'
 import { CandidateEditPage } from '../features/candidate/pages/CandidateEditPage'
@@ -93,6 +95,8 @@ export function AppRoutes() {
             <Route path="candidates/new" element={<CandidateCreatePage />} />
             <Route path="candidates/:id" element={<CandidateDetailsPage />} />
             <Route path="candidates/:id/edit" element={<CandidateEditPage />} />
+            <Route path="candidates/:id/applications/new" element={<ApplicationCreatePage />} />
+            <Route path="candidates/:id/applications/:applicationId/edit" element={<ApplicationEditPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>
