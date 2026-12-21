@@ -1,11 +1,13 @@
 package com.lean.techgauge;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,7 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * The development data (changesets 007 and 008, context "seed", turned on by the local profile). This context has its
+ * The development data (changesets 007, 008 and 010, context "seed", turned on by the local profile). This context has its
  * own database container, so the data never reaches the other tests. The changesets are also rolled back and applied
  * again.
  */
@@ -163,5 +165,135 @@ class DevelopmentSeedTests {
                 .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.competencies.length()").value(6))
                 .andExpect(jsonPath("$.competencies[0].competency.name").value("System Design"));
+    }
+
+    @Test
+    void seedsTheThreeExampleTemplates() {
+        assertThat(jdbcTemplate.queryForList("""
+                select t.name || ' ' || r.name || ' ' || t.duration_minutes || ' ' || t.status
+                from interview_template t join engineering_role r on r.id = t.engineering_role_id
+                order by t.duration_minutes
+                """, String.class)).containsExactly(
+                        "Technical Screening Senior Software Developer 30 ACTIVE",
+                        "Senior Developer Senior Software Developer 60 ACTIVE",
+                        "Architecture Interview Software Architect 90 DRAFT");
+        // The seed joins on names and titles, so a typo would drop rows without an error: count them all
+        assertThat(jdbcTemplate.queryForObject("""
+                select (select count(*) from interview_template) || ' '
+                    || (select count(*) from interview_template_competency) || ' '
+                    || (select count(*) from interview_template_question)
+                """, String.class)).isEqualTo("3 15 14");
+    }
+
+    @Test
+    void seededTemplatesMeetTheRulesOfTheService() {
+        // Weights total 100, only active questions of one of the template's competencies, and updated after created
+        assertThat(jdbcTemplate.queryForList("""
+                select sum(weight) from interview_template_competency group by interview_template_id
+                """, Integer.class)).hasSize(3).containsOnly(100);
+        assertThat(jdbcTemplate.queryForObject("""
+                select count(*) from interview_template_question tq
+                join question q on q.id = tq.question_id
+                where q.status <> 'ACTIVE'
+                   or not exists (select 1 from interview_template_competency tc
+                                  where tc.interview_template_id = tq.interview_template_id
+                                    and tc.competency_id = q.competency_id)
+                """, Integer.class)).isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from interview_template where updated_at < created_at", Integer.class)).isZero();
+        // Each pinned question version existed when its template was created
+        assertThat(jdbcTemplate.queryForObject("""
+                select count(*) from interview_template_question tq
+                join interview_template t on t.id = tq.interview_template_id
+                join question_version v on v.id = tq.question_version_id
+                where v.created_at > t.created_at
+                """, Integer.class)).isZero();
+        // Row versions as InterviewTemplateService leaves them: 0 when created, plus 1 for each replaced list and for
+        // the activation. Senior Developer and Architecture Interview keep the competencies copied from their roles.
+        assertThat(jdbcTemplate.queryForList(
+                "select name || ' ' || version from interview_template order by name", String.class))
+                .containsExactly("Architecture Interview 1", "Senior Developer 2", "Technical Screening 3");
+        // Every competency of an active template has a question; the draft lacks one only for Leadership
+        assertThat(jdbcTemplate.queryForList("""
+                select t.status || ' ' || c.name from interview_template t
+                join interview_template_competency tc on tc.interview_template_id = t.id
+                join competency c on c.id = tc.competency_id
+                where not exists (select 1 from interview_template_question tq join question q on q.id = tq.question_id
+                                  where tq.interview_template_id = t.id and q.competency_id = tc.competency_id)
+                """, String.class)).containsExactly("DRAFT Leadership");
+    }
+
+    @Test
+    void templatesBuiltFromARoleKeepItsCompetencies() {
+        // Same competencies, weights, mandatory flags, minimum scores and order as the role, in both directions
+        assertThat(jdbcTemplate.queryForObject("""
+                with template_rows as (
+                    select t.name, tc.competency_id, tc.weight, tc.mandatory, tc.minimum_score, tc.display_order
+                    from interview_template t
+                    join interview_template_competency tc on tc.interview_template_id = t.id
+                    where t.name in ('Senior Developer', 'Architecture Interview')),
+                role_rows as (
+                    select t.name, rc.competency_id, rc.weight, rc.mandatory, rc.minimum_score, rc.display_order
+                    from interview_template t
+                    join engineering_role_competency rc on rc.engineering_role_id = t.engineering_role_id
+                    where t.name in ('Senior Developer', 'Architecture Interview'))
+                select (select count(*) from (select * from template_rows except select * from role_rows) a)
+                    + (select count(*) from (select * from role_rows except select * from template_rows) b)
+                """, Integer.class)).isZero();
+    }
+
+    @Test
+    void templatesAreReadableThroughTheApi() throws Exception {
+        mockMvc.perform(get("/api/v1/interview-templates/" + templateId("Senior Developer"))
+                        .with(user("test").roles("TECHNICAL_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.seniorityLevel.code").value("SENIOR"))
+                .andExpect(jsonPath("$.totalWeight").value(100))
+                .andExpect(jsonPath("$.totalAllocatedMinutes").value(60))
+                .andExpect(jsonPath("$.activationIssues").isEmpty())
+                .andExpect(jsonPath("$.questions.length()").value(6))
+                .andExpect(jsonPath("$.questions[0].title").value("How G1 garbage collection works"))
+                .andExpect(jsonPath("$.questions[0].versionNumber").value(1))
+                .andExpect(jsonPath("$.questions[0].currentVersionNumber").value(2))
+                .andExpect(jsonPath("$.questions[0].newerVersionAvailable").value(true));
+        mockMvc.perform(get("/api/v1/interview-templates/" + templateId("Technical Screening"))
+                        .with(user("test").roles("TECHNICAL_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalAllocatedMinutes").value(30))
+                .andExpect(jsonPath("$.activationIssues").isEmpty());
+        mockMvc.perform(get("/api/v1/interview-templates/" + templateId("Architecture Interview"))
+                        .with(user("test").roles("TECHNICAL_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.activationIssues").value(contains("the competency Leadership has no questions")));
+        mockMvc.perform(get("/api/v1/interview-templates?status=ACTIVE").with(user("test").roles("TECHNICAL_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name").value(contains("Senior Developer", "Technical Screening")));
+    }
+
+    @Test
+    void templateDetailsNeverContainTheQuestionsContent() throws Exception {
+        for (String name : List.of("Technical Screening", "Senior Developer", "Architecture Interview")) {
+            String body = mockMvc.perform(get("/api/v1/interview-templates/" + templateId(name))
+                            .with(user("test").roles("TECHNICAL_ADMIN")))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            List<Object> values = JsonPath.read(body, "$..*");
+            // Every text, expected answer and rubric level of every version of the template's questions
+            List<String> content = jdbcTemplate.queryForList("""
+                    select unnest(array[v.question_text, v.expected_answer, v.rubric_score_1, v.rubric_score_2,
+                        v.rubric_score_3, v.rubric_score_4, v.rubric_score_5])
+                    from interview_template_question tq
+                    join question_version v on v.question_id = tq.question_id
+                    where tq.interview_template_id = ?
+                    """, String.class, templateId(name));
+            assertThat(content).isNotEmpty();
+            assertThat(values).as(name).doesNotContainAnyElementsOf(content);
+        }
+    }
+
+    private Long templateId(String name) {
+        return jdbcTemplate.queryForObject("select id from interview_template where name = ?", Long.class, name);
     }
 }

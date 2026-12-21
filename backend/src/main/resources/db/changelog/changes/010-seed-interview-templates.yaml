@@ -1,0 +1,101 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-seed-interview-templates
+      author: techgauge
+      context: seed
+      preConditions:
+        - onFail: MARK_RAN
+        - onFailMessage: >-
+            An interview template with a seeded name already exists, so the template seed was skipped and marked as run.
+        - sqlCheck:
+            expectedResult: 0
+            sql: |-
+              select count(*) from interview_template
+              where lower(name) in ('technical screening', 'senior developer', 'architecture interview')
+      comment: >-
+        Development data: the three example templates of requirements.md (4.5), built from the roles of changeset 007
+        and the questions of changeset 008. Technical Screening and Senior Developer are active; Architecture Interview
+        is a draft whose only activation issue is that Leadership has no question. Senior Developer keeps version 1 of
+        "How G1 garbage collection works", so it shows that a newer version is available. Applied only with the
+        Liquibase context "seed" (local profile). Rows are found by name, title and version number, never by ID.
+        Skipped if a template with a seeded name exists. The rollback deletes the templates by name, so it would also delete
+        a template the developer created with a seeded name.
+      changes:
+        - sql:
+            comment: >-
+              Templates, found later by name; the role by name. Row versions as InterviewTemplateService leaves them:
+              0 when created, plus 1 for each replaced list and for the activation. Each template is younger than the
+              question versions it uses (changeset 008); Senior Developer is older than version 2 of the G1 question.
+            sql: |-
+              insert into interview_template (name, description, engineering_role_id, duration_minutes, status, version,
+                  created_at, updated_at)
+              select v.name, v.description, r.id, v.minutes, v.status, v.row_version,
+                  now() - make_interval(days => v.created_days), now() - make_interval(days => v.updated_days)
+              from (values
+                  ('Technical Screening', 'Initial technical assessment: core Java, Spring and database knowledge.',
+                      'Senior Software Developer', 30, 'ACTIVE', 3, 6, 6),
+                  ('Senior Developer', 'Advanced technical assessment for senior software developers.',
+                      'Senior Software Developer', 60, 'ACTIVE', 2, 9, 8),
+                  ('Architecture Interview', 'Architecture and system design for software architects.',
+                      'Software Architect', 90, 'DRAFT', 1, 3, 1)
+              ) as v (name, description, role, minutes, status, row_version, created_days, updated_days)
+              join engineering_role r on r.name = v.role
+        - sql:
+            comment: Competencies by name. Senior Developer and Architecture Interview keep the sets of their roles.
+            sql: |-
+              insert into interview_template_competency (interview_template_id, competency_id, weight, mandatory,
+                  minimum_score, display_order)
+              select t.id, c.id, v.weight, v.mandatory, v.minimum_score, v.display_order
+              from (values
+                  ('Technical Screening', 'Java and JVM', 40, true, 3, 0),
+                  ('Technical Screening', 'Spring Framework', 35, true, 3, 1),
+                  ('Technical Screening', 'Database Design', 25, false, null, 2),
+                  ('Senior Developer', 'Java and JVM', 30, true, 3, 0),
+                  ('Senior Developer', 'Spring Framework', 25, true, 3, 1),
+                  ('Senior Developer', 'Database Design', 15, false, null, 2),
+                  ('Senior Developer', 'Concurrency', 15, false, null, 3),
+                  ('Senior Developer', 'Security', 10, false, null, 4),
+                  ('Senior Developer', 'Cloud and DevOps', 5, false, null, 5),
+                  ('Architecture Interview', 'System Design', 25, true, 4, 0),
+                  ('Architecture Interview', 'Distributed Systems', 25, true, 4, 1),
+                  ('Architecture Interview', 'Security', 15, true, 3, 2),
+                  ('Architecture Interview', 'Database Design', 15, false, null, 3),
+                  ('Architecture Interview', 'Cloud and DevOps', 10, false, null, 4),
+                  ('Architecture Interview', 'Leadership', 10, false, null, 5)
+              ) as v (template, competency, weight, mandatory, minimum_score, display_order)
+              join interview_template t on t.name = v.template
+              join competency c on c.name = v.competency
+        - sql:
+            comment: Questions by title, each with the version number it was added at.
+            sql: |-
+              insert into interview_template_question (interview_template_id, question_id, question_version_id,
+                  allocated_duration_minutes, display_order)
+              select t.id, q.id, qv.id, v.minutes, v.display_order
+              from (values
+                  ('Technical Screening', 'How G1 garbage collection works', 2, 10, 0),
+                  ('Technical Screening', 'Transaction propagation and self-invocation', 1, 10, 1),
+                  ('Technical Screening', 'Finding and fixing an N+1 query', 1, 10, 2),
+                  ('Senior Developer', 'How G1 garbage collection works', 1, 10, 0),
+                  ('Senior Developer', 'Securing a REST endpoint by role', 1, 15, 1),
+                  ('Senior Developer', 'Finding and fixing an N+1 query', 1, 10, 2),
+                  ('Senior Developer', 'Race condition in a counter', 1, 10, 3),
+                  ('Senior Developer', 'Storing passwords and tokens safely', 1, 10, 4),
+                  ('Senior Developer', 'Investigating a production incident', 1, 5, 5),
+                  ('Architecture Interview', 'Designing a rate limiter', 1, 25, 0),
+                  ('Architecture Interview', 'Choosing consistency for an inventory service', 1, 20, 1),
+                  ('Architecture Interview', 'Storing passwords and tokens safely', 1, 10, 2),
+                  ('Architecture Interview', 'Designing an order schema with constraints', 1, 15, 3),
+                  ('Architecture Interview', 'Zero-downtime deployment', 1, 10, 4)
+              ) as v (template, title, version_number, minutes, display_order)
+              join interview_template t on t.name = v.template
+              join question q on q.title = v.title
+              join question_version qv on qv.question_id = q.id and qv.version_number = v.version_number
+      rollback:
+        - sql:
+            sql: |-
+              delete from interview_template_question where interview_template_id in (select id from interview_template
+                  where name in ('Technical Screening', 'Senior Developer', 'Architecture Interview'));
+              delete from interview_template_competency where interview_template_id in (select id from interview_template
+                  where name in ('Technical Screening', 'Senior Developer', 'Architecture Interview'));
+              delete from interview_template
+                  where name in ('Technical Screening', 'Senior Developer', 'Architecture Interview')

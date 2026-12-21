@@ -17,3 +17,5 @@ databaseChangeLog:
       file: db/changelog/changes/008-seed-question-bank.yaml
   - include:
       file: db/changelog/changes/009-create-interview-template-tables.yaml
+  - include:
+      file: db/changelog/changes/010-seed-interview-templates.yaml

@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-20, against commit `6531858` (Step 19, interview templates backend).
+**Last synchronized:** 2026-12-20, against commit `8935ead` (Step 19 live check recorded).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -14,11 +14,11 @@ Priority values: Critical, High, Medium, Low.
 | Phase | Chapter | State |
 |---|---|---|
 | 0 | FND – Foundation | Backend and frontend skeletons exist. Frontend foundation Done (FRN-02, Step 7, `2b6a587`). |
-| 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migrations 001 (seniority levels), 002 (competencies), 003 (engineering roles), 004 (question bank), 005 (users) and 006 (refresh tokens, `app_user.tokens_valid_from`), all applied to the Compose database. Migration 007 (development seed data, context `seed`, local profile only) in Step 14. |
+| 1 | DBI – Database and infrastructure | Implemented (PostgreSQL, Liquibase, Testcontainers). Migrations 001 (seniority levels), 002 (competencies), 003 (engineering roles), 004 (question bank), 005 (users) and 006 (refresh tokens, `app_user.tokens_valid_from`), all applied to the Compose database. Migration 007 (development seed data, context `seed`, local profile only) in Step 14. Seed migrations since: 008 (questions, Step 17) and 010 (interview templates, Step 20). |
 | 2 | SEC – Authentication and authorization | Backend Done. Own accounts with JWT access tokens and rotated refresh tokens, multiple roles (decided 2026-12-18, D1-D19). Step 5 (users, `4b4e4b5`) and Step 6 (login, `14b87bb`) Done. Open: SEC-08 (screens, with the frontend) and SEC-09 (role matrix with real tokens). |
 | 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Admin screens (FRN-03): seniority levels Done (Step 8, `69f9f4c`), competencies Done (Step 9, `4406e52`), engineering roles Done (Step 10, `8d0c55e`). |
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Screens (FRN-04): Step 11 (questions) Done (`b0ebba0`); Step 12 (versions) Done (`53bc1de`). Phase 4 Done. |
-| 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed and screens next (Steps 20-22). |
+| 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed implemented and reviewed as Step 20 (uncommitted); screens next (Steps 21-22). |
 | 6-11 | CAN, INT, EVA, RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
@@ -183,7 +183,7 @@ Status: planned on 2026-12-20; decisions D1-D9 approved by the developer on 2026
 | TPL-06 | Competency set and question list replacement (version check, order, rules, flags, update to the newest version) | Critical | 🟢 Done (Step 19, `6531858`) | TPL-05 |
 | TPL-07 | REST API and DTOs; `api-design.md` §5.7 | Critical | 🟢 Done (Step 19, `6531858`) | TPL-06 |
 | TPL-08 | Tests: service, API with the per-role matrix, persistence, concurrency, rollback | Critical | 🟢 Done (Step 19, `6531858`) | TPL-07 |
-| TPL-09 | Development seed (migration 010, local only): the three example templates of `requirements.md` | Medium | 🔴 Not started (Step 20) | TPL-08 |
+| TPL-09 | Development seed (migration 010, local only): the three example templates of `requirements.md` | Medium | In Progress (Step 20, reviewed, uncommitted) | TPL-08 |
 | TPL-10 | Template screens: list, details, create, edit, status | Medium | 🔴 Not started (Step 21) | TPL-07 |
 | TPL-11 | Template editors: competency set and question picker filtered to the template's competencies, with ordering | Medium | 🔴 Not started (Step 22) | TPL-10 |
 
@@ -695,7 +695,23 @@ Ticket breakdown happens when the chapter is the next to start.
 
 ## 4. Current work
 
-- No step is in progress.
+- Step 20 (interview template development data, TPL-09) is implemented and reviewed; uncommitted. Approved by the developer on 2026-12-20 (S1-S5 as recommended).
+  - New migration `010-seed-interview-templates.yaml`, context `seed` (local profile only), included after 009. Migrations 007 and 008 are not changed.
+  - The three example templates of `requirements.md` §4.5, built from the seeded roles and questions:
+    - Technical Screening: Senior Software Developer, 30 minutes, active; Java and JVM 40 (mandatory, minimum 3), Spring Framework 35 (mandatory, minimum 3), Database Design 25; one question each, 10 minutes each.
+    - Senior Developer: Senior Software Developer, 60 minutes, active; the role's six competencies and weights; six questions (60 minutes allotted). It keeps version 1 of "How G1 garbage collection works", so it shows that a newer version is available.
+    - Architecture Interview: Software Architect, 90 minutes, draft; the role's six competencies and weights; five questions (80 minutes allotted) and none for Leadership, its only activation issue. Adding "Handling a technical disagreement in the team" makes it ready to activate.
+  - Rows are found by role and competency name, question title and version number, never by ID. Row versions and times are as the service would leave them (0 when created, plus 1 for each replaced list and the activation; each template is younger than the question versions it uses, and the Senior Developer template, created 9 days ago, is older than the G1 question's second version, 7 days old). Skipped (marked as run) if a template with a seeded name exists, ignoring case. The rollback deletes the three templates by name, so it would also delete a template the developer created with a seeded name.
+  - Tests: `DevelopmentSeedTests` had 3 new tests at first (11 in all), 5 after the review (13): the three templates with role, duration and status, and every row counted (3, 15, 14); the service's rules (weights total 100, only active questions of one of the template's competencies, every competency of an active template has a question, the draft lacks one only for Leadership); the templates read through the API (the G1 flag, no question content, the draft's activation issue, the list of active templates). The class also rolls back the changesets and applies them again.
+  - Docs: `database-design.md` §1 (migration 010), the roadmap.
+  - Review of Step 20 on 2026-12-20: APPROVED WITH COMMENTS, no blocking or major items. The reviewer read the code and checked the data by hand; it did not run the tests. It confirmed the counts, the weights, the copies of the roles, the questions, the minutes, the display orders, the row versions, the order after 009 and the rollback. Fixed:
+    - The Senior Developer template was dated 21 days ago (last changed 20), older than three of its question versions (15, 12 and 10 days old). Now created 9 days ago and changed 8 days ago: younger than every version it uses, older than version 2 of the G1 question. Migration 010 was not applied anywhere yet, so it could still be changed.
+    - New checks in `seededTemplatesMeetTheRulesOfTheService`: every pinned version existed when its template was created (fails with the old dates: 4 rows), and the row versions (3, 2, 1). New test `templatesBuiltFromARoleKeepItsCompetencies`: Senior Developer and Architecture Interview have exactly their role's competencies, weights, mandatory flags, minimum scores and order. The API test also checks that Technical Screening has 30 minutes allotted and no activation issues.
+    - New test `templateDetailsNeverContainTheQuestionsContent`: no value in the details of any seeded template equals a text, expected answer or rubric level of any version of its questions (the earlier check looked for a field the response never had).
+    - `database-design.md` and the changeset comment state that the rollback deletes by name.
+    - TPL-09 status uses the legend's values.
+    - Left as they are: a renamed seeded role, competency or question would make the joins drop rows silently (as in 008; caught by the counts on new databases); two senior-level questions in the lead-level Architecture Interview (no rule forbids it, and the lead-level questions are used already).
+  - Checks after the fixes: `./gradlew build` passing, 580 backend tests. Not applied to the developer's database yet: Liquibase applies migration 010 when the backend restarts.
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.
@@ -742,4 +758,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-Review and commit Step 19 (TPL backend), then Step 20 (TPL-09, template seed) and the template screens (Steps 21-22). The decision on Q-08 can be taken at any time.
+Review and commit Step 20 (TPL-09, template seed), check it in the developer's database, then the template screens (Steps 21-22). The decision on Q-08 can be taken at any time.
