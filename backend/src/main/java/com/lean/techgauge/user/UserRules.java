@@ -1,15 +1,14 @@
 package com.lean.techgauge.user;
 
+import com.lean.techgauge.common.EmailRules;
+
 /** Validation rules shared by the user requests. */
 final class UserRules {
 
-    /**
-     * Printable ASCII only, one {@code @} and a dot in the domain. Stored in lowercase; limiting it to ASCII keeps
-     * Java's and PostgreSQL's lowercase conversions identical.
-     */
-    static final String EMAIL = "[!-?A-~]+@[!-?A-~]+\\.[!-?A-~]+";
-    static final String EMAIL_MESSAGE = "must be an email address of ASCII characters";
-    static final int EMAIL_MAX_LENGTH = 254;
+    /** See {@link EmailRules}. */
+    static final String EMAIL = EmailRules.PATTERN;
+    static final String EMAIL_MESSAGE = EmailRules.MESSAGE;
+    static final int EMAIL_MAX_LENGTH = EmailRules.MAX_LENGTH;
 
     static final int NAME_MAX_LENGTH = 100;
 

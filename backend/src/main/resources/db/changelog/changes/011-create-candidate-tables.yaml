@@ -1,0 +1,178 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-create-candidate-table
+      author: techgauge
+      comment: >-
+        A person in one or more recruitment processes. Personal data: deletion and retention are decided later
+        (CAN-D, Q-09).
+      changes:
+        - createTable:
+            tableName: candidate
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_candidate
+              - column:
+                  name: full_name
+                  type: varchar(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: email
+                  type: varchar(254)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_candidate_email
+              - column:
+                  name: phone
+                  type: varchar(40)
+              - column:
+                  name: profile_reference
+                  type: varchar(500)
+              - column:
+                  name: internal_notes
+                  type: varchar(4000)
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 011-add-candidate-checks
+      author: techgauge
+      comment: Emails are stored in lowercase, so the unique constraint ignores case.
+      changes:
+        - sql:
+            sql: >-
+              alter table candidate
+              add constraint ck_candidate_full_name check (btrim(full_name) <> ''),
+              add constraint ck_candidate_email check (email = lower(email) and email like '_%@_%'),
+              add constraint ck_candidate_phone check (btrim(phone) <> ''),
+              add constraint ck_candidate_profile_reference check (btrim(profile_reference) <> ''),
+              add constraint ck_candidate_internal_notes check (btrim(internal_notes) <> '')
+      rollback:
+        - sql:
+            sql: >-
+              alter table candidate
+              drop constraint ck_candidate_full_name,
+              drop constraint ck_candidate_email,
+              drop constraint ck_candidate_phone,
+              drop constraint ck_candidate_profile_reference,
+              drop constraint ck_candidate_internal_notes
+
+  - changeSet:
+      id: 011-create-candidate-application-table
+      author: techgauge
+      comment: One recruitment process of a candidate, for one engineering role. Interviews will refer to it.
+      changes:
+        - createTable:
+            tableName: candidate_application
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_candidate_application
+              - column:
+                  name: candidate_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_candidate_application_candidate
+                    referencedTableName: candidate
+                    referencedColumnNames: id
+              - column:
+                  name: engineering_role_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_candidate_application_engineering_role
+                    referencedTableName: engineering_role
+                    referencedColumnNames: id
+              - column:
+                  name: recruitment_reference
+                  type: varchar(100)
+              - column:
+                  name: applied_on
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: candidate_application
+            indexName: ix_candidate_application_candidate
+            columns:
+              - column:
+                  name: candidate_id
+        - createIndex:
+            tableName: candidate_application
+            indexName: ix_candidate_application_engineering_role
+            columns:
+              - column:
+                  name: engineering_role_id
+
+  - changeSet:
+      id: 011-add-candidate-application-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table candidate_application
+              add constraint ck_candidate_application_recruitment_reference
+                check (btrim(recruitment_reference) <> ''),
+              add constraint ck_candidate_application_status
+                check (status in ('NEW', 'IN_PROCESS', 'ON_HOLD', 'HIRED', 'REJECTED', 'WITHDRAWN'))
+      rollback:
+        - sql:
+            sql: >-
+              alter table candidate_application
+              drop constraint ck_candidate_application_recruitment_reference,
+              drop constraint ck_candidate_application_status
+
+  - changeSet:
+      id: 011-add-candidate-application-open-role-index
+      author: techgauge
+      comment: A candidate has at most one open application for each engineering role; closed ones are history.
+      changes:
+        - sql:
+            sql: >-
+              create unique index uq_candidate_application_open_role
+              on candidate_application (candidate_id, engineering_role_id)
+              where status in ('NEW', 'IN_PROCESS', 'ON_HOLD')
+      rollback:
+        - sql:
+            sql: drop index uq_candidate_application_open_role

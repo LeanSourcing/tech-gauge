@@ -342,12 +342,20 @@ GET    /api/v1/candidates
 GET    /api/v1/candidates/{candidateId}
 POST   /api/v1/candidates
 PUT    /api/v1/candidates/{candidateId}
-PATCH  /api/v1/candidates/{candidateId}/status
-
-GET    /api/v1/candidates/{candidateId}/interviews
+POST   /api/v1/candidates/{candidateId}/applications
+PUT    /api/v1/candidates/{candidateId}/applications/{applicationId}
+PATCH  /api/v1/candidates/{candidateId}/applications/{applicationId}/status
 ```
 
-Candidate APIs must enforce access restrictions on personal information.
+Implemented in Step 23 (CAN decisions C1-C9 in `backlog.md`).
+
+- HR only (`@HrOnly`); a user with HR among other roles has access. Hiring managers and interviewers get access limited to their interviews with the interview and reporting chapters. `GET /candidates/{candidateId}/interviews` comes with the interviews.
+- The list is paged; `search` matches the name or email (ignoring case); `engineeringRoleId` and `applicationStatus` keep candidates with an application that matches both; sort by `fullName` (default), `email`, `createdAt` or `updatedAt`. Items carry the name, email and applications (role and status) only: no phone, profile reference or internal notes.
+- Candidates: `fullName` (required, 200), `email` (required, 254, ASCII, stored in lowercase, unique), `phone` (optional, 40: digits, spaces and `+ ( ) . / -`), `profileReference` (optional, 500), `internalNotes` (optional, 4000). `PUT` clears omitted optional fields. A duplicate email is refused (409) without repeating the address.
+- Applications: `engineeringRoleId` (an active role; a role deactivated later is kept and flagged by `engineeringRole.active`), `recruitmentReference` (optional, 100), `appliedOn` (defaults to today when adding; from 2000-01-01 to at most one day ahead, for time zones). A new application is `NEW`; a candidate has at most one open application per role (409). The role can change only while the application is `NEW`; closed applications cannot be changed (409).
+- Status: `NEW` → `IN_PROCESS`, `ON_HOLD`, `REJECTED` or `WITHDRAWN`; `IN_PROCESS` → `ON_HOLD`, `HIRED`, `REJECTED` or `WITHDRAWN`; `ON_HOLD` → `IN_PROCESS`, `REJECTED` or `WITHDRAWN`. `HIRED`, `REJECTED` and `WITHDRAWN` are final: a new attempt is a new application. Setting the current status again changes nothing.
+- Applications are part of the candidate: every application request sends the candidate's `version`, which is checked and incremented, and returns the whole candidate (200).
+- Personal data never appears in error messages or application logs; request objects leave it out of their `toString`.
 
 ### 5.9 Interview Management
 
@@ -507,7 +515,7 @@ Initial authorization matrix:
 
 | Resource | HR | Interviewer | Technical Admin | Hiring Manager |
 |---|---|---|---|---|
-| Candidates | Manage | Assigned access only | No default access | Authorized read |
+| Candidates | Manage (HR only for now) | Assigned access only (with INT) | No default access | Authorized read (with INT and RPT) |
 | Questions | No default access | Assigned questions | Manage | No default access |
 | Competencies | Read as needed | Read as needed | Manage | Read as needed |
 | Seniority levels | Read | Read | Manage | Read |

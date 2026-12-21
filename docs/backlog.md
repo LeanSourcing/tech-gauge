@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-21, against commit `2ab26a6` (Step 21, interview template screens).
+**Last synchronized:** 2026-12-21, against commit `4cc0f0e` (Step 22, interview template editors).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -18,8 +18,9 @@ Priority values: Critical, High, Medium, Low.
 | 2 | SEC – Authentication and authorization | Backend Done. Own accounts with JWT access tokens and rotated refresh tokens, multiple roles (decided 2026-12-18, D1-D19). Step 5 (users, `4b4e4b5`) and Step 6 (login, `14b87bb`) Done. Open: SEC-08 (screens, with the frontend) and SEC-09 (role matrix with real tokens). |
 | 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Admin screens (FRN-03): seniority levels Done (Step 8, `69f9f4c`), competencies Done (Step 9, `4406e52`), engineering roles Done (Step 10, `8d0c55e`). |
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Screens (FRN-04): Step 11 (questions) Done (`b0ebba0`); Step 12 (versions) Done (`53bc1de`). Phase 4 Done. |
-| 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens done as Step 21 (`2ab26a6`); editors implemented as Step 22 (reviewed, not committed). |
-| 6-11 | CAN, INT, EVA, RPT, AUD, AI | Not started. |
+| 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens done as Step 21 (`2ab26a6`); editors done as Step 22 (`4cc0f0e`). Phase 5 Done. |
+| 6 | CAN | Planned on 2026-12-21 (C1-C9); backend implemented as Step 23 (not committed, review pending); seed (Step 24) and screens (Steps 25-26) follow. |
+| 7-11 | INT, EVA, RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
 
@@ -161,7 +162,7 @@ Status: decisions D1-D12 approved by the developer on 2026-12-18. QBK-02 to QBK-
 
 ### TPL – Interview templates (Phase 5)
 
-Status: planned on 2026-12-20; decisions D1-D9 approved by the developer on 2026-12-20 ("approve all as recommended"). TPL-01 to TPL-08 done as Step 19, commit `6531858`, reviewed (APPROVED WITH COMMENTS, items fixed before the commit).
+Status: planned on 2026-12-20; decisions D1-D9 approved by the developer on 2026-12-20 ("approve all as recommended"). TPL-01 to TPL-08 done as Step 19, commit `6531858`, reviewed (APPROVED WITH COMMENTS, items fixed before the commit). TPL-09 to TPL-11 done as Steps 20-22; the chapter is complete (2026-12-21).
 
 - D1 Versioning: no template version tables and no `/versions` or `/publish` endpoints. Interviews (INT) keep their own copy of the template, questions, expected answers, rubrics, weights and thresholds, and record the template's `version`; activation takes the place of publishing. Old template revisions are visible only through the interviews that used them.
 - D2 Role: one engineering role per template, required. The seniority is the role's (not stored twice). The duration defaults to the role's default duration. The role of a draft or active template can be changed to another active role; the competencies and questions stay as they are (kept on review, 2026-12-20: interviews keep their own copy, so a role change never affects them).
@@ -185,7 +186,34 @@ Status: planned on 2026-12-20; decisions D1-D9 approved by the developer on 2026
 | TPL-08 | Tests: service, API with the per-role matrix, persistence, concurrency, rollback | Critical | 🟢 Done (Step 19, `6531858`) | TPL-07 |
 | TPL-09 | Development seed (migration 010, local only): the three example templates of `requirements.md` | Medium | 🟢 Done (Step 20, `806b02d`) | TPL-08 |
 | TPL-10 | Template screens: list, details, create, edit, status | Medium | 🟢 Done (Step 21, `2ab26a6`) | TPL-07 |
-| TPL-11 | Template editors: competency set and question picker filtered to the template's competencies, with ordering | Medium | In Progress (Step 22, reviewed, not committed) | TPL-10 |
+| TPL-11 | Template editors: competency set and question picker filtered to the template's competencies, with ordering | Medium | 🟢 Done (Step 22, `4cc0f0e`) | TPL-10 |
+
+### CAN – Candidates (Phase 6)
+
+Status: planned on 2026-12-21; decisions C1-C9 approved by the developer on 2026-12-21 ("approve all as recommended").
+
+- C1 Data model: `candidate` (the person) and `candidate_application` (one recruitment process: engineering role, recruitment reference, applied-on date, status). A person who applies again or for two roles stays one candidate; interviews will refer to an application.
+- C2 Fields (answers the open question on mandatory candidate information in `requirements.md` §9): required full name (one field, 200) and email (254, ASCII, stored in lowercase, unique among candidates); optional phone (40, digits, spaces and `+ ( ) . / -`), profile reference (500, a link or document reference; no file uploads while CV storage is undecided) and internal notes (4000).
+- C3 Application status: NEW → IN_PROCESS, ON_HOLD, REJECTED, WITHDRAWN; IN_PROCESS → ON_HOLD, HIRED, REJECTED, WITHDRAWN; ON_HOLD → IN_PROCESS, REJECTED, WITHDRAWN. HIRED, REJECTED and WITHDRAWN are final; a new attempt is a new application. At most one open application per candidate and role (database index). Set by HR by hand: the system never decides a hiring outcome. The candidate has no status of its own (replaces `PATCH /candidates/{id}/status` of the early API draft).
+- C4 Access: HR only (`@HrOnly`), also for users with HR among other roles. Hiring managers (read) and interviewers (their candidates) get access with INT and RPT, when it can be tied to interviews. Technical administrators: none, as in `api-design.md` §8. Navigation: "Candidates" for HR only.
+- C5 Personal data: internal notes only in the details; the list carries name, email and the applications' roles and statuses; search by name or email. No personal data in messages or logs: a duplicate email is refused without the address, request objects leave personal data out of `toString`. No deletion or anonymisation in this chapter (CAN-D), retention period open (Q-09).
+- C6 Endpoints: list (search, `engineeringRoleId`, `applicationStatus`; sort `fullName`, `email`, `createdAt`, `updatedAt`), details, `POST`, `PUT`; applications: `POST`, `PUT` (reference, date, role only while NEW), `PATCH /status`. Every application change checks and increments the candidate's version. Applications need an active role (`EngineeringRoleLookup`). See `api-design.md` §5.8.
+- C7 Deferred: `created_by` (with AUD, for every table alike), interview history (INT), hiring manager and interviewer access (INT, RPT), deletion and retention (CAN-D, Q-09), comparing candidates (RPT).
+- C8 Development seed: changeset 012 (context `seed`), five made-up candidates with `@example.com` emails and applications in several statuses.
+- C9 HR access for the developer's browser checks: the HR role is added once to the local administrator through `PUT /api/v1/users/{id}/roles` (Swagger UI, local profile); no change to the administrator bootstrap, user screens (SEC-08) stay deferred.
+
+| ID | Title | Priority | Status | Dependencies |
+|---|---|---|---|---|
+| CAN-01 | Phase 6 design decisions C1-C9 | Critical | 🟢 Done | ROL, SEC |
+| CAN-02 | Migration 011: `candidate`, `candidate_application` with FKs, checks, unique email and the open-application index | Critical | In Progress (Step 23) | CAN-01 |
+| CAN-03 | `@HrOnly`, entities, repository, service (C2, C3, C6), list filters without N+1 | Critical | In Progress (Step 23) | CAN-02 |
+| CAN-04 | REST API and DTOs; `api-design.md` §5.8, `database-design.md` §8 | Critical | In Progress (Step 23) | CAN-03 |
+| CAN-05 | Tests: API with the per-role matrix, persistence, concurrency, OpenAPI, status transitions, rollback | Critical | In Progress (Step 23) | CAN-04 |
+| CAN-06 | Development seed (changeset 012, local only) | Medium | 🟡 Planned (Step 24) | CAN-05 |
+| CAN-07 | Candidate screens: list, details, create, edit; navigation for HR. The profile reference is shown as a link only when it starts with `http://` or `https://` (never a `javascript:` or other link; review of Step 23) | Medium | 🟡 Planned (Step 25) | CAN-04 |
+| CAN-08 | Application screens: add, edit, change status on the candidate details page | Medium | 🟡 Planned (Step 26) | CAN-07 |
+| CAN-D | Deletion or anonymisation of candidates once the retention period is decided (Q-09) | High | ⚪ Deferred | Q-09 |
+| AUD-01 | Keep personal data out of logs when the database refuses a write: log only the SQL state and the constraint name for integrity violations (`ApiExceptionHandler`), and keep Hibernate's SQL warning from logging key values (review of Step 23) | High | ⚪ Deferred (AUD) | CAN-05 |
 
 ### FRN – Frontend (Phases 3-9)
 
@@ -427,7 +455,6 @@ Ticket breakdown happens when the chapter is the next to start.
 
 | Chapter | Phase | Priority | Notes |
 |---|---|---|---|
-| CAN – Candidates | 6 | High | Open decisions: mandatory fields, retention period. |
 | INT – Interviews | 7 | Critical | Transactional snapshots. Depends on TPL, CAN, SEC-06. |
 | EVA – Evaluation and scoring | 8 | Critical | Open decisions: corrections, edits to submitted evaluations. |
 | RPT – Reporting | 9 | High | Open decisions: PDF format, HR visibility. |
@@ -728,10 +755,7 @@ Ticket breakdown happens when the chapter is the next to start.
     - 8 new tests: an active template that no longer meets the rules (its issues, a repeated issue shown twice, no Activate), archiving a draft, a refused archive, durations that are empty, 481 or not whole when editing, saving a template that keeps its inactive role, the edit form's discard confirmation (and leaving at once without changes), a missing template on the edit page.
     - Left as they are: a non-numeric duration on create (for example "1e") counts as empty, so the role's default is used (fixing it needs the input's `validity.badInput`); the role and seniority level options are loaded by each feature's `api.ts`, as before (sharing them would be a separate refactor); `questionbank/types.ts` re-exports the shared labels instead of the question pages importing them directly.
   - Checks after the fixes: `npm test` 284 passing (250 before Step 21), `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. The new pages compiled in the developer's running Vite (HTTP 200 for each module, checked before the review). Not checked in a browser yet: the developer's check of the three seeded templates is recommended (Architecture Interview: Activate disabled with the Leadership reason; Senior Developer: "Version 2 available").
-
-## 4. Current work
-
-- Step 22 (interview template editors, TPL-11), implemented on 2026-12-21, reviewed (APPROVED WITH COMMENTS, items fixed), not committed. Approved by the developer on 2026-12-21 (E1-E7 as recommended).
+- Step 22 (interview template editors, TPL-11), commit `4cc0f0e` ("interview template"), committed by the developer on 2026-12-21. Reviewed (APPROVED WITH COMMENTS, items fixed before the commit). Approved by the developer on 2026-12-21 (E1-E7 as recommended).
   - E1 Pages: `/interview-templates/:id/competencies` and `/interview-templates/:id/questions`, keyed by the version like the role's competency page. The details page links to them ("Edit competencies", "Edit questions") for drafts and active templates; the "cannot be edited here yet" note is gone. Archived templates get no editor.
   - E2 Backend: `TemplateQuestionResponse.currentQuestionVersionId`, the ID to send as `questionVersionId` to take the newest version (additive; `api-design.md` §5.7, API and OpenAPI tests).
   - E3 Shared: `shared/hooks/useOrderedList` (move up and down, add at the end, remove, focus after a move or removal, announcements), now also used by `RoleCompetencyEditor` (its 26 tests pass unchanged). The editor CSS moved from `engineeringrole/components/RoleCompetencyEditor.module.css` to `shared/styles/listEditor.module.css` (`.weight` renamed `.narrow`).
@@ -746,6 +770,22 @@ Ticket breakdown happens when the chapter is the next to start.
     - Tests added: the 50-competency limit; the archived question and the question outside the template's competencies saved unchanged; the competency error describing the row's Remove button.
     - Left as they are: the copied row-error mapping and save, cancel and conflict handling of the two template editors (and partly the role editor), to be extracted in a separate refactor if a fourth editor needs it; `JSON.stringify` for the unsaved-changes check (at most 50 rows). Already covered, though the review listed them as missing: the active template's "must stay complete" list error and the version error under a question's title (`shows the backend's errors…` test of the question editor), and the competency row error.
   - Checks: `npm test` 315 passing (284 before), `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors; `./gradlew build` passing (580 backend tests); the new modules compile in the developer's running Vite (HTTP 200). Not checked in a browser yet.
+  - After the commit: the developer restarted the backend; its OpenAPI description at `/v3/api-docs` lists `currentQuestionVersionId`, so "Use version N" works against it. A browser check by the developer is recommended: on Senior Developer, "Use version 2" for the G1 question and save; on Architecture Interview, add a Leadership question and see Activate become available.
+
+## 4. Current work
+
+- Step 23 (candidates backend, CAN-02 to CAN-05), implemented on 2026-12-21, reviewed (APPROVED WITH COMMENTS, items fixed), not committed. Approved by the developer on 2026-12-21 (C1-C9 as recommended).
+  - Migration 011 (`011-create-candidate-tables.yaml`): `candidate` and `candidate_application` with checks (no blank texts, lowercase email, statuses), `uq_candidate_email`, foreign keys to `candidate` and `engineering_role` with indexes, and the partial unique index `uq_candidate_application_open_role`. Rollbacks for the SQL changesets.
+  - `common`: `@HrOnly` (`hasRole('HR')`); `EmailRules` (pattern, message, length, lowercase normalisation) moved out of `user/UserRules`, which now refers to it, so users and candidates share one email rule.
+  - Module `candidate`: `Candidate` with its applications (`@OneToMany`, cascade, `@BatchSize` 100; newest first by date, then the one added last), `CandidateApplication`, `ApplicationStatus` (transitions, `isOpen`), `CandidateRepository` (search by name or email; role and status matched on the same application), `CandidateService` (rules C2, C3, C6; `markChanged` makes every application change increment the candidate's version), `CandidateController` (`@HrOnly`, seven endpoints). Requests leave personal data out of `toString`; the duplicate-email message has no address.
+  - Tests: `CandidateApiTests` (the per-role matrix including users with HR among other roles, validation, normalisation, duplicates, versions, applications, transitions, list filters and sorting), `CandidatePersistenceTests` (every check, unique email, the open-application index, foreign keys), `CandidateConcurrencyTests` (a duplicate email and a second open application committed after the service checks, a status change against a newer version), `CandidateOpenApiTests` (endpoints; no phone, profile reference or notes in the list schema), `ApplicationStatusTests`. The existing security tests cover the new endpoints (authorization declared, none public).
+  - Review fixes:
+    - `appliedOn` had no lower limit: a date such as `-999999999-01-01` passed validation and the database refused it with a 500 (confirmed: the new test fails with 500 without the fix). Dates before 2000-01-01 are now refused with 400 ("must not be before 2000-01-01"), when adding and when editing.
+    - The phone pattern allowed leading line breaks (`\s*`); now only leading spaces, like the other single-line fields. Test added.
+    - Tests added: the list of 12 candidates with two applications each uses at most 4 statements (page, count, applications, roles; fails without `@BatchSize`); the requests' `toString` leaves personal data out (`CandidateRequestTests`).
+    - Left as they are: adding an application answers 200 with the whole candidate (documented; the candidate's version covers it); the applications are sorted in memory as well as by `@OrderBy` (needed right after a change); `appliedOn` uses the server clock (one day of tolerance); the name and email search has no index (HR-sized data). Already covered, though the review was unsure: a second open application committed after the service check (`CandidateConcurrencyTests`).
+  - Checks after the fixes: `./gradlew build` passing, 674 backend tests (580 before Step 23; 94 in the candidate module), including the migration rollback test. Not yet checked against the developer's running backend (needs a restart for migration 011).
+  - Known limit: when two requests add the same email at the same moment, the database refuses the second (409 without the address), but Hibernate's SQL warning log line contains the duplicate key, so the address reaches the log in that race. Accepted for now; to be handled with the logging policy of AUD. The same applies to a failed check constraint (found in the review): `ApiExceptionHandler` logs it as unexpected, and PostgreSQL's message contains the failing row with name, email and notes. The service's own checks make it unlikely; the fix belongs in the shared handler (log only the SQL state and constraint name), recorded as AUD-01 below.
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.
@@ -788,8 +828,9 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 - Q-05: Adopt JSpecify `@NullMarked` package-wide? (optional, low)
 - Q-06: Resolved on 2026-12-18: yes, a user has one to four application roles.
 - Q-07: Resolved on 2026-12-18: Step 2 authorized, implemented and approved.
+- Q-09: How long are candidates kept, and are they deleted or anonymised afterwards (`requirements.md` §9)? Needed for CAN-D before production use.
 - Q-08: Should the backend refuse a question version whose content equals the current version (for example 409 "The content has not changed.")? Today `POST /questions/{id}/versions` accepts it and only the FRN-04 Step 12 screen prevents it (comparing the trimmed content that would be sent). (low; a backend change with a test, no migration)
 
 ## 9. Recommended next ticket
 
-The developer's commit of Step 22 (TPL-11, the template editors), with a restart of the backend for `currentQuestionVersionId`. The decision on Q-08 can be taken at any time.
+The developer's commit of Step 23 (CAN-02 to CAN-05, the candidates backend) and a backend restart for migration 011, then a live check through Vite; Step 24 (the candidate seed) follows. The decision on Q-08 can be taken at any time.

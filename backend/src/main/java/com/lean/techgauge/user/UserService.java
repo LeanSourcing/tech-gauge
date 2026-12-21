@@ -2,6 +2,7 @@ package com.lean.techgauge.user;
 
 import com.lean.techgauge.common.ChangeStatusRequest;
 import com.lean.techgauge.common.ConflictException;
+import com.lean.techgauge.common.EmailRules;
 import com.lean.techgauge.common.InvalidFieldException;
 import com.lean.techgauge.common.PageQuery;
 import com.lean.techgauge.common.PageResponse;
@@ -9,7 +10,6 @@ import com.lean.techgauge.common.ResourceNotFoundException;
 import com.lean.techgauge.common.SearchPattern;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Locale;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -185,7 +185,7 @@ class UserService {
     }
 
     static String normalizeEmail(String email) {
-        return email.toLowerCase(Locale.ROOT);
+        return EmailRules.normalize(email);
     }
 
     private UserAccount find(Long id) {

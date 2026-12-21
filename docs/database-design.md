@@ -408,41 +408,19 @@ Template modifications must not affect interviews already created.
 
 ## 8. Candidate Management
 
+Implemented in migration 011 (Step 23, CAN decisions C1-C9 in `backlog.md`). Candidates hold personal data: deletion, anonymisation and the retention period are decided later (CAN-D, Q-09).
+
 ### 8.1 CANDIDATE
 
-Represents a person participating in a recruitment process.
+A person in one or more recruitment processes.
 
-Suggested fields:
-- id
-- first_name
-- last_name
-- email
-- phone
-- status
-- created_at
-- updated_at
-- created_by
+`id`, `full_name` (200; one field, no assumption about name order), `email` (254, stored in lowercase, unique: `uq_candidate_email`), `phone` (optional, 40), `profile_reference` (optional, 500: a link or document reference; no files are stored), `internal_notes` (optional, 4000; HR only, never in the list), `version`, `created_at`, `updated_at`. Checks: no blank name or optional text, email in lowercase with an `@`. The candidate has no status of its own: the status belongs to each application. `created_by` is added with the audit chapter, as for the other tables.
 
-Candidate personal data must be protected.
+### 8.2 CANDIDATE_APPLICATION
 
-Define retention and deletion behavior before production use.
+One recruitment process of a candidate, for one engineering role (named `candidate_position` in earlier drafts).
 
-### 8.2 CANDIDATE_POSITION
-
-If candidates may apply for multiple roles or recruitment processes, represent applications separately.
-
-Suggested fields:
-- id
-- candidate_id
-- engineering_role_id
-- recruitment_reference
-- status
-- applied_at
-- created_at
-
-This avoids incorrectly assuming that one candidate can only participate in one recruitment process.
-
-The final relationship should be decided based on actual recruitment workflows.
+`id`, `candidate_id` (FK), `engineering_role_id` (FK), `recruitment_reference` (optional, 100), `applied_on` (date), `status` (`NEW`, `IN_PROCESS`, `ON_HOLD`, `HIRED`, `REJECTED`, `WITHDRAWN`), `created_at`, `updated_at`. The partial unique index `uq_candidate_application_open_role` on (`candidate_id`, `engineering_role_id`) where the status is `NEW`, `IN_PROCESS` or `ON_HOLD` allows one open application per role and any number of closed ones. Applications are part of the candidate: changing one increments the candidate's `version`. Interviews will refer to an application.
 
 ## 9. Interview Management
 
@@ -453,7 +431,7 @@ Represents a scheduled or completed technical interview.
 Suggested fields:
 - id
 - candidate_id
-- candidate_position_id
+- candidate_application_id
 - template_id
 - template_version
 - engineering_role_id

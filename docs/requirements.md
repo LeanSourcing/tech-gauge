@@ -537,8 +537,8 @@ The following decisions should be finalized before implementing the correspondin
 - Can interviewers edit submitted evaluations?
 - What is the approval process for evaluation corrections?
 - Can an interview have multiple interview sessions?
-- What is the exact candidate retention period?
-- Which candidate information is mandatory?
+- What is the exact candidate retention period? Still open (Q-09 in `backlog.md`); candidates are not deleted until it is decided.
+- Which candidate information is mandatory? Resolved on 2026-12-21: the full name and email; phone, profile reference and internal notes are optional (CAN C2 in `backlog.md`).
 - Should HR see aggregated scores, detailed interviewer feedback or both?
 - Should question and template changes require approval?
 - Which PDF report format is required?
