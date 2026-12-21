@@ -469,6 +469,7 @@ class InterviewTemplateApiTests {
         mockMvc.perform(asAdmin(get(PATH + "/" + id)))
                 .andExpect(jsonPath("$.questions[0].versionNumber").value(1))
                 .andExpect(jsonPath("$.questions[0].currentVersionNumber").value(2))
+                .andExpect(jsonPath("$.questions[0].currentQuestionVersionId").value(second))
                 .andExpect(jsonPath("$.questions[0].newerVersionAvailable").value(true));
         replaceQuestions(id, 1, question(gc, null, null))
                 .andExpect(status().isOk())

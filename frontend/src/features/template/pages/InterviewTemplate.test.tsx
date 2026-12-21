@@ -32,6 +32,7 @@ function templateQuestion(overrides: Partial<TemplateQuestion> = {}): TemplateQu
     questionVersionId: 601,
     versionNumber: 2,
     currentVersionNumber: 2,
+    currentQuestionVersionId: 601,
     newerVersionAvailable: false,
     allocatedDurationMinutes: 10,
     ...overrides,

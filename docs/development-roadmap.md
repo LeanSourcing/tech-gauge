@@ -715,7 +715,8 @@ Update this section as development progresses.
 | Questions on the competency details page (Step 18: the competency's questions, linked to the filtered question bank) | Done: `6de421e`; reviewed; 250 frontend tests passing; browser check by the developer recommended |
 | Interview templates backend (Step 19: TPL-01 to TPL-08; migration 009) | Done: `6531858`; reviewed and checked live (25 of 25); 575 backend tests passing |
 | Interview template seed (Step 20: TPL-09; migration 010, local only) | Done: `806b02d`; reviewed; checked in the developer's database (13 of 13); 580 backend tests passing |
-| Interview template screens (Step 21: TPL-10; list, details, create, edit, status) | Implemented and reviewed; uncommitted; 284 frontend tests passing |
+| Interview template screens (Step 21: TPL-10; list, details, create, edit, status) | Done: `2ab26a6`; reviewed; 284 frontend tests passing; browser check by the developer recommended |
+| Interview template editors (Step 22: TPL-11; competency set, question list and picker) | Implemented and reviewed, not committed; 315 frontend and 580 backend tests passing |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

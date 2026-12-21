@@ -72,6 +72,8 @@ export interface TemplateQuestion {
   /** The version the template uses. */
   versionNumber: number
   currentVersionNumber: number
+  /** Sent as `questionVersionId` to take the newest version. */
+  currentQuestionVersionId: number
   newerVersionAvailable: boolean
   allocatedDurationMinutes: number | null
 }
@@ -113,6 +115,36 @@ export interface UpdateInterviewTemplateRequest {
   version: number
 }
 
+/** `TemplateCompetencyRequest`: `minimumScore` only for mandatory competencies. */
+export interface TemplateCompetencyRequest {
+  competencyId: number
+  weight: number
+  mandatory: boolean
+  minimumScore: number | null
+}
+
+/** The whole competency set; the list order is the display order. */
+export interface ReplaceTemplateCompetenciesRequest {
+  competencies: TemplateCompetencyRequest[]
+  version: number
+}
+
+/**
+ * `TemplateQuestionRequest`. Without `questionVersionId`, a question already in the template keeps its version and a
+ * new one gets the current version; `currentQuestionVersionId` takes the newest version.
+ */
+export interface TemplateQuestionRequest {
+  questionId: number
+  questionVersionId: number | null
+  allocatedDurationMinutes: number | null
+}
+
+/** The whole question list; the list order is the interview order. */
+export interface ReplaceTemplateQuestionsRequest {
+  questions: TemplateQuestionRequest[]
+  version: number
+}
+
 export interface ChangeTemplateStatusRequest {
   status: TemplateStatus
   version: number
@@ -129,9 +161,39 @@ export interface SeniorityLevelOption extends Option {
   active: boolean
 }
 
+/** An active competency to add to a template. */
+export interface CompetencyOption extends Option {
+  category: CompetencyCategory
+}
+
+/** An active question that can be added to a template: the question bank's list item, without content. */
+export interface QuestionCandidate {
+  id: number
+  title: string
+  competency: CompetencyReference
+  type: QuestionType
+  difficulty: QuestionDifficulty
+  estimatedDurationMinutes: number
+  currentVersionNumber: number
+}
+
+export interface QuestionCandidateQuery {
+  competencyId: number
+  /** Only questions suitable for this seniority level. */
+  seniorityLevelId?: number
+  search?: string
+  /** Starts at 0. */
+  page: number
+}
+
 /** The backend's limits (`api-design.md` §5.7). */
 export const NAME_MAX_LENGTH = 100
 export const DESCRIPTION_MAX_LENGTH = 2000
 export const DURATION_MIN = 15
 export const DURATION_MAX = 480
 export const REQUIRED_TOTAL_WEIGHT = 100
+export const MAX_COMPETENCIES = 50
+export const MAX_QUESTIONS = 50
+export const ALLOCATED_MINUTES_MIN = 1
+export const ALLOCATED_MINUTES_MAX = 120
+export const SCORES = [1, 2, 3, 4, 5] as const

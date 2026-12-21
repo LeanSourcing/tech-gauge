@@ -385,6 +385,7 @@ class InterviewTemplateService {
                             templateCompetencies.contains(question.competencyId()), question.type(),
                             question.difficulty(), question.estimatedDurationMinutes(), question.status(),
                             version.id(), version.versionNumber(), question.currentVersionNumber(),
+                            question.currentVersionId(),
                             !version.id().equals(question.currentVersionId()), item.getAllocatedDurationMinutes());
                 })
                 .toList();

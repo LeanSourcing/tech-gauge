@@ -4,6 +4,7 @@ import { ConflictMessage } from '../../../shared/components/ConflictMessage'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { CATEGORY_LABELS } from '../../../shared/domain/competencyCategory'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useOrderedList } from '../../../shared/hooks/useOrderedList'
 import styles from '../../../shared/styles/pages.module.css'
 import { listActiveCompetencyOptions } from '../api'
 import {
@@ -14,7 +15,7 @@ import {
   type EngineeringRole,
   type RoleCompetencyRequest,
 } from '../types'
-import editorStyles from './RoleCompetencyEditor.module.css'
+import editorStyles from '../../../shared/styles/listEditor.module.css'
 
 interface Row {
   competency: CompetencyReference
@@ -60,76 +61,44 @@ interface RoleCompetencyEditorProps {
  */
 export function RoleCompetencyEditor({ role, onSubmit, onCancel, onReload }: RoleCompetencyEditorProps) {
   const options = useAsync((signal) => listActiveCompetencyOptions(signal), 'active-competencies')
-  const [rows, setRows] = useState<Row[]>(() => role.competencies.map(toRow))
+  const id = useId()
+  const form = useRef<HTMLFormElement>(null)
+  const addSelect = useRef<HTMLSelectElement>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
+  const ordered = useOrderedList<Row>(() => role.competencies.map(toRow), {
+    keyOf: (row) => row.competency.id,
+    nameOf: (row) => row.competency.name,
+    // The add select may only now be enabled again
+    focusAfterRemove: () => (addSelect.current && !addSelect.current.disabled ? addSelect.current : saveButton.current)?.focus(),
+  })
+  const rows = ordered.items
   const [selected, setSelected] = useState('')
   const [rowErrors, setRowErrors] = useState<RowErrors>({})
   const [listError, setListError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [stale, setStale] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [announcement, setAnnouncement] = useState('')
-  const id = useId()
-  const form = useRef<HTMLFormElement>(null)
-  const addSelect = useRef<HTMLSelectElement>(null)
-  const saveButton = useRef<HTMLButtonElement>(null)
-  const buttons = useRef(new Map<string, HTMLButtonElement>())
-  /** A move button (`id:up` or `id:down`), the add select after a removal, or the first error after a failed save. */
-  const pendingFocus = useRef<string | null>(null)
+  /** Counts failed saves; each moves the focus to the first invalid field, so that its error is read. */
   const [errorsShown, setErrorsShown] = useState(0)
 
   const total = rows.reduce((sum, row) => sum + weightOf(row), 0)
   const available = (options.data?.items ?? []).filter((option) => !rows.some((row) => row.competency.id === option.id))
 
-  // Focus is moved after rendering, when the target exists and is enabled:
-  // after a move, the row's button, or the other one when the row reached an end;
-  // after a removal, the add select, which may only now be enabled again;
-  // after a failed save, the first invalid field, so that its error is read.
   useEffect(() => {
-    const key = pendingFocus.current
-    pendingFocus.current = null
-    if (key === 'add') {
-      ;(addSelect.current && !addSelect.current.disabled ? addSelect.current : saveButton.current)?.focus()
-    } else if (key === 'error') {
+    if (errorsShown > 0) {
       form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
-    } else if (key) {
-      const button = buttons.current.get(key)
-      const [competencyId, direction] = key.split(':')
-      const other = buttons.current.get(`${competencyId}:${direction === 'up' ? 'down' : 'up'}`)
-      ;(button && !button.disabled ? button : other)?.focus()
     }
-  }, [rows, errorsShown])
+  }, [errorsShown])
 
-  function change(competencyId: number, changes: Partial<Row>) {
-    setRows((current) => current.map((row) => (row.competency.id === competencyId ? { ...row, ...changes } : row)))
-  }
+  const change = ordered.update
 
   function add() {
     const option = available.find((candidate) => String(candidate.id) === selected)
     if (!option) {
       return
     }
-    setRows((current) => [
-      ...current,
-      { competency: { ...option, active: true }, weight: '', mandatory: false, minimumScore: '', expectedScore: '' },
-    ])
+    ordered.add({ competency: { ...option, active: true }, weight: '', mandatory: false, minimumScore: '', expectedScore: '' })
     setSelected('')
-    setAnnouncement(`${option.name} added at the end of the list.`)
-  }
-
-  function remove(row: Row) {
-    pendingFocus.current = 'add'
-    setRows((current) => current.filter((candidate) => candidate !== row))
-    setAnnouncement(`${row.competency.name} removed.`)
-  }
-
-  function move(index: number, offset: -1 | 1) {
-    const row = rows[index]
-    const next = [...rows]
-    next.splice(index, 1)
-    next.splice(index + offset, 0, row)
-    pendingFocus.current = `${row.competency.id}:${offset < 0 ? 'up' : 'down'}`
-    setRows(next)
-    setAnnouncement(`${row.competency.name} moved to position ${index + offset + 1} of ${rows.length}.`)
   }
 
   function validate(): { errors: RowErrors; list: string | null } {
@@ -175,7 +144,6 @@ export function RoleCompetencyEditor({ role, onSubmit, onCancel, onReload }: Rol
     }
     setRowErrors(errors)
     setListError(list)
-    pendingFocus.current = 'error'
     setErrorsShown((count) => count + 1)
     const hasFieldErrors = Object.keys(errors).length > 0 || list !== null
     setFormError(other[0] ?? (hasFieldErrors ? null : errorMessage(error)))
@@ -189,7 +157,6 @@ export function RoleCompetencyEditor({ role, onSubmit, onCancel, onReload }: Rol
     setFormError(null)
     setStale(false)
     if (Object.keys(errors).length > 0 || list) {
-      pendingFocus.current = 'error'
       setErrorsShown((count) => count + 1)
       return
     }
@@ -230,7 +197,7 @@ export function RoleCompetencyEditor({ role, onSubmit, onCancel, onReload }: Rol
         </p>
       )}
       <p role="status" className="visually-hidden">
-        {announcement}
+        {ordered.announcement}
       </p>
       {Object.keys(rowErrors).length > 0 && (
         <p role="alert" className={styles.error}>
@@ -297,7 +264,7 @@ export function RoleCompetencyEditor({ role, onSubmit, onCancel, onReload }: Rol
                       max={REQUIRED_TOTAL_WEIGHT}
                       step={1}
                       inputMode="numeric"
-                      className={editorStyles.weight}
+                      className={editorStyles.narrow}
                       aria-label={`Weight of ${competency.name}`}
                       aria-invalid={errors.weight ? true : undefined}
                       aria-describedby={described(competency.id, 'weight')}
@@ -370,26 +337,20 @@ export function RoleCompetencyEditor({ role, onSubmit, onCancel, onReload }: Rol
                     <button
                       type="button"
                       className="secondary"
-                      ref={(element) => {
-                        if (element) buttons.current.set(`${competency.id}:up`, element)
-                        else buttons.current.delete(`${competency.id}:up`)
-                      }}
+                      ref={ordered.moveButtonRef(competency.id, 'up')}
                       aria-label={`Move ${competency.name} up`}
                       disabled={index === 0}
-                      onClick={() => move(index, -1)}
+                      onClick={() => ordered.move(index, -1)}
                     >
                       ↑
                     </button>
                     <button
                       type="button"
                       className="secondary"
-                      ref={(element) => {
-                        if (element) buttons.current.set(`${competency.id}:down`, element)
-                        else buttons.current.delete(`${competency.id}:down`)
-                      }}
+                      ref={ordered.moveButtonRef(competency.id, 'down')}
                       aria-label={`Move ${competency.name} down`}
                       disabled={index === rows.length - 1}
-                      onClick={() => move(index, 1)}
+                      onClick={() => ordered.move(index, 1)}
                     >
                       ↓
                     </button>
@@ -400,7 +361,7 @@ export function RoleCompetencyEditor({ role, onSubmit, onCancel, onReload }: Rol
                       className="secondary"
                       aria-label={`Remove ${competency.name}`}
                       aria-describedby={described(competency.id, 'competencyId')}
-                      onClick={() => remove(row)}
+                      onClick={() => ordered.remove(row)}
                     >
                       Remove
                     </button>

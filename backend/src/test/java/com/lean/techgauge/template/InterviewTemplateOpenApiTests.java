@@ -48,6 +48,7 @@ class InterviewTemplateOpenApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(question + ".questionVersionId").exists())
                 .andExpect(jsonPath(question + ".newerVersionAvailable").exists())
+                .andExpect(jsonPath(question + ".currentQuestionVersionId").exists())
                 .andExpect(jsonPath(question + ".status.enum").value(hasItems("DRAFT", "ACTIVE", "ARCHIVED")))
                 .andExpect(jsonPath(question + ".questionText").doesNotExist())
                 .andExpect(jsonPath(question + ".expectedAnswer").doesNotExist())

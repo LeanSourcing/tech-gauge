@@ -4,12 +4,17 @@ import type { PageResponse } from '../../shared/api/pagination'
 import { PAGE_SIZE } from '../../shared/config'
 import type {
   ChangeTemplateStatusRequest,
+  CompetencyOption,
   CreateInterviewTemplateRequest,
   EngineeringRoleOption,
   InterviewTemplate,
   InterviewTemplateQuery,
   InterviewTemplateSummary,
   Options,
+  QuestionCandidate,
+  QuestionCandidateQuery,
+  ReplaceTemplateCompetenciesRequest,
+  ReplaceTemplateQuestionsRequest,
   SeniorityLevelOption,
   UpdateInterviewTemplateRequest,
 } from './types'
@@ -78,4 +83,54 @@ export async function listSeniorityLevelOptions(signal?: AbortSignal): Promise<O
     signal,
   })
   return toOptions(page, ({ id, name, active }) => ({ id, name, active }))
+}
+
+/** Replaces the whole set. A stale `version` is rejected with 409; an active template must stay complete (400). */
+export function replaceTemplateCompetencies(id: number, body: ReplaceTemplateCompetenciesRequest): Promise<InterviewTemplate> {
+  return request(`${PATH}/${encodeURIComponent(id)}/competencies`, { method: 'PUT', body })
+}
+
+/** Replaces the whole list. A stale `version` is rejected with 409; an active template must stay complete (400). */
+export function replaceTemplateQuestions(id: number, body: ReplaceTemplateQuestionsRequest): Promise<InterviewTemplate> {
+  return request(`${PATH}/${encodeURIComponent(id)}/questions`, { method: 'PUT', body })
+}
+
+/** Active competencies to add, sorted by name. */
+export async function listActiveCompetencyOptions(signal?: AbortSignal): Promise<Options<CompetencyOption>> {
+  const page = await request<PageResponse<CompetencyOption>>('/competencies', {
+    query: { active: true, page: 0, size: OPTIONS_PAGE_SIZE },
+    signal,
+  })
+  return toOptions(page, ({ id, name, category }) => ({ id, name, category }))
+}
+
+/** Active questions of one competency, sorted by title, without content. */
+export async function listQuestionCandidates(
+  query: QuestionCandidateQuery,
+  signal?: AbortSignal,
+): Promise<PageResponse<QuestionCandidate>> {
+  const page = await request<PageResponse<QuestionCandidate>>('/questions', {
+    query: {
+      competencyId: query.competencyId,
+      seniorityLevelId: query.seniorityLevelId,
+      search: query.search,
+      status: 'ACTIVE',
+      page: query.page,
+      size: PAGE_SIZE,
+    },
+    signal,
+  })
+  // Only what the picker shows; the list items carry more
+  return {
+    ...page,
+    content: page.content.map(({ id, title, competency, type, difficulty, estimatedDurationMinutes, currentVersionNumber }) => ({
+      id,
+      title,
+      competency,
+      type,
+      difficulty,
+      estimatedDurationMinutes,
+      currentVersionNumber,
+    })),
+  }
 }

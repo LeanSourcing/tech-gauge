@@ -340,9 +340,10 @@ frontend/src/
 │   ├── hooks/              # data loading (useAsync), list parameters in the address (useListParams), IDs in the
 │   │                       # address (useIdParam),
 │   │                       # status changes (useStatusChange), one-time messages (useNavigationNotice),
-│   │                       # the warning before unsaved changes are lost (useUnsavedChangesWarning)
+│   │                       # the warning before unsaved changes are lost (useUnsavedChangesWarning),
+│   │                       # ordered lists edited in place: move, add, remove, focus, announcements (useOrderedList)
 │   ├── format/             # dates in the browser's language and time zone
-│   ├── styles/             # CSS shared by the list, details and form pages
+│   ├── styles/             # CSS shared by the list, details and form pages and by the list editors
 │   ├── domain/             # reference values used by several features (competency categories; the draft,
 │   │                       # active and archived lifecycle of questions and templates; question types and
 │   │                       # difficulties)
@@ -368,7 +369,7 @@ Rules:
 - The access token is kept in memory only. The refresh token is an `HttpOnly` cookie that the frontend cannot read.
 - Open tabs of the browser are kept in step with logins and logouts through the `BroadcastChannel` `techgauge-auth` (FRN-05). The messages are only the event names `logged-in`, `logged-out` and `login-ended`, never tokens or user data; a tab that receives one logs out locally or refreshes its login once.
 - Route guards only shape the UI; the backend enforces all access.
-- Admin screens are pages with their own addresses (`/<area>`, `/<area>/new`, `/<area>/:id`, `/<area>/:id/edit`); dialogs are used only to confirm deactivations. Only a 409 with the stale-version problem type offers "Load the latest version"; edit forms are keyed by the version, so reloading starts them again with the new values.
+- Admin screens are pages with their own addresses (`/<area>`, `/<area>/new`, `/<area>/:id`, `/<area>/:id/edit`); dialogs are used only to confirm deactivations. Lists that are saved as a whole (a role's or template's competencies, a template's questions) are edited on their own pages (`/<area>/:id/competencies`, `/<area>/:id/questions`), keyed by the version like the edit forms. Only a 409 with the stale-version problem type offers "Load the latest version"; edit forms are keyed by the version, so reloading starts them again with the new values.
 - Business logic stays out of presentation components.
 
 ## 8. API Communication

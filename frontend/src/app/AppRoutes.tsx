@@ -26,6 +26,8 @@ import { SeniorityLevelListPage } from '../features/seniority/pages/SeniorityLev
 import { InterviewTemplateCreatePage } from '../features/template/pages/InterviewTemplateCreatePage'
 import { InterviewTemplateDetailsPage } from '../features/template/pages/InterviewTemplateDetailsPage'
 import { InterviewTemplateEditPage } from '../features/template/pages/InterviewTemplateEditPage'
+import { TemplateCompetenciesPage } from '../features/template/pages/TemplateCompetenciesPage'
+import { TemplateQuestionsPage } from '../features/template/pages/TemplateQuestionsPage'
 import { InterviewTemplateListPage } from '../features/template/pages/InterviewTemplateListPage'
 import { AppLayout } from './AppLayout'
 import { HomePage } from './pages/HomePage'
@@ -78,6 +80,8 @@ export function AppRoutes() {
             <Route path="interview-templates/new" element={<InterviewTemplateCreatePage />} />
             <Route path="interview-templates/:id" element={<InterviewTemplateDetailsPage />} />
             <Route path="interview-templates/:id/edit" element={<InterviewTemplateEditPage />} />
+            <Route path="interview-templates/:id/competencies" element={<TemplateCompetenciesPage />} />
+            <Route path="interview-templates/:id/questions" element={<TemplateQuestionsPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

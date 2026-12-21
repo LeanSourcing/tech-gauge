@@ -137,11 +137,6 @@ export function InterviewTemplateDetailsPage() {
           {data.status === 'ARCHIVED' && (
             <p className={styles.muted}>Archived templates cannot be changed. Reactivate the template to change it.</p>
           )}
-          {data.status !== 'ARCHIVED' && (
-            <p className={styles.muted}>
-              The competencies and questions cannot be edited here yet. Each question keeps the version it was added with.
-            </p>
-          )}
           <Competencies template={data} />
           <Questions template={data} />
           <ConfirmDialog
@@ -166,6 +161,13 @@ function Competencies({ template }: { template: InterviewTemplate }) {
       <p>
         Total weight: {template.totalWeight} of {REQUIRED_TOTAL_WEIGHT}
       </p>
+      {template.status !== 'ARCHIVED' && (
+        <p>
+          <Link to="competencies" className="secondary">
+            Edit competencies
+          </Link>
+        </p>
+      )}
       {template.competencies.length === 0 ? (
         <p className={styles.muted}>No competencies yet.</p>
       ) : (
@@ -206,6 +208,14 @@ function Questions({ template }: { template: InterviewTemplate }) {
   return (
     <>
       <h2>Questions</h2>
+      {template.status !== 'ARCHIVED' && (
+        <p>
+          <Link to="questions" className="secondary">
+            Edit questions
+          </Link>{' '}
+          <span className={styles.muted}>Each question keeps the version it was added with until you choose a newer one.</span>
+        </p>
+      )}
       {template.questions.length === 0 ? (
         <p className={styles.muted}>No questions yet.</p>
       ) : (
