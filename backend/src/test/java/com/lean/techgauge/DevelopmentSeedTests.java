@@ -18,9 +18,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * The development data (changesets 007, 008 and 010, context "seed", turned on by the local profile). This context has its
- * own database container, so the data never reaches the other tests. The changesets are also rolled back and applied
- * again.
+ * The development data (changesets 007, 008, 010 and 012, context "seed", turned on by the local profile). This
+ * context has its own database container, so the data never reaches the other tests. The changesets are also rolled
+ * back and applied again.
  */
 @SpringBootTest(properties = {"spring.liquibase.contexts=main,seed", "spring.liquibase.test-rollback-on-update=true"})
 @AutoConfigureMockMvc
@@ -291,6 +291,81 @@ class DevelopmentSeedTests {
             assertThat(content).isNotEmpty();
             assertThat(values).as(name).doesNotContainAnyElementsOf(content);
         }
+    }
+
+    @Test
+    void seedsTheFiveExampleCandidatesWithEveryStatusAndRole() {
+        assertThat(jdbcTemplate.queryForList("select full_name || ' ' || email from candidate order by full_name",
+                String.class)).containsExactly(
+                        "Aisha Rahman aisha.rahman@example.com",
+                        "Emma Clarke emma.clarke@example.com",
+                        "Lukas Novak lukas.novak@example.com",
+                        "Maria Jensen maria.jensen@example.com",
+                        "Tomás Silva tomas.silva@example.com");
+        // The seed joins on emails and role names, so a typo would drop rows without an error: count them all
+        assertThat(jdbcTemplate.queryForObject("select count(*) from candidate_application", Integer.class))
+                .isEqualTo(7);
+        assertThat(jdbcTemplate.queryForList("select distinct status from candidate_application order by status",
+                String.class)).containsExactly("HIRED", "IN_PROCESS", "NEW", "ON_HOLD", "REJECTED", "WITHDRAWN");
+        assertThat(jdbcTemplate.queryForObject("""
+                select count(distinct engineering_role_id) = (select count(*) from engineering_role where active)
+                from candidate_application
+                """, Boolean.class)).isTrue();
+    }
+
+    @Test
+    void seededCandidatesMeetTheRulesOfTheService() {
+        // Applications for active roles, dated from 2000 to today, created before they last changed
+        assertThat(jdbcTemplate.queryForList("""
+                select c.full_name || ' ' || r.name from candidate_application a
+                join candidate c on c.id = a.candidate_id
+                join engineering_role r on r.id = a.engineering_role_id
+                where not r.active or a.applied_on < date '2000-01-01' or a.applied_on > current_date
+                    or a.created_at > a.updated_at
+                """, String.class)).isEmpty();
+        // Lowercase emails; created before the first application, last changed with the latest application change
+        assertThat(jdbcTemplate.queryForList("""
+                select c.full_name from candidate c join candidate_application a on a.candidate_id = c.id
+                group by c.id, c.full_name, c.email, c.created_at, c.updated_at
+                having c.email <> lower(c.email) or c.created_at > min(a.created_at)
+                    or abs(extract(epoch from c.updated_at - max(a.updated_at))) > 60
+                """, String.class)).isEmpty();
+        // 0 when created, plus 1 for each application added and each status change, along the paths of changeset
+        // 012: HIRED and ON_HOLD through IN_PROCESS, the other statuses directly from NEW
+        assertThat(jdbcTemplate.queryForList("""
+                select c.full_name || ' ' || c.version || ' ' || sum(1 + case a.status when 'NEW' then 0
+                    when 'HIRED' then 2 when 'ON_HOLD' then 2 else 1 end)
+                from candidate c join candidate_application a on a.candidate_id = c.id
+                group by c.id, c.full_name, c.version
+                order by c.full_name
+                """, String.class)).containsExactly(
+                        "Aisha Rahman 3 3", "Emma Clarke 3 3", "Lukas Novak 3 3", "Maria Jensen 2 2", "Tomás Silva 3 3");
+    }
+
+    @Test
+    void candidatesAreReadableThroughTheApiByHr() throws Exception {
+        mockMvc.perform(get("/api/v1/candidates").with(user("test").roles("HR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].fullName").value(contains(
+                        "Aisha Rahman", "Emma Clarke", "Lukas Novak", "Maria Jensen", "Tomás Silva")))
+                .andExpect(jsonPath("$.content[0].internalNotes").doesNotExist())
+                .andExpect(jsonPath("$.content[1].applications[*].status").value(contains("NEW", "WITHDRAWN")));
+        mockMvc.perform(get("/api/v1/candidates/" + candidateId("maria.jensen@example.com"))
+                        .with(user("test").roles("HR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.internalNotes")
+                        .value("Referred by an employee. Prefers interviews in the morning."))
+                .andExpect(jsonPath("$.applications[0].engineeringRole.name").value("Senior Software Developer"))
+                .andExpect(jsonPath("$.applications[0].status").value("IN_PROCESS"));
+        mockMvc.perform(get("/api/v1/candidates?applicationStatus=NEW").with(user("test").roles("HR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].fullName").value(contains("Emma Clarke", "Tomás Silva")));
+        mockMvc.perform(get("/api/v1/candidates").with(user("test").roles("TECHNICAL_ADMIN")))
+                .andExpect(status().isForbidden());
+    }
+
+    private Long candidateId(String email) {
+        return jdbcTemplate.queryForObject("select id from candidate where email = ?", Long.class, email);
     }
 
     private Long templateId(String name) {

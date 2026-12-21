@@ -1,0 +1,77 @@
+databaseChangeLog:
+  - changeSet:
+      id: 012-seed-candidates
+      author: techgauge
+      context: seed
+      preConditions:
+        - onFail: MARK_RAN
+        - onFailMessage: >-
+            A candidate with a seeded email already exists, so the candidate seed was skipped and marked as run.
+        - sqlCheck:
+            expectedResult: 0
+            sql: |-
+              select count(*) from candidate
+              where email in ('maria.jensen@example.com', 'tomas.silva@example.com', 'aisha.rahman@example.com',
+                  'lukas.novak@example.com', 'emma.clarke@example.com')
+      comment: >-
+        Development data: five made-up candidates with @example.com addresses (a domain reserved for examples) and
+        seven applications covering every status and the four roles of changeset 007. Tomás Silva applies again for
+        another role after a rejection; Emma Clarke applies again for the same role after withdrawing. Applied only with
+        the Liquibase context "seed" (local profile). Rows are found by email and role name, never by ID. Skipped if a
+        candidate with a seeded email exists. The rollback deletes the candidates by email, so it would also delete a
+        candidate the developer created with a seeded email.
+      changes:
+        - sql:
+            comment: >-
+              Candidates. Row versions as CandidateService leaves them: 0 when created, plus 1 for each application
+              added and each status change. The status paths: IN_PROCESS, REJECTED and WITHDRAWN directly from NEW
+              (one change); HIRED and ON_HOLD through IN_PROCESS (two changes; Aisha Rahman was in process before
+              being put on hold). Each candidate is created a day before its first application and last changed with
+              its latest application change.
+            sql: |-
+              insert into candidate (full_name, email, phone, profile_reference, internal_notes, version, created_at,
+                  updated_at)
+              select v.full_name, v.email, v.phone, v.profile_reference, v.internal_notes, v.row_version,
+                  now() - make_interval(days => v.created_days), now() - make_interval(days => v.updated_days)
+              from (values
+                  ('Maria Jensen', 'maria.jensen@example.com', '+45 20 12 34 56',
+                      'https://example.com/profiles/maria-jensen',
+                      'Referred by an employee. Prefers interviews in the morning.', 2, 13, 5),
+                  ('Tomás Silva', 'tomas.silva@example.com', '+351 912 345 678',
+                      'https://example.com/profiles/tomas-silva', null, 3, 201, 3),
+                  ('Aisha Rahman', 'aisha.rahman@example.com', '+44 7700 900123', null,
+                      'Waiting for details of the notice period.', 3, 21, 4),
+                  ('Lukas Novak', 'lukas.novak@example.com', '+420 601 234 567',
+                      'https://example.com/profiles/lukas-novak', 'Accepted the offer; starts next month.', 3, 46, 7),
+                  ('Emma Clarke', 'emma.clarke@example.com', null, null, null, 3, 31, 2)
+              ) as v (full_name, email, phone, profile_reference, internal_notes, row_version, created_days,
+                  updated_days)
+        - sql:
+            comment: >-
+              Applications, by candidate email and role name. Each was created on its application date and last
+              changed with its latest status change.
+            sql: |-
+              insert into candidate_application (candidate_id, engineering_role_id, recruitment_reference, applied_on,
+                  status, created_at, updated_at)
+              select c.id, r.id, v.reference, current_date - v.applied_days, v.status,
+                  now() - make_interval(days => v.applied_days), now() - make_interval(days => v.updated_days)
+              from (values
+                  ('maria.jensen@example.com', 'Senior Software Developer', 'REQ-2026-041', 'IN_PROCESS', 12, 5),
+                  ('tomas.silva@example.com', 'Senior Software Developer', 'REQ-2026-007', 'REJECTED', 200, 180),
+                  ('tomas.silva@example.com', 'Software Architect', 'REQ-2026-052', 'NEW', 3, 3),
+                  ('aisha.rahman@example.com', 'Technical Lead', 'REQ-2026-038', 'ON_HOLD', 20, 4),
+                  ('lukas.novak@example.com', 'Senior Full-Stack Developer', 'REQ-2026-029', 'HIRED', 45, 7),
+                  ('emma.clarke@example.com', 'Senior Software Developer', null, 'WITHDRAWN', 30, 25),
+                  ('emma.clarke@example.com', 'Senior Software Developer', 'REQ-2026-041', 'NEW', 2, 2)
+              ) as v (email, role, reference, status, applied_days, updated_days)
+              join candidate c on c.email = v.email
+              join engineering_role r on r.name = v.role
+      rollback:
+        - sql:
+            sql: |-
+              delete from candidate_application where candidate_id in (select id from candidate
+                  where email in ('maria.jensen@example.com', 'tomas.silva@example.com', 'aisha.rahman@example.com',
+                      'lukas.novak@example.com', 'emma.clarke@example.com'));
+              delete from candidate
+                  where email in ('maria.jensen@example.com', 'tomas.silva@example.com', 'aisha.rahman@example.com',
+                      'lukas.novak@example.com', 'emma.clarke@example.com')
