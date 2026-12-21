@@ -255,7 +255,7 @@ The backend was delivered as Step 4 (commits `16954f6` and `a63c742`). The appro
 
 ## 8. Phase 5 – Interview Template Management
 
-The design decisions (D1-D9) and tickets (TPL-01 to TPL-11) are in `backlog.md` under TPL. The backend is Step 19; the seed and the screens follow as Steps 20-22.
+The design decisions (D1-D9) and tickets (TPL-01 to TPL-11) are in `backlog.md` under TPL. The backend is Step 19; the seed and the screens followed as Steps 20-22. Phase 5 is complete (2026-12-21).
 
 ### Goal
 
@@ -716,7 +716,7 @@ Update this section as development progresses.
 | Interview templates backend (Step 19: TPL-01 to TPL-08; migration 009) | Done: `6531858`; reviewed and checked live (25 of 25); 575 backend tests passing |
 | Interview template seed (Step 20: TPL-09; migration 010, local only) | Done: `806b02d`; reviewed; checked in the developer's database (13 of 13); 580 backend tests passing |
 | Interview template screens (Step 21: TPL-10; list, details, create, edit, status) | Done: `2ab26a6`; reviewed; 284 frontend tests passing; browser check by the developer recommended |
-| Interview template editors (Step 22: TPL-11; competency set, question list and picker) | Implemented and reviewed, not committed; 315 frontend and 580 backend tests passing |
+| Interview template editors (Step 22: TPL-11; competency set, question list and picker) | Done: `4cc0f0e`; reviewed; 315 frontend and 580 backend tests passing; browser check by the developer recommended |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.
