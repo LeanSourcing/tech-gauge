@@ -720,7 +720,7 @@ Update this section as development progresses.
 | Interview template screens (Step 21: TPL-10; list, details, create, edit, status) | Done: `2ab26a6`; reviewed; 284 frontend tests passing; browser check by the developer recommended |
 | Interview template editors (Step 22: TPL-11; competency set, question list and picker) | Done: `4cc0f0e`; reviewed; 315 frontend and 580 backend tests passing; browser check by the developer recommended |
 | Candidates backend (Step 23: CAN-02 to CAN-05; migration 011) | Done: `2e72ce6`; reviewed and checked live (36 of 36); 674 backend tests passing |
-| Candidate seed (Step 24: CAN-06; migration 012, local only) | Implemented and reviewed, not committed; 677 backend tests passing |
+| Candidate seed (Step 24: CAN-06; migration 012, local only) | Done: `55b45be`; reviewed; checked in the developer's database (17 of 17); 677 backend tests passing |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-21, against commit `2e72ce6` (Step 23, candidates backend).
+**Last synchronized:** 2026-12-21, against commit `55b45be` (Step 24, candidate seed).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -19,7 +19,7 @@ Priority values: Critical, High, Medium, Low.
 | 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Admin screens (FRN-03): seniority levels Done (Step 8, `69f9f4c`), competencies Done (Step 9, `4406e52`), engineering roles Done (Step 10, `8d0c55e`). |
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Screens (FRN-04): Step 11 (questions) Done (`b0ebba0`); Step 12 (versions) Done (`53bc1de`). Phase 4 Done. |
 | 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens done as Step 21 (`2ab26a6`); editors done as Step 22 (`4cc0f0e`). Phase 5 Done. |
-| 6 | CAN | Planned on 2026-12-21 (C1-C9); backend done as Step 23 (`2e72ce6`); seed implemented as Step 24 (reviewed, not committed); screens (Steps 25-26) follow. |
+| 6 | CAN | Planned on 2026-12-21 (C1-C9); backend done as Step 23 (`2e72ce6`); seed done as Step 24 (`55b45be`); screens (Steps 25-26) follow. |
 | 7-11 | INT, EVA, RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
@@ -209,7 +209,7 @@ Status: planned on 2026-12-21; decisions C1-C9 approved by the developer on 2026
 | CAN-03 | `@HrOnly`, entities, repository, service (C2, C3, C6), list filters without N+1 | Critical | 🟢 Done (Step 23, `2e72ce6`) | CAN-02 |
 | CAN-04 | REST API and DTOs; `api-design.md` §5.8, `database-design.md` §8 | Critical | 🟢 Done (Step 23, `2e72ce6`) | CAN-03 |
 | CAN-05 | Tests: API with the per-role matrix, persistence, concurrency, OpenAPI, status transitions, rollback | Critical | 🟢 Done (Step 23, `2e72ce6`) | CAN-04 |
-| CAN-06 | Development seed (changeset 012, local only): five candidates, seven applications, every status and role | Medium | In Progress (Step 24) | CAN-05 |
+| CAN-06 | Development seed (changeset 012, local only): five candidates, seven applications, every status and role | Medium | 🟢 Done (Step 24, `55b45be`) | CAN-05 |
 | CAN-07 | Candidate screens: list, details, create, edit; navigation for HR. The profile reference is shown as a link only when it starts with `http://` or `https://` (never a `javascript:` or other link; review of Step 23) | Medium | 🔵 Ready (Step 25) | CAN-04 |
 | CAN-08 | Application screens: add, edit, change status on the candidate details page | Medium | 🟡 Planned (Step 26) | CAN-07 |
 | CAN-D | Deletion or anonymisation of candidates once the retention period is decided (Q-09) | High | ⚪ Deferred | Q-09 |
@@ -785,10 +785,7 @@ Ticket breakdown happens when the chapter is the next to start.
   - Known limit: when two requests add the same email at the same moment, the database refuses the second (409 without the address), but Hibernate's SQL warning log line contains the duplicate key, so the address reaches the log in that race. Accepted for now; to be handled with the logging policy of AUD. The same applies to a failed check constraint (found in the review): `ApiExceptionHandler` logs it as unexpected, and PostgreSQL's message contains the failing row with name, email and notes. The service's own checks make it unlikely; the fix belongs in the shared handler (log only the SQL state and constraint name), recorded as AUD-01 below.
   - After the commit: the developer restarted the backend; the five changesets of migration 011 were EXECUTED at 16:28:27. Live check through Vite on 2026-12-21 with five temporary users (HR; HR and technical administrator; technical administrator; interviewer; hiring manager), removed afterwards with their candidates: 36 of 36 passed. Covered: 401 without login; 403 for the technical administrator, interviewer and hiring manager on the list, create and details, with no personal data in the answer; access for HR alongside another role; creation with normalised fields; a duplicate email refused without the address; invalid email and phone; update clearing omitted fields; the stale version; applications (NEW, today's date, trimmed reference, version increments), the second open application for a role, dates before 2000, of year -999999999 and two days ahead refused, newest first; status changes allowed and refused, the role change while IN_PROCESS, editing an open application, another candidate's application (404), search and the role and status filter on the same application, a withdrawn application neither reopened nor edited, and a new application for the same role afterwards.
   - The live-check record was committed as `6467937` ("candidates"), which contains only the roadmap row; this backlog update was not part of it and goes with the next commit.
-
-## 4. Current work
-
-- Step 24 (candidate development seed, CAN-06), implemented on 2026-12-21, reviewed (APPROVED, minor items fixed), not committed.
+- Step 24 (candidate development seed, CAN-06), commit `55b45be` ("candidates"), committed by the developer on 2026-12-21, together with the Step 23 backlog update. Reviewed (APPROVED, minor items fixed before the commit).
   - Changeset `012-seed-candidates.yaml`, context `seed` (local profile only), approved as S1-S5:
     - Five made-up candidates with `@example.com` addresses: Maria Jensen (all fields; Senior Software Developer, IN_PROCESS), Tomás Silva (Senior Software Developer REJECTED 200 days ago, then Software Architect NEW), Aisha Rahman (Technical Lead, ON_HOLD), Lukas Novak (Senior Full-Stack Developer, HIRED), Emma Clarke (no phone or profile; Senior Software Developer WITHDRAWN, then NEW again). Seven applications cover every status and the four seeded roles.
     - Row versions and dates as `CandidateService` leaves them: 0 plus one for each application added and each status change; the candidate is created a day before its first application and last changed with its latest application change; application dates from 3 to 200 days ago.
@@ -800,7 +797,11 @@ Ticket breakdown happens when the chapter is the next to start.
     - Left as they are: no test that the seed is skipped when a seeded email exists (the earlier seeds have none either; the precondition has the same shape as 010); the seeded data is not checked for the interviewer and hiring manager (the candidate API tests of Step 23 cover the 403s).
   - Checks: `./gradlew build` passing, 677 backend tests (674 before).
   - To see the candidates, a user needs HR (C9). The developer can add HR to their own account once in Swagger UI: `GET /api/v1/users` for the ID and version, then `PUT /api/v1/users/{id}/roles` with `{"roles": ["TECHNICAL_ADMIN", "HR"], "version": <version>}`.
-  - After the commit and a restart: check the seed in the developer's database through Vite.
+  - After the commit: the developer restarted the backend; changeset `012-seed-candidates` was EXECUTED at 16:45:59 (five candidates, seven applications, versions as seeded). Check through Vite on 2026-12-21 with a temporary HR user and a temporary technical administrator, removed afterwards: 17 of 17 passed. Covered: the list of the five in name order without phone, profile or notes; Emma Clarke's applications newest first; Maria Jensen's details with every field, IN_PROCESS and the date of 12 days ago; Emma Clarke without phone or profile; the filter for each of the six statuses; search finding Tomás Silva; 403 for the technical administrator; and that the seeded data behaves like data from the service (the HIRED application cannot change, the open application blocks a second one for its role, version 1 of Maria Jensen is stale). Every write was refused, so the seeded rows are unchanged.
+
+## 4. Current work
+
+- No step is in progress.
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.
@@ -848,4 +849,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-The developer's commit of Step 24 (CAN-06, the candidate seed), a restart and a check of the seed in the developer's database; the candidate screens (Steps 25-26) follow. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 is needed before production use. The decision on Q-08 can be taken at any time.
+Step 25 (CAN-07, the candidate screens: list, details, create, edit and navigation for HR), then Step 26 (CAN-08, the application screens). The decisions on Q-08 and Q-09 can be taken at any time; Q-09 is needed before production use.
