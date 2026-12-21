@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-20, against commit `8935ead` (Step 19 live check recorded).
+**Last synchronized:** 2026-12-21, against commit `806b02d` (Step 20, interview template seed).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -18,7 +18,7 @@ Priority values: Critical, High, Medium, Low.
 | 2 | SEC – Authentication and authorization | Backend Done. Own accounts with JWT access tokens and rotated refresh tokens, multiple roles (decided 2026-12-18, D1-D19). Step 5 (users, `4b4e4b5`) and Step 6 (login, `14b87bb`) Done. Open: SEC-08 (screens, with the frontend) and SEC-09 (role matrix with real tokens). |
 | 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Admin screens (FRN-03): seniority levels Done (Step 8, `69f9f4c`), competencies Done (Step 9, `4406e52`), engineering roles Done (Step 10, `8d0c55e`). |
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Screens (FRN-04): Step 11 (questions) Done (`b0ebba0`); Step 12 (versions) Done (`53bc1de`). Phase 4 Done. |
-| 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed implemented and reviewed as Step 20 (uncommitted); screens next (Steps 21-22). |
+| 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens next (Steps 21-22). |
 | 6-11 | CAN, INT, EVA, RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
@@ -183,7 +183,7 @@ Status: planned on 2026-12-20; decisions D1-D9 approved by the developer on 2026
 | TPL-06 | Competency set and question list replacement (version check, order, rules, flags, update to the newest version) | Critical | 🟢 Done (Step 19, `6531858`) | TPL-05 |
 | TPL-07 | REST API and DTOs; `api-design.md` §5.7 | Critical | 🟢 Done (Step 19, `6531858`) | TPL-06 |
 | TPL-08 | Tests: service, API with the per-role matrix, persistence, concurrency, rollback | Critical | 🟢 Done (Step 19, `6531858`) | TPL-07 |
-| TPL-09 | Development seed (migration 010, local only): the three example templates of `requirements.md` | Medium | In Progress (Step 20, reviewed, uncommitted) | TPL-08 |
+| TPL-09 | Development seed (migration 010, local only): the three example templates of `requirements.md` | Medium | 🟢 Done (Step 20, `806b02d`) | TPL-08 |
 | TPL-10 | Template screens: list, details, create, edit, status | Medium | 🔴 Not started (Step 21) | TPL-07 |
 | TPL-11 | Template editors: competency set and question picker filtered to the template's competencies, with ordering | Medium | 🔴 Not started (Step 22) | TPL-10 |
 
@@ -693,9 +693,7 @@ Ticket breakdown happens when the chapter is the next to start.
   - Checks after the fixes: `./gradlew build` passing, 575 backend tests (80 for Step 19). Not applied to the developer's database yet: checked on 2026-12-20 at 22:35, the backend on port 8080 was still the process started at 18:59 (before Step 19), and `databasechangelog` had no 009 changesets. Liquibase applies migration 009 when the backend restarts. The developer restarted it at 22:36; the 8 changesets of 009 were applied at 22:36:49.
   - Live check on 2026-12-20 against the developer's backend through Vite, with two temporary users (TECHNICAL_ADMIN, HR) and the seeded data: 25 of 25 passed. HR refused (403); a draft from "Senior Software Developer" with its 6 competencies copied in order (total 100), the role's duration and seniority, and the missing questions listed; activation refused while incomplete (409); a draft question refused (400); one active seeded question per competency added (the G1 question at its current version 2, no question content in the response, no activation issues left); activated; kept complete (400 when a competency would lose its question); duplicate name ignoring case refused (409); found by the status, name and seniority filters; archived, read-only (409), stale version refused (409 with the stale type), reactivated. The template and the users were deleted afterwards and checked (0 left).
 
-## 4. Current work
-
-- Step 20 (interview template development data, TPL-09) is implemented and reviewed; uncommitted. Approved by the developer on 2026-12-20 (S1-S5 as recommended).
+- Step 20 (interview template development data, TPL-09), commit `806b02d` ("interview template"), committed by the developer. Reviewed (APPROVED WITH COMMENTS, items fixed before the commit). Approved by the developer on 2026-12-20 (S1-S5 as recommended).
   - New migration `010-seed-interview-templates.yaml`, context `seed` (local profile only), included after 009. Migrations 007 and 008 are not changed.
   - The three example templates of `requirements.md` §4.5, built from the seeded roles and questions:
     - Technical Screening: Senior Software Developer, 30 minutes, active; Java and JVM 40 (mandatory, minimum 3), Spring Framework 35 (mandatory, minimum 3), Database Design 25; one question each, 10 minutes each.
@@ -711,7 +709,12 @@ Ticket breakdown happens when the chapter is the next to start.
     - `database-design.md` and the changeset comment state that the rollback deletes by name.
     - TPL-09 status uses the legend's values.
     - Left as they are: a renamed seeded role, competency or question would make the joins drop rows silently (as in 008; caught by the counts on new databases); two senior-level questions in the lead-level Architecture Interview (no rule forbids it, and the lead-level questions are used already).
-  - Checks after the fixes: `./gradlew build` passing, 580 backend tests. Not applied to the developer's database yet: Liquibase applies migration 010 when the backend restarts.
+  - Checks after the fixes: `./gradlew build` passing, 580 backend tests. The developer restarted the backend on 2026-12-21 at 11:52; changeset 010 was EXECUTED at 11:52:35.
+  - Data check on 2026-12-21 in the developer's database: the three templates (IDs 2-4; 1 went to the Step 19 live check's template), roles, durations, statuses, row versions 2, 3 and 1, 6/3/6 competencies totalling 100, 6/3/5 questions with 60/30/80 minutes allotted, and no pinned version younger than its template. Through Vite with a temporary TECHNICAL_ADMIN user: 13 of 13 passed (the list and its counts, the active filter, Technical Screening with G1 at version 2 and no issues, Senior Developer with G1 at version 1 flagged as having a newer version, Architecture Interview a draft at the LEAD level whose only issue is Leadership with 0 questions, and no question content). The user was deleted afterwards; the three templates stay.
+
+## 4. Current work
+
+- No step is in progress.
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.
@@ -758,4 +761,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-Review and commit Step 20 (TPL-09, template seed), check it in the developer's database, then the template screens (Steps 21-22). The decision on Q-08 can be taken at any time.
+The template screens: Step 21 (TPL-10: list, details, create, edit, status), then Step 22 (TPL-11: competency and question editors). The decision on Q-08 can be taken at any time.
