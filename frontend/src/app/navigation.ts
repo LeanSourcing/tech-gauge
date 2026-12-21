@@ -13,6 +13,8 @@ export const NAVIGATION: readonly NavigationItem[] = [
   { to: '/engineering-roles', label: 'Engineering roles', roles: APPLICATION_ROLES },
   // Questions contain expected answers and rubrics
   { to: '/questions', label: 'Question bank', roles: ['TECHNICAL_ADMIN'] },
+  // Read access for HR comes with the interviews (TPL D6)
+  { to: '/interview-templates', label: 'Interview templates', roles: ['TECHNICAL_ADMIN'] },
 ]
 
 export function navigationFor(

@@ -5,7 +5,7 @@ import { useAsync } from '../../../shared/hooks/useAsync'
 import { useIdParam } from '../../../shared/hooks/useIdParam'
 import styles from '../../../shared/styles/pages.module.css'
 import { getQuestion, getQuestionVersion } from '../api'
-import { DateTime } from '../components/DateTime'
+import { DateTime } from '../../../shared/components/DateTime'
 import { QuestionContent } from '../components/QuestionContent'
 
 /** Technical administrators only: the read-only content of one version, current or earlier. */

@@ -23,6 +23,10 @@ import { SeniorityLevelCreatePage } from '../features/seniority/pages/SeniorityL
 import { SeniorityLevelDetailsPage } from '../features/seniority/pages/SeniorityLevelDetailsPage'
 import { SeniorityLevelEditPage } from '../features/seniority/pages/SeniorityLevelEditPage'
 import { SeniorityLevelListPage } from '../features/seniority/pages/SeniorityLevelListPage'
+import { InterviewTemplateCreatePage } from '../features/template/pages/InterviewTemplateCreatePage'
+import { InterviewTemplateDetailsPage } from '../features/template/pages/InterviewTemplateDetailsPage'
+import { InterviewTemplateEditPage } from '../features/template/pages/InterviewTemplateEditPage'
+import { InterviewTemplateListPage } from '../features/template/pages/InterviewTemplateListPage'
 import { AppLayout } from './AppLayout'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -70,6 +74,10 @@ export function AppRoutes() {
             <Route path="questions/:id/versions" element={<QuestionVersionsPage />} />
             <Route path="questions/:id/versions/new" element={<QuestionVersionCreatePage />} />
             <Route path="questions/:id/versions/:versionId" element={<QuestionVersionPage />} />
+            <Route path="interview-templates" element={<InterviewTemplateListPage />} />
+            <Route path="interview-templates/new" element={<InterviewTemplateCreatePage />} />
+            <Route path="interview-templates/:id" element={<InterviewTemplateDetailsPage />} />
+            <Route path="interview-templates/:id/edit" element={<InterviewTemplateEditPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

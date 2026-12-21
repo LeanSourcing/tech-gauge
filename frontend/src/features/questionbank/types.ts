@@ -1,58 +1,26 @@
 import type { Option } from '../../shared/api/options'
-import type { BadgeTone } from '../../shared/components/StatusBadge'
 import type { CompetencyCategory } from '../../shared/domain/competencyCategory'
+import type { LifecycleStatus as QuestionStatus } from '../../shared/domain/lifecycleStatus'
+import type { QuestionDifficulty, QuestionType } from '../../shared/domain/questionMetadata'
 
 export type { Option, Options } from '../../shared/api/options'
 
-/** `QuestionType` from the backend. */
-export const QUESTION_TYPES = ['THEORETICAL', 'CODING', 'SYSTEM_DESIGN', 'ARCHITECTURE_DECISION', 'BEHAVIORAL_LEADERSHIP'] as const
-export type QuestionType = (typeof QUESTION_TYPES)[number]
-
-export const TYPE_LABELS: Record<QuestionType, string> = {
-  THEORETICAL: 'Theoretical',
-  CODING: 'Coding',
-  SYSTEM_DESIGN: 'System design',
-  ARCHITECTURE_DECISION: 'Architecture decision',
-  BEHAVIORAL_LEADERSHIP: 'Behavioral and leadership',
-}
-
-/** `QuestionDifficulty` from the backend, from easiest to hardest. */
-export const DIFFICULTIES = ['BASIC', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'] as const
-export type QuestionDifficulty = (typeof DIFFICULTIES)[number]
-
-export const DIFFICULTY_LABELS: Record<QuestionDifficulty, string> = {
-  BASIC: 'Basic',
-  INTERMEDIATE: 'Intermediate',
-  ADVANCED: 'Advanced',
-  EXPERT: 'Expert',
-}
-
-/** `QuestionStatus` from the backend. */
-export const QUESTION_STATUSES = ['DRAFT', 'ACTIVE', 'ARCHIVED'] as const
-export type QuestionStatus = (typeof QUESTION_STATUSES)[number]
-
-export const STATUS_LABELS: Record<QuestionStatus, string> = {
-  DRAFT: 'Draft',
-  ACTIVE: 'Active',
-  ARCHIVED: 'Archived',
-}
-
-/** How each status is shown as a badge: active is in use, a draft still needs work, archived is no longer used. */
-export const STATUS_TONES: Record<QuestionStatus, BadgeTone> = {
-  DRAFT: 'warning',
-  ACTIVE: 'success',
-  ARCHIVED: 'neutral',
-}
-
-/** The status changes the backend allows, as offered on the details page. Questions never return to DRAFT. */
-export const STATUS_ACTIONS: Record<QuestionStatus, readonly { target: QuestionStatus; label: string }[]> = {
-  DRAFT: [
-    { target: 'ACTIVE', label: 'Activate' },
-    { target: 'ARCHIVED', label: 'Archive' },
-  ],
-  ACTIVE: [{ target: 'ARCHIVED', label: 'Archive' }],
-  ARCHIVED: [{ target: 'ACTIVE', label: 'Reactivate' }],
-}
+// The labels are shared with interview templates
+export {
+  DIFFICULTIES,
+  DIFFICULTY_LABELS,
+  QUESTION_TYPES,
+  TYPE_LABELS,
+  type QuestionDifficulty,
+  type QuestionType,
+} from '../../shared/domain/questionMetadata'
+export {
+  LIFECYCLE_STATUSES as QUESTION_STATUSES,
+  STATUS_ACTIONS,
+  STATUS_LABELS,
+  STATUS_TONES,
+  type LifecycleStatus as QuestionStatus,
+} from '../../shared/domain/lifecycleStatus'
 
 export interface CompetencyReference {
   id: number

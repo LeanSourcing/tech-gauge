@@ -10,7 +10,7 @@ import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { useStatusChange } from '../../../shared/hooks/useStatusChange'
 import styles from '../../../shared/styles/pages.module.css'
 import { changeQuestionStatus, getQuestion } from '../api'
-import { DateTime } from '../components/DateTime'
+import { DateTime } from '../../../shared/components/DateTime'
 import { QuestionContent } from '../components/QuestionContent'
 import { DIFFICULTY_LABELS, STATUS_ACTIONS, STATUS_LABELS, STATUS_TONES, TYPE_LABELS, type QuestionStatus } from '../types'
 

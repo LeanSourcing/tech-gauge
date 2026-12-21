@@ -336,14 +336,16 @@ frontend/src/
 │   ├── api/                # fetch wrapper, problem details, pagination, select options, in-memory token, refresh
 │   ├── components/         # LoadingState, ErrorState, EmptyState, Pagination, FormField (also TextAreaField,
 │   │                       # SelectField, CheckboxGroupField), ConflictMessage, ConfirmDialog, PagedList, StatusFeedback,
-│   │                       # LiveStatus, StatusBadge (also ActiveBadge)
+│   │                       # LiveStatus, StatusBadge (also ActiveBadge), DateTime
 │   ├── hooks/              # data loading (useAsync), list parameters in the address (useListParams), IDs in the
 │   │                       # address (useIdParam),
 │   │                       # status changes (useStatusChange), one-time messages (useNavigationNotice),
 │   │                       # the warning before unsaved changes are lost (useUnsavedChangesWarning)
 │   ├── format/             # dates in the browser's language and time zone
 │   ├── styles/             # CSS shared by the list, details and form pages
-│   ├── domain/             # reference values used by several features (competency categories)
+│   ├── domain/             # reference values used by several features (competency categories; the draft,
+│   │                       # active and archived lifecycle of questions and templates; question types and
+│   │                       # difficulties)
 │   └── config.ts           # API base path (/api/v1), page size
 ├── features/
 │   ├── auth/               # login, logout, password change, current user, open tabs kept in step (tabSync)
@@ -351,6 +353,7 @@ frontend/src/
 │   ├── competency/
 │   ├── engineeringrole/
 │   ├── questionbank/
+│   ├── template/
 │   └── user/
 │       (each: api.ts, types.ts, hooks, components/, pages/, tests next to the code)
 └── test/                   # test setup, render helpers, fetch stubs

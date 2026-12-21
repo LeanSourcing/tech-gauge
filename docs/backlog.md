@@ -18,7 +18,7 @@ Priority values: Critical, High, Medium, Low.
 | 2 | SEC – Authentication and authorization | Backend Done. Own accounts with JWT access tokens and rotated refresh tokens, multiple roles (decided 2026-12-18, D1-D19). Step 5 (users, `4b4e4b5`) and Step 6 (login, `14b87bb`) Done. Open: SEC-08 (screens, with the frontend) and SEC-09 (role matrix with real tokens). |
 | 3 | SEN, COM, ROL | Backend Done (Steps 1-3). Admin screens (FRN-03): seniority levels Done (Step 8, `69f9f4c`), competencies Done (Step 9, `4406e52`), engineering roles Done (Step 10, `8d0c55e`). |
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Screens (FRN-04): Step 11 (questions) Done (`b0ebba0`); Step 12 (versions) Done (`53bc1de`). Phase 4 Done. |
-| 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens next (Steps 21-22). |
+| 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens implemented and reviewed as Step 21 (uncommitted); editors next (Step 22). |
 | 6-11 | CAN, INT, EVA, RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
@@ -184,7 +184,7 @@ Status: planned on 2026-12-20; decisions D1-D9 approved by the developer on 2026
 | TPL-07 | REST API and DTOs; `api-design.md` §5.7 | Critical | 🟢 Done (Step 19, `6531858`) | TPL-06 |
 | TPL-08 | Tests: service, API with the per-role matrix, persistence, concurrency, rollback | Critical | 🟢 Done (Step 19, `6531858`) | TPL-07 |
 | TPL-09 | Development seed (migration 010, local only): the three example templates of `requirements.md` | Medium | 🟢 Done (Step 20, `806b02d`) | TPL-08 |
-| TPL-10 | Template screens: list, details, create, edit, status | Medium | 🔴 Not started (Step 21) | TPL-07 |
+| TPL-10 | Template screens: list, details, create, edit, status | Medium | In Progress (Step 21, reviewed, uncommitted) | TPL-07 |
 | TPL-11 | Template editors: competency set and question picker filtered to the template's competencies, with ordering | Medium | 🔴 Not started (Step 22) | TPL-10 |
 
 ### FRN – Frontend (Phases 3-9)
@@ -714,7 +714,22 @@ Ticket breakdown happens when the chapter is the next to start.
 
 ## 4. Current work
 
-- No step is in progress.
+- Step 21 (interview template screens, TPL-10) is implemented and reviewed; uncommitted. Approved by the developer on 2026-12-21 (U1-U6 as recommended).
+  - New feature `features/template/` (technical administrators only, like the backend; HR read access comes with INT): sidebar item "Interview templates" after "Question bank"; pages `/interview-templates`, `/new`, `/:id`, `/:id/edit` behind the existing technical-administrator route guard.
+  - List: search by name, filters engineering role, seniority level (both including inactive ones, marked) and status, kept in the address; columns name, role, level, duration, numbers of competencies and questions, status.
+  - Details: status, role (linked), seniority level, duration, time allotted against the duration, description, created and last changed. Competencies with weight, mandatory, minimum score and number of questions ("No questions" badge; inactive competencies marked). Questions in order, linked to the question bank, with type, difficulty, allotted and estimated minutes, the version used ("Version 2 available" badge), an archived or draft question and a question whose competency is not in the template marked. Never the questions' content. Edit for draft and active templates; Activate, Archive (with confirmation) and Reactivate as for questions. A draft's activation issues are listed, and Activate stays disabled with them as its description; reactivation is left to the backend, whose refusal is shown. Archived templates say they are read-only. A note above both sections says that the competencies and questions cannot be edited here yet (Step 22).
+  - Create and edit: one form (`InterviewTemplateForm`): name, description, role (active roles with their seniority level; an inactive current role is kept), duration (optional when creating, with the chosen role's default in the hint; required when editing). Editing explains that a role change keeps the competencies and questions (D2). Checks in the browser, the backend's field errors and conflicts, the stale-version message with reload, the warning before unsaved changes are lost and the confirmation before Cancel discards them. Archived templates get no form.
+  - Shared (U5): `shared/domain/lifecycleStatus.ts` (statuses, labels, badge tones, allowed changes) and `shared/domain/questionMetadata.ts` (question types and difficulties) moved out of `questionbank/types.ts`, which re-exports them, so the question pages are unchanged. `DateTime` moved from `questionbank/components` to `shared/components` (three question pages import it from there).
+  - Tests: `features/template/pages/InterviewTemplate.test.tsx`, 26 tests at first (34 after the review) with an in-memory backend: access for every role; the list, its filters in the address (invalid values ignored), search and empty states; the details with every mark and no content; activation blocked with its reasons, activation, a refused reactivation, archiving with confirmation and reactivation, a stale version, a missing template; creating with and without a duration, the browser's checks, the backend's errors, discarding; editing with a role change, the required duration, an inactive role kept, a conflict, an archived template.
+  - Docs: `architecture.md` (frontend structure), the roadmap.
+  - Review of Step 21 on 2026-12-21: APPROVED WITH COMMENTS, no blocking or major items. The reviewer ran the tests (276) and the build, and confirmed that the types and requests match the backend DTOs, the status actions per status, the stale-version handling, the accessibility of headings, captions, labels and descriptions, and that no question content is loaded. Fixed:
+    - The edit page no longer falls back to the old duration (`values.durationMinutes ?? current.durationMinutes`, unreachable because the form requires it): the form's props are a union, and editing hands over `durationMinutes` as a number.
+    - The inactive-role hint said that the role could not be chosen again once another was chosen; it can until the template is saved. Now: "once you save the template with another role, you cannot choose it again".
+    - The activation issues are keyed by position (two questions may share a title) and turned into sentences without failing on an empty text.
+    - The "Notes" cell shows a dash when there is nothing to note; the note that the competencies and questions cannot be edited yet stands above both sections.
+    - 8 new tests: an active template that no longer meets the rules (its issues, a repeated issue shown twice, no Activate), archiving a draft, a refused archive, durations that are empty, 481 or not whole when editing, saving a template that keeps its inactive role, the edit form's discard confirmation (and leaving at once without changes), a missing template on the edit page.
+    - Left as they are: a non-numeric duration on create (for example "1e") counts as empty, so the role's default is used (fixing it needs the input's `validity.badInput`); the role and seniority level options are loaded by each feature's `api.ts`, as before (sharing them would be a separate refactor); `questionbank/types.ts` re-exports the shared labels instead of the question pages importing them directly.
+  - Checks after the fixes: `npm test` 284 passing (250 before Step 21), `npm run build` passing, `npm run lint:docker` 0 warnings and 0 errors. The new pages compiled in the developer's running Vite (HTTP 200 for each module, checked before the review). Not checked in a browser yet.
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.
@@ -761,4 +776,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-The template screens: Step 21 (TPL-10: list, details, create, edit, status), then Step 22 (TPL-11: competency and question editors). The decision on Q-08 can be taken at any time.
+Review and commit Step 21 (TPL-10, template screens), then Step 22 (TPL-11: competency and question editors). The decision on Q-08 can be taken at any time.

@@ -5,7 +5,7 @@ import { useAsync } from '../../../shared/hooks/useAsync'
 import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { useListParams } from '../../../shared/hooks/useListParams'
 import { getQuestion, listQuestionVersions } from '../api'
-import { DateTime } from '../components/DateTime'
+import { DateTime } from '../../../shared/components/DateTime'
 
 const NO_FILTERS = {}
 
