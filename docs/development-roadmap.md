@@ -297,7 +297,7 @@ Allow technical administrators to define reusable interview structures.
 
 ## 9. Phase 6 – Candidate Management
 
-The design decisions (C1-C9) and tickets (CAN-01 to CAN-08, CAN-D) are in `backlog.md` under CAN. The backend is Step 23; the seed and the screens follow as Steps 24-26.
+The design decisions (C1-C9) and tickets (CAN-01 to CAN-08, CAN-D) are in `backlog.md` under CAN. Done: the backend (Step 23, `2e72ce6`), the seed (Step 24, `55b45be`), the candidate screens (Step 25, `9e98694`) and the application screens (Step 26, `6de5dac`). Deletion and retention (CAN-D) are deferred until Q-09 is decided.
 
 ### Goal
 
@@ -722,7 +722,7 @@ Update this section as development progresses.
 | Candidates backend (Step 23: CAN-02 to CAN-05; migration 011) | Done: `2e72ce6`; reviewed and checked live (36 of 36); 674 backend tests passing |
 | Candidate seed (Step 24: CAN-06; migration 012, local only) | Done: `55b45be`; reviewed; checked in the developer's database (17 of 17); 677 backend tests passing |
 | Candidate screens (Step 25: CAN-07; list, details, create, edit) | Done: `9e98694`; reviewed; 344 frontend tests passing; browser check by the developer recommended |
-| Application screens (Step 26: CAN-08; add, edit, status change) | Implemented and reviewed, not committed; 364 frontend tests passing |
+| Application screens (Step 26: CAN-08; add, edit, status change) | Done: `6de5dac`; reviewed; 364 frontend tests passing; browser check by the developer recommended |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.
