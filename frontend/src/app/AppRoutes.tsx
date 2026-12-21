@@ -2,6 +2,10 @@ import { Route, Routes } from 'react-router'
 import { ChangePasswordPage } from '../features/auth/pages/ChangePasswordPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { APPLICATION_ROLES } from '../features/auth/types'
+import { CandidateCreatePage } from '../features/candidate/pages/CandidateCreatePage'
+import { CandidateDetailsPage } from '../features/candidate/pages/CandidateDetailsPage'
+import { CandidateEditPage } from '../features/candidate/pages/CandidateEditPage'
+import { CandidateListPage } from '../features/candidate/pages/CandidateListPage'
 import { CompetencyCreatePage } from '../features/competency/pages/CompetencyCreatePage'
 import { CompetencyDetailsPage } from '../features/competency/pages/CompetencyDetailsPage'
 import { CompetencyEditPage } from '../features/competency/pages/CompetencyEditPage'
@@ -82,6 +86,13 @@ export function AppRoutes() {
             <Route path="interview-templates/:id/edit" element={<InterviewTemplateEditPage />} />
             <Route path="interview-templates/:id/competencies" element={<TemplateCompetenciesPage />} />
             <Route path="interview-templates/:id/questions" element={<TemplateQuestionsPage />} />
+          </Route>
+          {/* Candidates contain personal data: HR only (CAN C4) */}
+          <Route element={<RequireRole roles={['HR']} />}>
+            <Route path="candidates" element={<CandidateListPage />} />
+            <Route path="candidates/new" element={<CandidateCreatePage />} />
+            <Route path="candidates/:id" element={<CandidateDetailsPage />} />
+            <Route path="candidates/:id/edit" element={<CandidateEditPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

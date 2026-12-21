@@ -15,6 +15,8 @@ export const NAVIGATION: readonly NavigationItem[] = [
   { to: '/questions', label: 'Question bank', roles: ['TECHNICAL_ADMIN'] },
   // Read access for HR comes with the interviews (TPL D6)
   { to: '/interview-templates', label: 'Interview templates', roles: ['TECHNICAL_ADMIN'] },
+  // Personal data: HR only until the interviews give hiring managers and interviewers their access (CAN C4)
+  { to: '/candidates', label: 'Candidates', roles: ['HR'] },
 ]
 
 export function navigationFor(

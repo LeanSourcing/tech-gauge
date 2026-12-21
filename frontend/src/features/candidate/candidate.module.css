@@ -1,0 +1,8 @@
+/* The applications of a candidate in the list, one per line. */
+.applications {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
