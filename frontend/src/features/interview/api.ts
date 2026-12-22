@@ -2,11 +2,14 @@ import { request } from '../../shared/api/http'
 import type { PageResponse } from '../../shared/api/pagination'
 import { PAGE_SIZE } from '../../shared/config'
 import type {
+  AssignedInterview,
+  AssignedInterviewQuery,
   CandidateForInterview,
   ChangeInterviewStatusRequest,
   CreateInterviewRequest,
   Interview,
   InterviewerOption,
+  InterviewWorkspace,
   InterviewQuery,
   InterviewSummary,
   ReplaceInterviewersRequest,
@@ -75,4 +78,17 @@ export function updateInterview(id: number, body: UpdateInterviewRequest): Promi
 /** Replaces the list. New users must be available; those who stay are kept even if they no longer are. */
 export function replaceInterviewers(id: number, body: ReplaceInterviewersRequest): Promise<Interview> {
   return request(`${PATH}/${encodeURIComponent(id)}/interviewers`, { method: 'PUT', body })
+}
+
+/** Interviewers only: the interviews assigned to the caller, scheduled, started or completed. */
+export function listAssignedInterviews(query: AssignedInterviewQuery, signal?: AbortSignal): Promise<PageResponse<AssignedInterview>> {
+  return request(`${PATH}/assigned-to-me`, {
+    query: { status: query.status, sort: 'scheduledAt', direction: query.direction, page: query.page, size: PAGE_SIZE },
+    signal,
+  })
+}
+
+/** Assigned interviewers only; any other interview is answered with 404, so that its existence is not revealed. */
+export function getWorkspace(id: number, signal?: AbortSignal): Promise<InterviewWorkspace> {
+  return request(`${PATH}/${encodeURIComponent(id)}/workspace`, { signal })
 }

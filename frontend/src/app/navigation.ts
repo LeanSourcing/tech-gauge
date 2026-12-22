@@ -17,8 +17,9 @@ export const NAVIGATION: readonly NavigationItem[] = [
   { to: '/interview-templates', label: 'Interview templates', roles: ['TECHNICAL_ADMIN'] },
   // Personal data: HR only until the interviews give hiring managers and interviewers their access (CAN C4)
   { to: '/candidates', label: 'Candidates', roles: ['HR'] },
-  // Interviewers get "My interviews" with their own screens (INT-10)
+  // HR's views never show question content; interviewers see it in "My interviews" (I44)
   { to: '/interviews', label: 'Interviews', roles: ['HR'] },
+  { to: '/my-interviews', label: 'My interviews', roles: ['INTERVIEWER'] },
 ]
 
 export function navigationFor(

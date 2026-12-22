@@ -14,3 +14,23 @@
   align-items: center;
   gap: 0.5rem 1rem;
 }
+
+/* One question of the workspace, set apart from the next. */
+.question {
+  margin-block: 1.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--color-border);
+}
+
+/* The contents list of the workspace: competencies with their questions. */
+.contents ol {
+  margin-block: 0.25rem 0.5rem;
+}
+
+/* The reminder that expected answers and rubrics are confidential. */
+.confidential {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-warning-border);
+  border-inline-start: 4px solid var(--color-warning);
+  background: var(--color-warning-surface);
+}

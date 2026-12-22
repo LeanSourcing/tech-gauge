@@ -21,6 +21,8 @@ import { InterviewCreatePage } from '../features/interview/pages/InterviewCreate
 import { InterviewDetailsPage } from '../features/interview/pages/InterviewDetailsPage'
 import { InterviewEditPage } from '../features/interview/pages/InterviewEditPage'
 import { InterviewersPage } from '../features/interview/pages/InterviewersPage'
+import { InterviewWorkspacePage } from '../features/interview/pages/InterviewWorkspacePage'
+import { MyInterviewsPage } from '../features/interview/pages/MyInterviewsPage'
 import { InterviewListPage } from '../features/interview/pages/InterviewListPage'
 import { CompetencyQuestions } from '../features/questionbank/components/CompetencyQuestions'
 import { QuestionCreatePage } from '../features/questionbank/pages/QuestionCreatePage'
@@ -109,6 +111,11 @@ export function AppRoutes() {
             <Route path="interviews/:id/interviewers" element={<InterviewersPage />} />
             {/* Under the candidate: the address names the candidate and the application (I34) */}
             <Route path="candidates/:id/applications/:applicationId/interviews/new" element={<InterviewCreatePage />} />
+          </Route>
+          {/* The interviews assigned to the user, with expected answers and rubrics (I44) */}
+          <Route element={<RequireRole roles={['INTERVIEWER']} />}>
+            <Route path="my-interviews" element={<MyInterviewsPage />} />
+            <Route path="my-interviews/:id" element={<InterviewWorkspacePage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

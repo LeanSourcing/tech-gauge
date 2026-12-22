@@ -355,3 +355,77 @@ export function formField(path: string): string | null {
   }
   return ['interviewTemplateId', 'scheduledAt', 'durationMinutes'].includes(path) ? path : null
 }
+
+/** The statuses interviewers see (I12): drafts and cancelled interviews are left out. */
+export const ASSIGNED_STATUSES = ['SCHEDULED', 'IN_PROGRESS', 'COMPLETED'] as const satisfies readonly InterviewStatus[]
+export type AssignedStatus = (typeof ASSIGNED_STATUSES)[number]
+
+/** Another interviewer, as interviewers see them: the name only (I14). */
+export interface InterviewerName {
+  id: number
+  firstName: string
+  lastName: string
+}
+
+/** An interview in "My interviews": no competencies, questions or candidate details beyond the name. */
+export interface AssignedInterview {
+  id: number
+  candidate: CandidateReference
+  engineeringRole: EngineeringRoleReference
+  templateName: string
+  /** Always set: interviewers see only scheduled, started and completed interviews. */
+  scheduledAt: string
+  durationMinutes: number
+  status: AssignedStatus
+  interviewers: InterviewerName[]
+}
+
+/** `direction`: soonest first (`ASC`, the default) or latest first. */
+export interface AssignedInterviewQuery {
+  status?: AssignedStatus
+  direction?: 'ASC' | 'DESC'
+  page?: number
+}
+
+/** A question with its full content, as copied into the interview. `rubric` holds the levels for the scores 1 to 5. */
+export interface WorkspaceQuestion extends InterviewQuestion {
+  questionText: string
+  expectedAnswer: string
+  rubric: string[]
+  practicalScenario: string | null
+  followUpQuestions: string[]
+}
+
+/** Assigned interviewers only: the interview with the full content of its questions (I15). */
+export interface InterviewWorkspace {
+  id: number
+  candidate: CandidateReference
+  engineeringRole: EngineeringRoleReference
+  templateName: string
+  templateVersion: number
+  scheduledAt: string
+  durationMinutes: number
+  status: AssignedStatus
+  interviewers: InterviewerName[]
+  competencies: InterviewCompetency[]
+  questions: WorkspaceQuestion[]
+}
+
+/**
+ * The questions grouped by competency, in the competencies' order; within a group, the interview's order. A question
+ * whose competency is not listed (the database prevents it) would be shown last rather than lost.
+ */
+export function questionsByCompetency(workspace: Pick<InterviewWorkspace, 'competencies' | 'questions'>) {
+  const groups = workspace.competencies.map((competency) => ({
+    competency,
+    questions: workspace.questions.filter((question) => question.competencyId === competency.competencyId),
+  }))
+  const listed = new Set(workspace.competencies.map((competency) => competency.competencyId))
+  const others = workspace.questions.filter((question) => !listed.has(question.competencyId))
+  return { groups, others }
+}
+
+/** The anchor of a question in the workspace, for the contents list. */
+export function questionAnchor(question: Pick<WorkspaceQuestion, 'questionId'>): string {
+  return `question-${question.questionId}`
+}
