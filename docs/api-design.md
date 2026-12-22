@@ -349,7 +349,7 @@ PATCH  /api/v1/candidates/{candidateId}/applications/{applicationId}/status
 
 Implemented in Step 23 (CAN decisions C1-C9 in `backlog.md`).
 
-- HR only (`@HrOnly`); a user with HR among other roles has access. Hiring managers and interviewers get access limited to their interviews with the interview and reporting chapters. `GET /candidates/{candidateId}/interviews` comes with the interviews.
+- HR only (`@HrOnly`); a user with HR among other roles has access. Hiring managers and interviewers get access limited to their interviews with the interview and reporting chapters. A candidate's interviews are listed with `GET /interviews?candidateId=` (§5.9).
 - The list is paged; `search` matches the name or email (ignoring case); `engineeringRoleId` and `applicationStatus` keep candidates with an application that matches both; sort by `fullName` (default), `email`, `createdAt` or `updatedAt`. Items carry the name, email and applications (role and status) only: no phone, profile reference or internal notes.
 - Candidates: `fullName` (required, 200), `email` (required, 254, ASCII, stored in lowercase, unique), `phone` (optional, 40: digits, spaces and `+ ( ) . / -`), `profileReference` (optional, 500), `internalNotes` (optional, 4000). `PUT` clears omitted optional fields. A duplicate email is refused (409) without repeating the address.
 - Applications: `engineeringRoleId` (an active role; a role deactivated later is kept and flagged by `engineeringRole.active`), `recruitmentReference` (optional, 100), `appliedOn` (defaults to today when adding; from 2000-01-01 to at most one day ahead, for time zones; the screens offer dates up to the browser's today, or the saved date when it is later). A new application is `NEW`; a candidate has at most one open application per role (409). The role can change only while the application is `NEW`; closed applications cannot be changed (409).
@@ -364,25 +364,25 @@ GET    /api/v1/interviews
 GET    /api/v1/interviews/{interviewId}
 POST   /api/v1/interviews
 PUT    /api/v1/interviews/{interviewId}
+PUT    /api/v1/interviews/{interviewId}/interviewers
 PATCH  /api/v1/interviews/{interviewId}/status
 
-PUT    /api/v1/interviews/{interviewId}/interviewers
-GET    /api/v1/interviews/{interviewId}/questions
-GET    /api/v1/interviews/{interviewId}/competencies
+GET    /api/v1/interviews/interviewer-options
+GET    /api/v1/interviews/template-options?applicationId={applicationId}
 ```
 
-The create-interview operation should:
-1. Validate the candidate.
-2. Validate the template.
-3. Validate assigned interviewers.
-4. Create the interview.
-5. Capture question snapshots.
-6. Capture competency and scoring configuration snapshots.
-7. Persist interviewer assignments.
+Implemented in Step 27 (INT decisions I1-I10 in `backlog.md`).
 
-These operations should be transactional.
-
-An interview's historical snapshots must not change when the question bank or template changes.
+- HR only (`@HrOnly`); a user with HR among other roles has access. Assigned interviewers get their own access with the interviewer workspace (§5.10, Step 28); hiring managers with reporting. Technical administrators have no access.
+- No response contains question texts, expected answers, rubrics, practical scenarios or follow-up questions: HR sees the competencies and the questions' title, type, difficulty and minutes only, read through a view that does not load the content. The separate `/questions` and `/competencies` endpoints of the first draft are part of the details.
+- Create: `candidateApplicationId` (an application that is `NEW` or `IN_PROCESS`; on hold or closed: 409), `interviewTemplateId` (an active template of the application's role: 400 otherwise), optional `scheduledAt` (an instant with a time zone offset, in the future), optional `durationMinutes` (15-480, default the template's), optional `interviewerIds` (at most 5, each once, active users with the INTERVIEWER role). A new interview is a `DRAFT`. The application's status is not changed. An application can have several interviews, also from the same template (for example after a cancellation).
+- Creation is one transaction: it locks the application's candidate and the template for share, copies the template's competencies (weights, mandatory, minimum scores, with the competency's name and category) and questions (the content of the exact question version the template names, with the question's title, type, difficulty and estimated duration), and writes the interviewers. A failure in any part writes nothing. A template whose question has moved out of its competencies is refused (409) until a technical administrator updates it. The copy is never changed afterwards: later changes to the template, the question bank or the competencies do not change the interview.
+- `PUT` (draft or scheduled only): `scheduledAt` and `durationMinutes`. A scheduled interview keeps a time; a time that is set or changed must be in the future (an unchanged time may have passed). Rescheduling and changing the interviewers do not check the application, so HR can keep arranging an interview while the application is on hold; scheduling and starting do.
+- `PUT /interviewers` (draft or scheduled only): the complete list. Newly assigned users must be active interviewers; users who stay assigned are kept even if they no longer are, and are flagged by `available: false`. A scheduled interview keeps at least one interviewer. Users who stay keep their assignment time.
+- Status: `DRAFT` → `SCHEDULED` or `CANCELLED`; `SCHEDULED` → `IN_PROGRESS` or `CANCELLED`; `IN_PROGRESS` → `COMPLETED` or `CANCELLED`; `COMPLETED` and `CANCELLED` are final. Scheduling needs a time in the future and at least one interviewer, all of them available. Scheduling and starting need the application to be `NEW` or `IN_PROCESS`. Setting the current status again changes nothing. All statuses are set by HR in this phase.
+- The list is paged; filters `status`, `candidateId`, `interviewerUserId`, `from` (inclusive) and `to` (exclusive) on the scheduled time (with either, interviews without a time are left out); sort by `scheduledAt` (default; interviews without a time last in both directions), `createdAt` or `updatedAt`. Items carry the candidate's name, the role, the template's name and the interviewers. There is no search by candidate name: the candidate module owns the names, and HR filters by `candidateId` from the candidate's page.
+- `interviewer-options`: the active users with the INTERVIEWER role, by name (ID, names, email). `template-options`: the active templates of the application's role, by name (ID, name, duration, version); this is HR's only read access to templates.
+- Every change sends the interview's `version`, which is checked and incremented (stale: 409 `urn:techgauge:problem:stale-version`).
 
 ### 5.10 Interviewer Workspace
 

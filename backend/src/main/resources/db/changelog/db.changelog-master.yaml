@@ -23,3 +23,5 @@ databaseChangeLog:
       file: db/changelog/changes/011-create-candidate-tables.yaml
   - include:
       file: db/changelog/changes/012-seed-candidates.yaml
+  - include:
+      file: db/changelog/changes/013-create-interview-tables.yaml

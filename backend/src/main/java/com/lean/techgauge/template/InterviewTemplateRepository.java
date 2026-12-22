@@ -1,9 +1,13 @@
 package com.lean.techgauge.template;
 
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -36,4 +40,15 @@ interface InterviewTemplateRepository extends JpaRepository<InterviewTemplate, L
               and t.id <> :excludedId
             """)
     boolean existsOtherCurrentWithName(@Param("name") String name, @Param("excludedId") Long excludedId);
+
+    List<InterviewTemplate> findByEngineeringRoleIdAndStatusOrderByNameAscIdAsc(Long engineeringRoleId,
+            TemplateStatus status);
+
+    /**
+     * Locks the template for share: every change to a template, its competencies or its questions increments its
+     * version, so it waits until the caller's transaction ends.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select t from InterviewTemplate t where t.id = :id")
+    Optional<InterviewTemplate> findForShareById(@Param("id") Long id);
 }

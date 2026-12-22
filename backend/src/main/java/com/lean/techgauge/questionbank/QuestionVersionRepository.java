@@ -25,4 +25,8 @@ interface QuestionVersionRepository extends JpaRepository<QuestionVersion, Long>
               and v.versionNumber = q.currentVersionNumber
             """)
     List<QuestionVersion> findCurrentByQuestionIds(@Param("questionIds") Collection<Long> questionIds);
+
+    /** The versions with their follow-up questions, in one query. */
+    @Query("select distinct v from QuestionVersion v left join fetch v.followUpQuestions where v.id in :ids")
+    List<QuestionVersion> findWithFollowUpsByIdIn(@Param("ids") Collection<Long> ids);
 }

@@ -421,83 +421,45 @@ A person in one or more recruitment processes.
 
 One recruitment process of a candidate, for one engineering role (named `candidate_position` in earlier drafts).
 
-`id`, `candidate_id` (FK), `engineering_role_id` (FK), `recruitment_reference` (optional, 100), `applied_on` (date), `status` (`NEW`, `IN_PROCESS`, `ON_HOLD`, `HIRED`, `REJECTED`, `WITHDRAWN`), `created_at`, `updated_at`. The partial unique index `uq_candidate_application_open_role` on (`candidate_id`, `engineering_role_id`) where the status is `NEW`, `IN_PROCESS` or `ON_HOLD` allows one open application per role and any number of closed ones. Applications are part of the candidate: changing one increments the candidate's `version`. Interviews will refer to an application.
+`id`, `candidate_id` (FK), `engineering_role_id` (FK), `recruitment_reference` (optional, 100), `applied_on` (date), `status` (`NEW`, `IN_PROCESS`, `ON_HOLD`, `HIRED`, `REJECTED`, `WITHDRAWN`), `created_at`, `updated_at`. The partial unique index `uq_candidate_application_open_role` on (`candidate_id`, `engineering_role_id`) where the status is `NEW`, `IN_PROCESS` or `ON_HOLD` allows one open application per role and any number of closed ones. Applications are part of the candidate: changing one increments the candidate's `version`. Interviews refer to an application (§9.1).
 
 ## 9. Interview Management
 
+Implemented in migration 013 (Step 27, INT decisions I1-I10 in `backlog.md`). An interview keeps its own copy of the competencies and questions it uses, taken in the creating transaction and never changed, so that later changes to the template, the question bank or the competencies never change it. Copied rows still refer to the originals, so an original cannot be deleted while an interview uses it.
+
 ### 9.1 INTERVIEW
 
-Represents a scheduled or completed technical interview.
+One interview of a candidate's application, created from an active template.
 
-Suggested fields:
-- id
-- candidate_id
-- candidate_application_id
-- template_id
-- template_version
-- engineering_role_id
-- scheduled_at
-- duration_minutes
-- status
-- created_by
-- created_at
-- updated_at
+`id`, `candidate_id` (FK), `candidate_application_id`, `engineering_role_id` (FK; the template's role, which is the application's role at creation), `interview_template_id` (FK), `template_name` (100, the name at creation), `template_version` (the template's `version` at creation), `scheduled_at` (optional, `timestamp with time zone`), `duration_minutes` (15-480), `status` (`DRAFT`, `SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`), `version`, `created_at`, `updated_at`.
 
-An interview may contain one or more assigned interviewers.
+- The foreign key (`candidate_application_id`, `candidate_id`) to `candidate_application (id, candidate_id)` (unique constraint `uq_candidate_application_id_candidate`, added in migration 013) ensures that the application belongs to the candidate.
+- `ck_interview_scheduled_at`: every interview past the draft has a time, except one cancelled as a draft.
+- Indexes on the candidate, application, role, template, `scheduled_at` and `status`.
+- `created_by` is added with the audit chapter, as for the other tables. The evaluation status follows with Phase 8.
 
-### 9.2 INTERVIEWER_ASSIGNMENT
+### 9.2 INTERVIEW_INTERVIEWER
 
-Associates users with interviews.
+The users assigned to an interview (named `interviewer_assignment` in earlier drafts).
 
-Suggested fields:
-- id
-- interview_id
-- interviewer_user_id
-- assignment_status
-- assigned_at
-- assigned_by
+`interview_id` (FK), `user_id` (FK to `app_user`), `assigned_at` (filled by the database and kept while the user stays assigned). The primary key (interview, user) assigns a user once per interview; an index on `user_id` serves the interviewer's own list. An assignment status (accepted, declined) and `assigned_by` are deferred (I10).
 
-Consider a unique constraint on interview_id and interviewer_user_id.
+### 9.3 INTERVIEW_COMPETENCY
 
-### 9.3 INTERVIEW_QUESTION_SNAPSHOT
+The interview's copy of the template's competencies (named `interview_competency_snapshot` in earlier drafts).
 
-Stores the question content used in a specific interview.
+`interview_id` (FK), `competency_id` (FK), `competency_name` (100) and `competency_category` (30) at creation, `weight` (1-100), `mandatory`, `minimum_score` (1-5, mandatory competencies only), `display_order`. The primary key (interview, competency) keeps each competency once per interview. Phase 8 scores against these rows, so a later change to a role or template never changes how an interview is scored.
 
-Suggested fields:
-- id
-- interview_id
-- original_question_id
-- original_question_version_id
-- competency_id
-- question_title
-- question_text
-- expected_answer
-- evaluation_rubric
-- practical_scenario
-- follow_up_questions
-- question_type
-- difficulty
-- display_order
-- estimated_duration_minutes
+### 9.4 INTERVIEW_QUESTION and INTERVIEW_QUESTION_FOLLOW_UP
 
-The snapshot must preserve the actual content, not merely reference the current question bank record.
+The interview's copy of the template's questions (named `interview_question_snapshot` in earlier drafts).
 
-### 9.4 INTERVIEW_COMPETENCY_SNAPSHOT
+`id`, `interview_id` (FK), `question_id` (FK), `question_version_id`, `question_version_number`, `competency_id`, `title` (200), `question_type`, `difficulty`, `estimated_duration_minutes` (1-120), `allocated_duration_minutes` (optional, 1-120, from the template), `question_text` (4000), `expected_answer` (8000), `rubric_score_1` to `rubric_score_5` (1000 each), `practical_scenario` (optional, 4000), `display_order`. The follow-up questions are in `interview_question_follow_up` (`interview_question_id`, `position`, `text` 1000).
 
-Stores the competency configuration used by the interview.
-
-Suggested fields:
-- id
-- interview_id
-- competency_id
-- competency_name
-- competency_description
-- weight
-- mandatory
-- minimum_score
-- display_order
-
-This ensures historical scoring uses the correct configuration even if the role or template changes later.
+- The content is that of the question version the template names, which may be older than the question's current version; the title, type, difficulty and duration are the question's at creation.
+- (`interview_id`, `question_id`) is unique. The foreign key (`question_version_id`, `question_id`) to `question_version (id, question_id)` ensures that the version belongs to the question.
+- The foreign key (`interview_id`, `competency_id`) to `interview_competency` keeps every question in one of the interview's competencies. It is deferred until the commit, because the questions are written before the competencies.
+- Contains expected answers and rubrics: no HR response includes them (`api-design.md` §5.9). HR's views read the table through a second, read-only mapping of the summary columns only (`InterviewQuestionSummary`), so they never load the content.
 
 ## 10. Evaluation
 

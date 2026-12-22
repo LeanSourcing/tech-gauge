@@ -1,5 +1,7 @@
 package com.lean.techgauge.user;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,6 +37,17 @@ interface UserAccountRepository extends JpaRepository<UserAccount, Long> {
 
     @EntityGraph(attributePaths = "roles")
     Optional<UserAccount> findWithRolesByEmail(String email);
+
+    @Query("select distinct u from UserAccount u left join fetch u.roles where u.id in :ids")
+    List<UserAccount> findWithRolesByIdIn(@Param("ids") Collection<Long> ids);
+
+    /** Fetches all roles of each user, not only the given one. */
+    @Query("""
+            select distinct u from UserAccount u left join fetch u.roles
+            where u.active = true and :role member of u.roles
+            order by u.lastName, u.firstName, u.id
+            """)
+    List<UserAccount> findActiveWithRole(@Param("role") ApplicationRole role);
 
     /**
      * Counts a failed login in one statement, so that concurrent attempts are all counted. The attempt that reaches

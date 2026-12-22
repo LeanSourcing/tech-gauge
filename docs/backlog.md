@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-21, against commit `6de5dac` (Step 26, application screens).
+**Last synchronized:** 2026-12-21, against commit `d9e4e39`, plus Step 27 (interviews backend, uncommitted).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -20,7 +20,8 @@ Priority values: Critical, High, Medium, Low.
 | 4 | QBK – Question bank | Backend Done (Step 4, QBK-01 to QBK-07). Screens (FRN-04): Step 11 (questions) Done (`b0ebba0`); Step 12 (versions) Done (`53bc1de`). Phase 4 Done. |
 | 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens done as Step 21 (`2ab26a6`); editors done as Step 22 (`4cc0f0e`). Phase 5 Done. |
 | 6 | CAN | Planned on 2026-12-21 (C1-C9); backend done as Step 23 (`2e72ce6`); seed done as Step 24 (`55b45be`); candidate screens done as Step 25 (`9e98694`); application screens done as Step 26 (`6de5dac`). Phase 6 Done; CAN-D deferred (Q-09). |
-| 7-11 | INT, EVA, RPT, AUD, AI | Not started. |
+| 7 | INT | Planned on 2026-12-21 (I1-I10); backend for HR implemented as Step 27, uncommitted. |
+| 8-11 | EVA, RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
 
@@ -214,6 +215,34 @@ Status: planned on 2026-12-21; decisions C1-C9 approved by the developer on 2026
 | CAN-08 | Application screens: add, edit, change status on the candidate details page | Medium | 🟢 Done (Step 26, `6de5dac`) | CAN-07 |
 | CAN-D | Deletion or anonymisation of candidates once the retention period is decided (Q-09) | High | ⚪ Deferred | Q-09 |
 | AUD-01 | Keep personal data out of logs when the database refuses a write: log only the SQL state and the constraint name for integrity violations (`ApiExceptionHandler`), and keep Hibernate's SQL warning from logging key values (review of Step 23) | High | ⚪ Deferred (AUD) | CAN-05 |
+
+### INT – Interviews (Phase 7)
+
+Status: planned on 2026-12-21; decisions I1-I10 approved by the developer on 2026-12-21 ("implement step 27 as planned"). The developer checked Steps 25 and 26 in the browser with HR first (all fine). INT-01 to INT-06 implemented as Step 27, uncommitted.
+
+- I1 Data model: an interview belongs to a candidate's application (C1); tables `interview`, `interview_interviewer`, `interview_competency`, `interview_question`, `interview_question_follow_up` (migration 013). The interview keeps the template's ID, name and `version` at creation. Added during implementation: the interview also stores the candidate (a composite foreign key ensures the application is the candidate's) and the engineering role (the template's role, so a later role change of a NEW application does not change it). An application can have several interviews, also from the same template (needed after a cancellation; review of Step 27).
+- I2 Application and template: the application must be NEW or IN_PROCESS (on hold or closed: 409); the template must be ACTIVE and for the application's role (400). Creating an interview never changes the application's status. Closing an application does not touch its interviews; HR cancels them by hand. Added during implementation: scheduling and starting an interview also need the application to be NEW or IN_PROCESS. Rescheduling and changing the interviewers of a scheduled interview do not, so HR can keep arranging it while the application is on hold (review of Step 27, kept as is and tested).
+- I3 Snapshots: taken in the creating transaction and never changed, also for drafts; to use a newer template HR cancels and creates a new interview. Competencies: ID, name and category at creation, weight, mandatory, minimum score, order. Questions: the exact version the template names (not the newest), with the question's title, type, difficulty and estimated minutes at creation, the text, expected answer, five rubric levels, practical scenario, follow-ups, allocated minutes and order. Archived questions of the template are copied. New lookups: `QuestionContentLookup` (separate from `QuestionLookup`, which never gives the content), `InterviewTemplateLookup`, and `CandidateLookup`. The application's candidate and the template are locked for share while the interview is created. A template whose question has moved out of its competencies is refused (409) until it is updated.
+- I4 Status: DRAFT → SCHEDULED or CANCELLED; SCHEDULED → IN_PROGRESS or CANCELLED; IN_PROGRESS → COMPLETED or CANCELLED; COMPLETED and CANCELLED final. New interviews are drafts. Scheduling needs a time in the future and at least one interviewer, all available. Only drafts and scheduled interviews can be edited. HR sets every status in Phase 7; Phase 8 decides whether submitted evaluations complete an interview.
+- I5 Scheduling: `scheduledAt` is an instant (ISO-8601 with offset, `timestamptz`), optional for drafts, required when scheduled, in the future whenever set or changed (an unchanged time may have passed). Rescheduling is an edit. Duration from the template, 15-480. No calendar clash checks or notifications.
+- I6 Interviewers: at most 5 (0 allowed in a draft), each once, active users with the INTERVIEWER role (including HR users who also hold it). Users who become unavailable stay assigned and are flagged (`available: false`); HR replaces them. Users who stay keep their assignment time. HR picks from `GET /interviews/interviewer-options` (`UserAccountLookup.findActiveWithRole`); the user endpoints stay technical-admin only.
+- I7 Access: HR only (`@HrOnly`). HR's views show competencies and question titles, type, difficulty and minutes, never question texts, expected answers or rubrics (`requirements.md` §3.1). HR's read access to templates (TPL D6) is `GET /interviews/template-options?applicationId=` (ID, name, duration, version). Interviewers in Step 28; hiring managers with RPT; technical administrators none.
+- I8 Endpoints (`api-design.md` §5.9): list (filters `status`, `candidateId`, `interviewerUserId`, `from`/`to`; sort `scheduledAt`, `createdAt`, `updatedAt`), details, `POST`, `PUT`, `PUT /interviewers`, `PATCH /status`; every change checks and increments the version. Changed during implementation: no search by candidate name, because the names are in the candidate module and a cross-module query would break the module boundary; HR filters by `candidateId` from the candidate's page. Interviews without a time come last in both sort directions (review of Step 27).
+- I9 Integrity (`database-design.md` §9): unique (interview, user); foreign keys from the copies to the original question, version and competency; each copied question in one of the interview's competencies (a deferred foreign key); indexes on the candidate, application, role, template, time, status and interviewer.
+- I10 Deferred: `created_by` and `assigned_by` (AUD), accepting or declining an assignment, notifications and calendar checks, hiring manager access (RPT), status changes driven by evaluations and an evaluation status (EVA).
+
+| ID | Title | Priority | Status | Dependencies |
+|---|---|---|---|---|
+| INT-01 | Phase 7 design decisions I1-I10 | Critical | 🟢 Done | TPL, CAN, SEC |
+| INT-02 | Migration 013: interview, interviewers, competency and question copies, with FKs, checks, indexes and rollback | Critical | In Progress (Step 27) | INT-01 |
+| INT-03 | Lookups: `CandidateLookup`, `InterviewTemplateLookup`, `QuestionContentLookup`, `UserAccountLookup.findAll` and `findActiveWithRole` (fixed number of queries) | Critical | In Progress (Step 27) | INT-01 |
+| INT-04 | Entities, repository, service: create with the copy in one transaction, update, interviewers, status (I2-I6) | Critical | In Progress (Step 27) | INT-02, INT-03 |
+| INT-05 | REST API and DTOs for HR, interviewer and template options; `api-design.md` §5.9, `database-design.md` §9 | Critical | In Progress (Step 27) | INT-04 |
+| INT-06 | Tests: per-role matrix, copy unchanged after template and question bank changes, nothing written on failure, locks, stale versions, bounded queries, OpenAPI; the migration's rollback through the general Liquibase rollback check | Critical | In Progress (Step 27) | INT-05 |
+| INT-07 | Interviewer backend: `GET /interviews/assigned-to-me` and `/{id}/workspace` with the full copied content, only for assigned interviewers | Critical | 🔵 Ready after Step 27 | INT-06 |
+| INT-08 | Development seed (changeset 014, local only): interviews in several statuses for the seeded candidates; the developer's account gets INTERVIEWER through the API (as C9) | Medium | 🟡 Planned | INT-06 |
+| INT-09 | HR screens: interview list, "Schedule interview" from an application, details, edit, interviewers, status | Medium | 🟡 Planned | INT-06 |
+| INT-10 | Interviewer screens: "My interviews" and the workspace | Medium | 🟡 Planned | INT-07 |
 
 ### FRN – Frontend (Phases 3-9)
 
@@ -456,7 +485,6 @@ Ticket breakdown happens when the chapter is the next to start.
 
 | Chapter | Phase | Priority | Notes |
 |---|---|---|---|
-| INT – Interviews | 7 | Critical | Transactional snapshots. Depends on TPL, CAN, SEC-06. |
 | EVA – Evaluation and scoring | 8 | Critical | Open decisions: corrections, edits to submitted evaluations. |
 | RPT – Reporting | 9 | High | Open decisions: PDF format, HR visibility. |
 | AUD – Audit and production readiness | 10 | Critical | Audit logging deferred by decision. Docker, CI/CD, end-to-end tests. |
@@ -833,7 +861,10 @@ Ticket breakdown happens when the chapter is the next to start.
 
 ## 4. Current work
 
-- No step is in progress.
+- Step 27 (interviews backend for HR, INT-02 to INT-06): implemented and reviewed, uncommitted. Migration 013; package `interview`; lookups in `candidate`, `template`, `questionbank` and `user`.
+  - Review: APPROVED WITH COMMENTS, no high findings. Fixed: HR's details and write responses read the copied questions through a summary view (`InterviewQuestionSummary`) and never load the content (M1, tested with Hibernate statistics); rescheduling and changing interviewers while the application is on hold kept as is, documented and tested (M2); the test that expects a 500 explains that the status is incidental (M3); interviews without a time last also when sorting descending (L1); several interviews per application and template allowed and documented (L2). Left as they are: no extra index for the deferred foreign key (L3, covered by the unique key), the lock comment (L4), question titles read without a lock (L5, tiny window, content pinned by version).
+  - Checks: `gradlew clean build` 778 of 778 tests passing (677 before Step 27). The lock test, the "no content loaded" test and the descending sort test were each checked to fail without their fix.
+  - Not yet applied to the developer's database: migration 013 runs when the backend restarts.
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
   - Checked on 2026-12-20, when the developer was asked to change the password at every login. The developer's administrator still had `must_change_password = true` and version 0: no change had been saved in the reset database, so the login kept the temporary password and kept asking.
   - The change itself works: a temporary user changed its password through `PUT /api/v1/me/password` via Vite, the flag was cleared, and the next login did not ask. The user was removed afterwards.
@@ -881,4 +912,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-Phase 6 (candidates) is done. Next: plan Phase 7, interview management (INT: scheduling an interview for a candidate's application, choosing an active template, assigning interviewers, the interview status, and the snapshot of the template's questions, expected answers and rubrics taken when the interview is created, so that later changes to the question bank never change it). It also brings the access for interviewers and hiring managers deferred in CAN C4 and TPL D6. Recommended first: the developer's browser check of Steps 25 and 26 with HR. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.
+Commit Step 27 and restart the backend, so that migration 013 is applied and the endpoints can be checked live. Next: Step 28, the interviewer backend (INT-07: assigned interviews and the workspace with the copied content), then the seed (INT-08) and the screens (INT-09, INT-10). The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.

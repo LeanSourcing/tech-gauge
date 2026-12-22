@@ -3,7 +3,12 @@ package com.lean.techgauge.user;
 import com.lean.techgauge.common.InvalidFieldException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,6 +44,22 @@ class UserCredentialService implements UserCredentials, UserAccountLookup {
     @Transactional(readOnly = true)
     public Optional<UserAccountReference> find(Long id) {
         return repository.findWithRolesById(id).map(UserAccountReference::from);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, UserAccountReference> findAll(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return repository.findWithRolesByIdIn(Set.copyOf(ids)).stream()
+                .collect(Collectors.toUnmodifiableMap(UserAccount::getId, UserAccountReference::from));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserAccountReference> findActiveWithRole(ApplicationRole role) {
+        return repository.findActiveWithRole(role).stream().map(UserAccountReference::from).toList();
     }
 
     @Override

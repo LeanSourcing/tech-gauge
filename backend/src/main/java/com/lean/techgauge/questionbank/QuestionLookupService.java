@@ -1,6 +1,7 @@
 package com.lean.techgauge.questionbank;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -10,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
-class QuestionLookupService implements QuestionLookup {
+class QuestionLookupService implements QuestionLookup, QuestionContentLookup {
 
     private final QuestionRepository questions;
     private final QuestionVersionRepository versions;
@@ -50,5 +51,18 @@ class QuestionLookupService implements QuestionLookup {
         }
         return versions.findAllById(Set.copyOf(versionIds)).stream()
                 .collect(Collectors.toUnmodifiableMap(QuestionVersion::getId, QuestionVersionReference::from));
+    }
+
+    @Override
+    public Map<Long, QuestionVersionContent> findContents(Collection<Long> versionIds) {
+        if (versionIds.isEmpty()) {
+            return Map.of();
+        }
+        List<QuestionVersion> found = versions.findWithFollowUpsByIdIn(Set.copyOf(versionIds));
+        Map<Long, Question> owners = questions.findAllById(found.stream().map(QuestionVersion::getQuestionId)
+                        .collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(Question::getId, Function.identity()));
+        return found.stream().collect(Collectors.toUnmodifiableMap(QuestionVersion::getId,
+                version -> QuestionVersionContent.from(owners.get(version.getQuestionId()), version)));
     }
 }

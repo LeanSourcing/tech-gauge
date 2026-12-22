@@ -1,0 +1,502 @@
+databaseChangeLog:
+  - changeSet:
+      id: 013-add-candidate-application-identity-key
+      author: techgauge
+      comment: >-
+        Lets an interview refer to an application together with its candidate, so that the database ensures the
+        application belongs to that candidate. The primary key alone already makes the pair unique.
+      changes:
+        - addUniqueConstraint:
+            tableName: candidate_application
+            columnNames: id, candidate_id
+            constraintName: uq_candidate_application_id_candidate
+
+  - changeSet:
+      id: 013-create-interview-table
+      author: techgauge
+      comment: >-
+        One interview of a candidate's application, created from an active template. The template's name and version
+        are kept, because the template can change or be archived later; the interview keeps its own copy of the
+        competencies and questions.
+      changes:
+        - createTable:
+            tableName: interview
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_interview
+              - column:
+                  name: candidate_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_candidate
+                    referencedTableName: candidate
+                    referencedColumnNames: id
+              - column:
+                  name: candidate_application_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: engineering_role_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_engineering_role
+                    referencedTableName: engineering_role
+                    referencedColumnNames: id
+              - column:
+                  name: interview_template_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_template
+                    referencedTableName: interview_template
+                    referencedColumnNames: id
+              - column:
+                  name: template_name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: template_version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: scheduled_at
+                  type: timestamp with time zone
+              - column:
+                  name: duration_minutes
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: interview
+            baseColumnNames: candidate_application_id, candidate_id
+            referencedTableName: candidate_application
+            referencedColumnNames: id, candidate_id
+            constraintName: fk_interview_candidate_application
+        - createIndex:
+            tableName: interview
+            indexName: ix_interview_candidate
+            columns:
+              - column:
+                  name: candidate_id
+        - createIndex:
+            tableName: interview
+            indexName: ix_interview_candidate_application
+            columns:
+              - column:
+                  name: candidate_application_id
+        - createIndex:
+            tableName: interview
+            indexName: ix_interview_engineering_role
+            columns:
+              - column:
+                  name: engineering_role_id
+        - createIndex:
+            tableName: interview
+            indexName: ix_interview_template
+            columns:
+              - column:
+                  name: interview_template_id
+        - createIndex:
+            tableName: interview
+            indexName: ix_interview_scheduled_at
+            columns:
+              - column:
+                  name: scheduled_at
+        - createIndex:
+            tableName: interview
+            indexName: ix_interview_status
+            columns:
+              - column:
+                  name: status
+
+  - changeSet:
+      id: 013-add-interview-checks
+      author: techgauge
+      comment: Every interview past the draft has a time, except one cancelled as a draft.
+      changes:
+        - sql:
+            sql: >-
+              alter table interview
+              add constraint ck_interview_template_name check (btrim(template_name) <> ''),
+              add constraint ck_interview_template_version check (template_version >= 0),
+              add constraint ck_interview_duration check (duration_minutes between 15 and 480),
+              add constraint ck_interview_status
+                check (status in ('DRAFT', 'SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')),
+              add constraint ck_interview_scheduled_at
+                check (scheduled_at is not null or status in ('DRAFT', 'CANCELLED'))
+      rollback:
+        - sql:
+            sql: >-
+              alter table interview
+              drop constraint ck_interview_template_name,
+              drop constraint ck_interview_template_version,
+              drop constraint ck_interview_duration,
+              drop constraint ck_interview_status,
+              drop constraint ck_interview_scheduled_at
+
+  - changeSet:
+      id: 013-create-interview-interviewer-table
+      author: techgauge
+      comment: >-
+        The users assigned to the interview. The primary key assigns a user only once per interview. assigned_at is
+        filled by the database when a user is added and kept while the user remains assigned.
+      changes:
+        - createTable:
+            tableName: interview_interviewer
+            columns:
+              - column:
+                  name: interview_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_interviewer_interview
+                    referencedTableName: interview
+                    referencedColumnNames: id
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_interviewer_user
+                    referencedTableName: app_user
+                    referencedColumnNames: id
+              - column:
+                  name: assigned_at
+                  type: timestamp with time zone
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: interview_interviewer
+            columnNames: interview_id, user_id
+            constraintName: pk_interview_interviewer
+        - createIndex:
+            tableName: interview_interviewer
+            indexName: ix_interview_interviewer_user
+            columns:
+              - column:
+                  name: user_id
+
+  - changeSet:
+      id: 013-create-interview-competency-table
+      author: techgauge
+      comment: >-
+        The interview's copy of the template's competencies, weights and thresholds, with the competency's name and
+        category at creation. Never changed afterwards.
+      changes:
+        - createTable:
+            tableName: interview_competency
+            columns:
+              - column:
+                  name: interview_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_competency_interview
+                    referencedTableName: interview
+                    referencedColumnNames: id
+              - column:
+                  name: competency_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_competency_competency
+                    referencedTableName: competency
+                    referencedColumnNames: id
+              - column:
+                  name: competency_name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: competency_category
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: weight
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: mandatory
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: minimum_score
+                  type: int
+              - column:
+                  name: display_order
+                  type: int
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: interview_competency
+            columnNames: interview_id, competency_id
+            constraintName: pk_interview_competency
+        - createIndex:
+            tableName: interview_competency
+            indexName: ix_interview_competency_competency
+            columns:
+              - column:
+                  name: competency_id
+
+  - changeSet:
+      id: 013-add-interview-competency-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table interview_competency
+              add constraint ck_interview_competency_name check (btrim(competency_name) <> ''),
+              add constraint ck_interview_competency_weight check (weight between 1 and 100),
+              add constraint ck_interview_competency_minimum_score
+                check (minimum_score is null or (mandatory and minimum_score between 1 and 5)),
+              add constraint ck_interview_competency_display_order check (display_order >= 0)
+      rollback:
+        - sql:
+            sql: >-
+              alter table interview_competency
+              drop constraint ck_interview_competency_name,
+              drop constraint ck_interview_competency_weight,
+              drop constraint ck_interview_competency_minimum_score,
+              drop constraint ck_interview_competency_display_order
+
+  - changeSet:
+      id: 013-create-interview-question-table
+      author: techgauge
+      comment: >-
+        The interview's copy of the template's questions: the content of the question version the template named,
+        with the question's metadata at creation. Never changed afterwards. The question and version stay referenced,
+        so neither can be deleted while an interview uses them. Each question belongs to one of the interview's
+        competencies; that check waits until the commit, because the questions are written before the competencies.
+      changes:
+        - createTable:
+            tableName: interview_question
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_interview_question
+              - column:
+                  name: interview_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_question_interview
+                    referencedTableName: interview
+                    referencedColumnNames: id
+              - column:
+                  name: question_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_question_question
+                    referencedTableName: question
+                    referencedColumnNames: id
+              - column:
+                  name: question_version_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: question_version_number
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: competency_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: title
+                  type: varchar(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: question_type
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: difficulty
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: estimated_duration_minutes
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: allocated_duration_minutes
+                  type: int
+              - column:
+                  name: question_text
+                  type: varchar(4000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expected_answer
+                  type: varchar(8000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rubric_score_1
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rubric_score_2
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rubric_score_3
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rubric_score_4
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rubric_score_5
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: practical_scenario
+                  type: varchar(4000)
+              - column:
+                  name: display_order
+                  type: int
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: interview_question
+            columnNames: interview_id, question_id
+            constraintName: uq_interview_question_interview_question
+        - addForeignKeyConstraint:
+            baseTableName: interview_question
+            baseColumnNames: question_version_id, question_id
+            referencedTableName: question_version
+            referencedColumnNames: id, question_id
+            constraintName: fk_interview_question_version
+        - addForeignKeyConstraint:
+            baseTableName: interview_question
+            baseColumnNames: interview_id, competency_id
+            referencedTableName: interview_competency
+            referencedColumnNames: interview_id, competency_id
+            constraintName: fk_interview_question_competency
+            deferrable: true
+            initiallyDeferred: true
+        - createIndex:
+            tableName: interview_question
+            indexName: ix_interview_question_question
+            columns:
+              - column:
+                  name: question_id
+        - createIndex:
+            tableName: interview_question
+            indexName: ix_interview_question_version
+            columns:
+              - column:
+                  name: question_version_id
+
+  - changeSet:
+      id: 013-add-interview-question-checks
+      author: techgauge
+      changes:
+        - sql:
+            sql: >-
+              alter table interview_question
+              add constraint ck_interview_question_version_number check (question_version_number >= 1),
+              add constraint ck_interview_question_type check (question_type in
+                ('THEORETICAL', 'CODING', 'SYSTEM_DESIGN', 'ARCHITECTURE_DECISION', 'BEHAVIORAL_LEADERSHIP')),
+              add constraint ck_interview_question_difficulty
+                check (difficulty in ('BASIC', 'INTERMEDIATE', 'ADVANCED', 'EXPERT')),
+              add constraint ck_interview_question_estimated_duration
+                check (estimated_duration_minutes between 1 and 120),
+              add constraint ck_interview_question_allocated_duration
+                check (allocated_duration_minutes is null or allocated_duration_minutes between 1 and 120),
+              add constraint ck_interview_question_display_order check (display_order >= 0)
+      rollback:
+        - sql:
+            sql: >-
+              alter table interview_question
+              drop constraint ck_interview_question_version_number,
+              drop constraint ck_interview_question_type,
+              drop constraint ck_interview_question_difficulty,
+              drop constraint ck_interview_question_estimated_duration,
+              drop constraint ck_interview_question_allocated_duration,
+              drop constraint ck_interview_question_display_order
+
+  - changeSet:
+      id: 013-create-interview-question-follow-up-table
+      author: techgauge
+      comment: The follow-up questions of an interview question, in order. Never changed afterwards.
+      changes:
+        - createTable:
+            tableName: interview_question_follow_up
+            columns:
+              - column:
+                  name: interview_question_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_question_follow_up_question
+                    referencedTableName: interview_question
+                    referencedColumnNames: id
+              - column:
+                  name: position
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: text
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: interview_question_follow_up
+            columnNames: interview_question_id, position
+            constraintName: pk_interview_question_follow_up
