@@ -334,7 +334,7 @@ Allow HR to manage candidates participating in recruitment processes.
 
 ## 10. Phase 7 – Interview Management
 
-The design decisions (I1-I51) and tickets (INT-01 to INT-11) are in `backlog.md` under INT. Steps: 27 the backend for HR (done, `c0b7bdc`), 28 the interviewer backend (done, `c61f8e9`), 29 the seed (done, `23e343d`), 30 the HR list, details and status screens (done, `2ac2763`), 31 the HR interview forms (schedule, edit, interviewers; done, `5ed3eea`), 32 the interviewer screens (implemented).
+The design decisions (I1-I51) and tickets (INT-01 to INT-11) are in `backlog.md` under INT. Steps: 27 the backend for HR (done, `c0b7bdc`), 28 the interviewer backend (done, `c61f8e9`), 29 the seed (done, `23e343d`), 30 the HR list, details and status screens (done, `2ac2763`), 31 the HR interview forms (schedule, edit, interviewers; done, `5ed3eea`), 32 the interviewer screens (done, `d924c47`). Phase 7 is complete.
 
 ### Goal
 
@@ -730,7 +730,7 @@ Update this section as development progresses.
 | Interview seed (Step 29: INT-08; changeset 014, local only) | Done: `23e343d`; reviewed; checked in the developer's database (and 8 of 8 through the API); 813 backend tests passing |
 | HR interview screens (Step 30: INT-09; list, details, status) | Done: `2ac2763`; reviewed and checked live (38 of 38); 395 frontend tests passing; browser check by the developer recommended |
 | HR interview forms (Step 31: INT-11; schedule, edit time, interviewers) | Done: `5ed3eea`; reviewed and checked live (33 of 33); 433 frontend tests passing; browser check by the developer recommended |
-| Interviewer screens (Step 32: INT-10; My interviews and the workspace) | Implemented and reviewed, not yet committed; 456 frontend tests passing |
+| Interviewer screens (Step 32: INT-10; My interviews and the workspace) | Done: `d924c47`; reviewed and checked live (28 of 28); 456 frontend tests passing; browser check by the developer recommended |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.
