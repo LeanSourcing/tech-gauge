@@ -253,7 +253,7 @@ describe('interview details', () => {
 
     const schedule = await screen.findByRole('button', { name: 'Schedule' })
     expect(schedule).toBeDisabled()
-    expect(schedule).toHaveAccessibleDescription(/Before it can be scheduled, the interview needs: A time\. At least one interviewer\./)
+    expect(schedule).toHaveAccessibleDescription(/Before it can be scheduled, the interview needs \(set them with Edit time and Change interviewers\): A time\. At least one interviewer\./)
     expect(screen.getByRole('button', { name: 'Cancel interview' })).toBeEnabled()
     expect(screen.getAllByText('Not planned yet')).toHaveLength(1)
     expect(screen.getByText('None yet')).toBeInTheDocument()
@@ -272,7 +272,7 @@ describe('interview details', () => {
 
     const schedule = await screen.findByRole('button', { name: 'Schedule' })
     expect(schedule).toBeDisabled()
-    expect(schedule).toHaveAccessibleDescription(new RegExp(`^Before it can be scheduled, the interview needs: ${reason.replace(/[.()]/g, '\\$&')}`))
+    expect(schedule).toHaveAccessibleDescription(new RegExp(`^Before it can be scheduled, the interview needs \\(set them with Edit time and Change interviewers\\): ${reason.replace(/[.()]/g, '\\$&')}`))
     expect(requests('PATCH')).toHaveLength(0)
   })
 

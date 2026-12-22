@@ -7,8 +7,10 @@ import {
   type Interview,
   type Interviewer,
   type InterviewerOption,
+  type CandidateForInterview,
   type InterviewStatus,
   type InterviewSummary,
+  type TemplateOption,
 } from '../types'
 
 /** Test support for the interview pages: fixtures and an in-memory backend with the backend's rules. */
@@ -103,8 +105,75 @@ export function interviews(): Interview[] {
   ]
 }
 
-const OPTIONS: InterviewerOption[] = [JONAS, PRIYA].map(({ id, firstName, lastName, email }) => ({ id, firstName, lastName, email }))
-const PATH = /^\/api\/v1\/interviews(?:\/([^/]+))?(\/status)?$/
+export const ANA: Interviewer = { id: 44, firstName: 'Ana', lastName: 'Costa', email: 'ana.costa@example.com', available: true }
+export const BEN: Interviewer = { id: 45, firstName: 'Ben', lastName: 'Okafor', email: 'ben.okafor@example.com', available: true }
+export const CHEN: Interviewer = { id: 46, firstName: 'Chen', lastName: 'Wei', email: 'chen.wei@example.com', available: true }
+export const DANA: Interviewer = { id: 47, firstName: 'Dana', lastName: 'Levi', email: 'dana.levi@example.com', available: true }
+/** Six available interviewers, so that the limit of five can be passed; Sofia Marin is not available. */
+const AVAILABLE = [JONAS, PRIYA, ANA, BEN, CHEN, DANA]
+const OPTIONS: InterviewerOption[] = AVAILABLE.map(({ id, firstName, lastName, email }) => ({ id, firstName, lastName, email }))
+const USERS = [...AVAILABLE, SOFIA]
+const PATH = /^\/api\/v1\/interviews(?:\/([^/]+))?(\/status|\/interviewers)?$/
+
+/** Applications of the candidates, for the schedule form: one per status that matters. */
+export const IN_PROCESS_APPLICATION = 801
+export const ON_HOLD_APPLICATION = 802
+export const NEW_APPLICATION = 811
+export const TEMPLATES: TemplateOption[] = [
+  { id: 602, name: 'Senior Developer', durationMinutes: 90, version: 1 },
+  { id: 601, name: 'Technical Screening', durationMinutes: 60, version: 3 },
+]
+
+export function candidates(): CandidateForInterview[] {
+  return [
+    {
+      id: MARIA.id,
+      fullName: MARIA.fullName,
+      applications: [
+        { id: IN_PROCESS_APPLICATION, engineeringRole: DEVELOPER, status: 'IN_PROCESS' },
+        { id: ON_HOLD_APPLICATION, engineeringRole: { id: 302, name: 'Software Architect', active: true }, status: 'ON_HOLD' },
+      ],
+    },
+    { id: EMMA.id, fullName: EMMA.fullName, applications: [{ id: NEW_APPLICATION, engineeringRole: DEVELOPER, status: 'NEW' }] },
+  ]
+}
+
+type Violation = { field: string; message: string }
+
+/** `InterviewService.requireAssignable`: each user once; new ones available; those already assigned kept. */
+function assignable(ids: number[], alreadyAssigned: readonly number[]): Violation[] {
+  if (ids.length > 5) {
+    return [{ field: 'interviewerIds', message: 'size must be between 0 and 5' }]
+  }
+  if (new Set(ids).size !== ids.length) {
+    return [{ field: 'interviewerIds', message: 'must not contain the same user twice' }]
+  }
+  return ids.flatMap((userId, index) => {
+    const user = USERS.find((item) => item.id === userId)
+    if (!user) {
+      return [{ field: `interviewerIds[${index}]`, message: 'does not refer to an existing user' }]
+    }
+    return !alreadyAssigned.includes(userId) && !user.available
+      ? [{ field: `interviewerIds[${index}]`, message: 'must refer to an active user with the INTERVIEWER role' }]
+      : []
+  })
+}
+
+/** `InterviewService.requireFuture` and the duration limits of `InterviewRules`. */
+function timing(scheduledAt: string | null, unchanged: string | null, durationMinutes: number): Violation[] {
+  return [
+    ...(scheduledAt !== null && scheduledAt !== unchanged && Date.parse(scheduledAt) <= Date.now()
+      ? [{ field: 'scheduledAt', message: 'must be in the future' }]
+      : []),
+    ...(!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 480
+      ? [{ field: 'durationMinutes', message: 'must be between 15 and 480' }]
+      : []),
+  ]
+}
+
+function invalid(violations: Violation[]): Response | undefined {
+  return violations.length > 0 ? problemResponse(400, 'Invalid request.', violations) : undefined
+}
 
 function summary({ templateVersion: _version, competencies: _competencies, questions: _questions, ...rest }: Interview): InterviewSummary {
   return rest
@@ -130,7 +199,21 @@ export function backend(roles: ApplicationRole[] = ['HR'], override: (request: R
     if (request.path === '/api/v1/interviews/interviewer-options') {
       return jsonResponse(200, OPTIONS)
     }
-    const [, rawId, statusChange] = PATH.exec(request.path) ?? []
+    const candidatePath = /^\/api\/v1\/candidates\/(\d+)$/.exec(request.path)
+    if (candidatePath) {
+      const found = candidates().find((item) => item.id === Number(candidatePath[1]))
+      return found ? jsonResponse(200, found) : problemResponse(404, `Candidate ${candidatePath[1]} was not found.`)
+    }
+    if (request.path === '/api/v1/interviews/template-options') {
+      const applicationId = Number(request.query.get('applicationId'))
+      const application = candidates().flatMap((item) => item.applications).find((item) => item.id === applicationId)
+      return application ? jsonResponse(200, application.engineeringRole.id === DEVELOPER.id ? TEMPLATES : []) : problemResponse(400, 'Invalid request.')
+    }
+    if (request.method === 'POST' && request.path === '/api/v1/interviews') {
+      return create(request.body as Record<string, unknown>)
+    }
+    const [, rawId, subpath] = PATH.exec(request.path) ?? []
+    const statusChange = subpath === '/status'
     const id = rawId === undefined ? undefined : Number(rawId)
     if (id !== undefined && !Number.isSafeInteger(id)) {
       return problemResponse(400, 'Invalid request.', [{ field: 'id', message: 'must be a number' }])
@@ -172,8 +255,82 @@ export function backend(roles: ApplicationRole[] = ['HR'], override: (request: R
       stored.set(current.id, updated)
       return jsonResponse(200, updated)
     }
+    if (request.method === 'PUT') {
+      const body = request.body as { scheduledAt?: string | null; durationMinutes?: number; interviewerIds?: number[]; version: number }
+      if (body.version !== current.version) {
+        return staleVersionResponse()
+      }
+      if (current.status !== 'DRAFT' && current.status !== 'SCHEDULED') {
+        return problemResponse(409, 'Only draft and scheduled interviews can be changed.')
+      }
+      const scheduled = current.status === 'SCHEDULED'
+      let updated: Interview
+      if (subpath === '/interviewers') {
+        const ids = body.interviewerIds ?? []
+        const refused =
+          invalid(scheduled && ids.length === 0 ? [{ field: 'interviewerIds', message: 'must not be empty for a scheduled interview' }] : []) ??
+          invalid(assignable(ids, current.interviewers.map((interviewer) => interviewer.id)))
+        if (refused) {
+          return refused
+        }
+        // The backend lists the interviewers by last name
+        const interviewers = ids.map((userId) => USERS.find((user) => user.id === userId) as Interviewer).sort((a, b) => a.lastName.localeCompare(b.lastName))
+        updated = { ...current, interviewers }
+      } else {
+        const scheduledAt = body.scheduledAt ?? null
+        const refused =
+          invalid(scheduled && scheduledAt === null ? [{ field: 'scheduledAt', message: 'is required for a scheduled interview' }] : []) ??
+          invalid(timing(scheduledAt, current.scheduledAt, body.durationMinutes ?? 0))
+        if (refused) {
+          return refused
+        }
+        updated = { ...current, scheduledAt, durationMinutes: body.durationMinutes ?? current.durationMinutes }
+      }
+      updated = { ...updated, version: current.version + 1, updatedAt: NOW }
+      stored.set(current.id, updated)
+      return jsonResponse(200, updated)
+    }
     return problemResponse(405, 'Method not allowed.')
   })
+
+  /** `InterviewService.create`: an open application, an active template of its role, a draft with the template's copy. */
+  function create(body: Record<string, unknown>) {
+    const applicationId = body.candidateApplicationId as number
+    const candidate = candidates().find((item) => item.applications.some((application) => application.id === applicationId))
+    const application = candidate?.applications.find((item) => item.id === applicationId)
+    if (!candidate || !application) {
+      return problemResponse(400, 'Invalid request.', [{ field: 'candidateApplicationId', message: 'does not refer to an existing application' }])
+    }
+    if (application.status !== 'NEW' && application.status !== 'IN_PROCESS') {
+      return problemResponse(409, 'The application is on hold or closed. Interviews are only for applications that are new or in process.')
+    }
+    const template = TEMPLATES.find((item) => item.id === body.interviewTemplateId)
+    if (!template || application.engineeringRole.id !== DEVELOPER.id) {
+      return problemResponse(400, 'Invalid request.', [{ field: 'interviewTemplateId', message: 'refers to a template that is not active' }])
+    }
+    const ids = (body.interviewerIds as number[] | undefined) ?? []
+    const scheduledAt = (body.scheduledAt as string | null | undefined) ?? null
+    const duration = (body.durationMinutes as number | undefined) ?? template.durationMinutes
+    const refused = invalid(assignable(ids, [])) ?? invalid(timing(scheduledAt, null, duration))
+    if (refused) {
+      return refused
+    }
+    const created = interview({
+      id: 900 + stored.size,
+      candidate: { id: candidate.id, fullName: candidate.fullName },
+      candidateApplicationId: applicationId,
+      templateId: template.id,
+      templateName: template.name,
+      templateVersion: template.version,
+      scheduledAt,
+      durationMinutes: duration,
+      interviewers: ids.map((userId) => USERS.find((user) => user.id === userId) as Interviewer).sort((a, b) => a.lastName.localeCompare(b.lastName)),
+      createdAt: NOW,
+      updatedAt: NOW,
+    })
+    stored.set(created.id, created)
+    return jsonResponse(201, created)
+  }
 
   function list(query: URLSearchParams) {
     const status = query.get('status')

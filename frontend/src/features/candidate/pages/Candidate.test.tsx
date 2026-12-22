@@ -4,7 +4,7 @@ import type { ApplicationRole } from '../../auth/types'
 import { jsonResponse, problemResponse } from '../../../test/fetchStub'
 import { page } from '../../../test/fixtures'
 import { renderApp } from '../../../test/renderApp'
-import { backend, EMMA, maria, MARIA, RETIRED } from './candidateTestBackend'
+import { ARCHITECT, backend, EMMA, maria, MARIA, RETIRED } from './candidateTestBackend'
 
 describe('candidate access', () => {
   test.each<ApplicationRole[]>([['HR'], ['HR', 'TECHNICAL_ADMIN']])('is offered to %j', async (...roles) => {
@@ -112,6 +112,34 @@ describe('candidate details', () => {
     expect(older).toHaveTextContent(/^Retired role \(inactive\)–.*2025.*Rejected/)
     expect(screen.getByRole('link', { name: 'Edit details' })).toHaveAttribute('href', `/candidates/${MARIA}/edit`)
     expect(screen.getByRole('link', { name: 'View interviews' })).toHaveAttribute('href', `/interviews?candidateId=${MARIA}`)
+    // Only the application in process can get an interview; the rejected one cannot
+    const schedule = within(applications).getAllByRole('link', { name: /^Schedule interview/ })
+    expect(schedule).toHaveLength(1)
+    expect(schedule[0]).toHaveAccessibleName('Schedule interview for Senior Software Developer')
+    expect(schedule[0]).toHaveAttribute('href', `/candidates/${MARIA}/applications/801/interviews/new`)
+  })
+
+  test('offers to schedule interviews for new and in-process applications only', async () => {
+    const { candidates } = backend()
+    const [inProcess] = maria().applications
+    candidates.set(
+      MARIA,
+      maria({
+        applications: [
+          { ...inProcess, id: 803, engineeringRole: ARCHITECT, status: 'NEW' },
+          { ...inProcess, id: 804, engineeringRole: RETIRED, status: 'ON_HOLD' },
+          inProcess,
+        ],
+      }),
+    )
+    renderApp(`/candidates/${MARIA}`)
+
+    const applications = await screen.findByRole('table', { name: 'Applications of Maria Jensen, newest first' })
+    const links = within(applications).getAllByRole('link', { name: /^Schedule interview/ })
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      `/candidates/${MARIA}/applications/803/interviews/new`,
+      `/candidates/${MARIA}/applications/801/interviews/new`,
+    ])
   })
 
   test.each([

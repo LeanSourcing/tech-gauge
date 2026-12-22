@@ -17,7 +17,10 @@ import { EngineeringRoleDetailsPage } from '../features/engineeringrole/pages/En
 import { EngineeringRoleEditPage } from '../features/engineeringrole/pages/EngineeringRoleEditPage'
 import { EngineeringRoleListPage } from '../features/engineeringrole/pages/EngineeringRoleListPage'
 import { RoleCompetenciesPage } from '../features/engineeringrole/pages/RoleCompetenciesPage'
+import { InterviewCreatePage } from '../features/interview/pages/InterviewCreatePage'
 import { InterviewDetailsPage } from '../features/interview/pages/InterviewDetailsPage'
+import { InterviewEditPage } from '../features/interview/pages/InterviewEditPage'
+import { InterviewersPage } from '../features/interview/pages/InterviewersPage'
 import { InterviewListPage } from '../features/interview/pages/InterviewListPage'
 import { CompetencyQuestions } from '../features/questionbank/components/CompetencyQuestions'
 import { QuestionCreatePage } from '../features/questionbank/pages/QuestionCreatePage'
@@ -102,6 +105,10 @@ export function AppRoutes() {
             {/* Interviews name the candidate; interviewers get their own screens (INT-10) */}
             <Route path="interviews" element={<InterviewListPage />} />
             <Route path="interviews/:id" element={<InterviewDetailsPage />} />
+            <Route path="interviews/:id/edit" element={<InterviewEditPage />} />
+            <Route path="interviews/:id/interviewers" element={<InterviewersPage />} />
+            {/* Under the candidate: the address names the candidate and the application (I34) */}
+            <Route path="candidates/:id/applications/:applicationId/interviews/new" element={<InterviewCreatePage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

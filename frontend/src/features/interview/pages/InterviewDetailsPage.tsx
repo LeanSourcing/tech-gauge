@@ -20,6 +20,7 @@ import {
   INTERVIEW_STATUS_CHANGES,
   INTERVIEW_STATUS_LABELS,
   INTERVIEW_STATUS_TONES,
+  isEditable,
   isFinal,
   schedulingIssues,
   type Interview,
@@ -147,6 +148,16 @@ export function InterviewDetailsPage() {
             </p>
           ) : (
             <div className={styles.actions}>
+              {isEditable(data.status) && (
+                <>
+                  <Link to="edit" className="secondary">
+                    Edit time
+                  </Link>
+                  <Link to="interviewers" className="secondary">
+                    Change interviewers
+                  </Link>
+                </>
+              )}
               {INTERVIEW_STATUS_CHANGES[data.status].map((target) => {
                 const action = target as Target
                 const blocked = action === 'SCHEDULED' && issues.length > 0
@@ -167,7 +178,7 @@ export function InterviewDetailsPage() {
           )}
           {issues.length > 0 && (
             <div id={issuesId}>
-              <p>Before it can be scheduled, the interview needs:</p>
+              <p>Before it can be scheduled, the interview needs (set them with Edit time and Change interviewers):</p>
               <ul>
                 {issues.map((issue) => (
                   <li key={issue}>{issue}</li>

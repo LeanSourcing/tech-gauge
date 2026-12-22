@@ -191,6 +191,13 @@ export function CandidateDetailsPage() {
                           <Link to={`applications/${application.id}/edit`}>
                             Edit <span className="visually-hidden">the application for {application.engineeringRole.name}</span>
                           </Link>
+                          {/* Interviews are only for applications that are new or in process, as in the interview feature's
+                              SCHEDULABLE_APPLICATION_STATUSES; the page is in the interview feature */}
+                          {(application.status === 'NEW' || application.status === 'IN_PROCESS') && (
+                            <Link to={`applications/${application.id}/interviews/new`}>
+                              Schedule interview <span className="visually-hidden">for {application.engineeringRole.name}</span>
+                            </Link>
+                          )}
                           {/* Keyed by status, so the choice starts again from the allowed changes of the new status */}
                           <StatusControl
                             key={application.status}

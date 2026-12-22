@@ -1,7 +1,18 @@
 import { request } from '../../shared/api/http'
 import type { PageResponse } from '../../shared/api/pagination'
 import { PAGE_SIZE } from '../../shared/config'
-import type { ChangeInterviewStatusRequest, Interview, InterviewerOption, InterviewQuery, InterviewSummary } from './types'
+import type {
+  CandidateForInterview,
+  ChangeInterviewStatusRequest,
+  CreateInterviewRequest,
+  Interview,
+  InterviewerOption,
+  InterviewQuery,
+  InterviewSummary,
+  ReplaceInterviewersRequest,
+  TemplateOption,
+  UpdateInterviewRequest,
+} from './types'
 
 const PATH = '/interviews'
 
@@ -36,4 +47,32 @@ export function changeInterviewStatus(id: number, body: ChangeInterviewStatusReq
 /** The users who can be assigned: active, with the INTERVIEWER role. Not paged. */
 export function listInterviewerOptions(signal?: AbortSignal): Promise<InterviewerOption[]> {
   return request(`${PATH}/interviewer-options`, { signal })
+}
+
+/** The active templates for the application's role, by name. */
+export function listTemplateOptions(applicationId: number, signal?: AbortSignal): Promise<TemplateOption[]> {
+  return request(`${PATH}/template-options`, { query: { applicationId }, signal })
+}
+
+/**
+ * The candidate whose application the interview is for; HR only, like the candidate screens. The full record comes
+ * back, contact details included, though only the name and the applications are read (review of Step 31).
+ */
+export function getCandidateForInterview(candidateId: number, signal?: AbortSignal): Promise<CandidateForInterview> {
+  return request(`/candidates/${encodeURIComponent(candidateId)}`, { signal })
+}
+
+/** Creates a draft with its own copy of the template. The application must be new or in process (409). */
+export function createInterview(body: CreateInterviewRequest): Promise<Interview> {
+  return request(PATH, { method: 'POST', body })
+}
+
+/** Drafts and scheduled interviews only. A changed time must be in the future; a scheduled one keeps a time. */
+export function updateInterview(id: number, body: UpdateInterviewRequest): Promise<Interview> {
+  return request(`${PATH}/${encodeURIComponent(id)}`, { method: 'PUT', body })
+}
+
+/** Replaces the list. New users must be available; those who stay are kept even if they no longer are. */
+export function replaceInterviewers(id: number, body: ReplaceInterviewersRequest): Promise<Interview> {
+  return request(`${PATH}/${encodeURIComponent(id)}/interviewers`, { method: 'PUT', body })
 }

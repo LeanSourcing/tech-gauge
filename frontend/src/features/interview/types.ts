@@ -196,3 +196,162 @@ export function schedulingIssues(interview: Pick<Interview, 'scheduledAt' | 'int
   }
   return issues
 }
+
+/** `InterviewRules` of the backend. */
+export const MIN_DURATION_MINUTES = 15
+export const MAX_DURATION_MINUTES = 480
+export const MAX_INTERVIEWERS = 5
+
+/** Only drafts and scheduled interviews can be edited: time, duration and interviewers. */
+export function isEditable(status: InterviewStatus): boolean {
+  return status === 'DRAFT' || status === 'SCHEDULED'
+}
+
+/** An active template for the application's role (`GET /interviews/template-options`). */
+export interface TemplateOption {
+  id: number
+  name: string
+  durationMinutes: number
+  version: number
+}
+
+/**
+ * Interviews are only for applications that are new or in process (I2). The candidate page has the same rule for its
+ * "Schedule interview" link (`CandidateDetailsPage`): features do not import each other, and the backend checks again.
+ */
+export const SCHEDULABLE_APPLICATION_STATUSES: readonly string[] = ['NEW', 'IN_PROCESS']
+
+/**
+ * The candidate as the schedule form needs it, from `GET /candidates/{id}`: the name and the applications. The
+ * application status stays a string here: the candidate feature owns its values.
+ */
+export interface CandidateForInterview {
+  id: number
+  fullName: string
+  applications: { id: number; engineeringRole: { id: number; name: string; active: boolean }; status: string }[]
+}
+
+/** A new interview is a draft. Without `durationMinutes`, the template's is used. */
+export interface CreateInterviewRequest {
+  candidateApplicationId: number
+  interviewTemplateId: number
+  scheduledAt: string | null
+  durationMinutes: number
+  interviewerIds: number[]
+}
+
+/** A null time is cleared, which only a draft allows. */
+export interface UpdateInterviewRequest {
+  scheduledAt: string | null
+  durationMinutes: number
+  version: number
+}
+
+/** The complete list: users not in it are removed. */
+export interface ReplaceInterviewersRequest {
+  interviewerIds: number[]
+  version: number
+}
+
+/** The browser's time zone, such as "Europe/Copenhagen", named next to the time field. */
+export function browserTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone
+}
+
+function twoDigits(value: number): string {
+  return String(value).padStart(2, '0')
+}
+
+/** An instant as the value of a `datetime-local` field, in the browser's time zone (`YYYY-MM-DDTHH:mm`). */
+export function toLocalInput(instant: string | null): string {
+  if (instant === null) {
+    return ''
+  }
+  const date = new Date(instant)
+  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}T${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`
+}
+
+const LOCAL_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
+
+/**
+ * The value of a `datetime-local` field, read in the browser's time zone, as an instant; null when it is not valid,
+ * also for a time skipped when the clocks go forward (`Date` would move it an hour on). In the hour that repeats when
+ * the clocks go back, the first one is taken.
+ */
+export function fromLocalInput(value: string): string | null {
+  const match = LOCAL_TIME.exec(value)
+  if (!match) {
+    return null
+  }
+  const [year, month, day, hours, minutes] = match.slice(1).map(Number)
+  if (year < 1900 || year > 9998) {
+    return null
+  }
+  const date = new Date(year, month - 1, day, hours, minutes)
+  if (Number.isNaN(date.getTime())) {
+    return null
+  }
+  const instant = date.toISOString()
+  // A date that does not exist (31 February) or a skipped time reads back as another value
+  return toLocalInput(instant) === value ? instant : null
+}
+
+/** The time and duration as typed in the form. */
+export interface TimeValues {
+  time: string
+  duration: string
+}
+
+/**
+ * The time to send: an unchanged time is sent exactly as it was, so that a time that has passed but was not touched
+ * is not refused, and its seconds are kept.
+ */
+export function timeToSend(values: TimeValues, original: string | null): string | null {
+  if (values.time === '') {
+    return null
+  }
+  return values.time === toLocalInput(original) && original !== null ? original : fromLocalInput(values.time)
+}
+
+/** The backend's checks of time and duration, before sending. `scheduled`: the interview must keep a time. */
+export function timeErrors(values: TimeValues, original: string | null, scheduled: boolean, now: number = Date.now()): Record<string, string> {
+  const errors: Record<string, string> = {}
+  if (values.time === '') {
+    if (scheduled) {
+      errors.scheduledAt = 'A scheduled interview needs a time.'
+    }
+  } else {
+    const instant = timeToSend(values, original)
+    if (instant === null) {
+      errors.scheduledAt = LOCAL_TIME.test(values.time)
+        ? 'This time does not exist in your time zone because the clocks change. Choose another time.'
+        : 'Enter a date and time.'
+    } else if (instant !== original && Date.parse(instant) <= now) {
+      errors.scheduledAt = 'Choose a time in the future.'
+    }
+  }
+  const duration = Number(values.duration)
+  if (!/^\d+$/.test(values.duration.trim()) || duration < MIN_DURATION_MINUTES || duration > MAX_DURATION_MINUTES) {
+    errors.durationMinutes = `Enter a whole number of minutes from ${MIN_DURATION_MINUTES} to ${MAX_DURATION_MINUTES}.`
+  }
+  return errors
+}
+
+/** The backend's checks of the interviewers, before sending. */
+export function interviewerErrors(selected: readonly string[], scheduled: boolean): Record<string, string> {
+  if (selected.length > MAX_INTERVIEWERS) {
+    return { interviewerIds: `Choose at most ${MAX_INTERVIEWERS} interviewers.` }
+  }
+  if (scheduled && selected.length === 0) {
+    return { interviewerIds: 'A scheduled interview needs at least one interviewer.' }
+  }
+  return {}
+}
+
+/** Maps the backend's field paths to the form's fields: `interviewerIds[1]` shows on the interviewer list. */
+export function formField(path: string): string | null {
+  if (path.startsWith('interviewerIds')) {
+    return 'interviewerIds'
+  }
+  return ['interviewTemplateId', 'scheduledAt', 'durationMinutes'].includes(path) ? path : null
+}
