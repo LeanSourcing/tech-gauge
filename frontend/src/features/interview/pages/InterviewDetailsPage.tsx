@@ -12,6 +12,7 @@ import { useAsync } from '../../../shared/hooks/useAsync'
 import { useIdParam } from '../../../shared/hooks/useIdParam'
 import { useStatusChange } from '../../../shared/hooks/useStatusChange'
 import styles from '../../../shared/styles/pages.module.css'
+import { EvaluationResults } from '../../evaluation/components/EvaluationResults'
 import { changeInterviewStatus, getInterview } from '../api'
 import interviewStyles from '../interview.module.css'
 import {
@@ -51,7 +52,8 @@ const CONFIRMATIONS: Record<'COMPLETED' | 'CANCELLED', { title: string; message:
 }
 
 /**
- * HR only: the interview with its copy of the template's competencies and questions (never the questions' content).
+ * HR only: the interview with its evaluations (EVA-07) and its copy of the template's competencies and questions (never
+ * the questions' content).
  * Only the status changes the backend allows are offered; completing and cancelling are final, so they are confirmed
  * first.
  */
@@ -186,6 +188,7 @@ export function InterviewDetailsPage() {
               </ul>
             </div>
           )}
+          <EvaluationResults interviewId={data.id} status={data.status} />
           <Competencies interview={data} />
           <Questions interview={data} />
           <ConfirmDialog

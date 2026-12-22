@@ -1,5 +1,5 @@
 import { request } from '../../shared/api/http'
-import type { Evaluation, UpdateEvaluationRequest } from './types'
+import type { Evaluation, EvaluationResults, UpdateEvaluationRequest } from './types'
 
 /**
  * The interviewer's own evaluations (INTERVIEWER only, E8). An interview the caller may not see is answered with 404,
@@ -25,4 +25,9 @@ export function saveEvaluation(id: number, body: UpdateEvaluationRequest): Promi
 /** Submits the evaluation as last saved, which makes it final; 409 when something is missing. */
 export function submitEvaluation(id: number, version: number): Promise<Evaluation> {
   return request(`/evaluations/${encodeURIComponent(id)}/submit`, { method: 'POST', body: { version } })
+}
+
+/** HR only (S1): the interviewers' progress, the submitted evaluations and the backend's results; any status. */
+export function getResults(interviewId: number, signal?: AbortSignal): Promise<EvaluationResults> {
+  return request(`/interviews/${encodeURIComponent(interviewId)}/evaluations`, { signal })
 }

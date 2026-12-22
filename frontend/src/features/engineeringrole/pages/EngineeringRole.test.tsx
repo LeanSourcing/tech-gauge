@@ -320,7 +320,8 @@ describe('competency editor', () => {
     await user.click(screen.getByRole('button', { name: 'Move Leadership up' }))
     await user.click(screen.getByRole('button', { name: 'Save competencies' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The competencies have been saved.')
+    // The region still shows the last move until the notice replaces it
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The competencies have been saved.'))
     expect(screen.getByText('Total weight: 100 of 100')).toBeInTheDocument()
     expect(requests('PUT')[0].body).toEqual({
       competencies: [

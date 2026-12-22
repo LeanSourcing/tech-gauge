@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ApiError, errorMessage } from '../../../shared/api/problem'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ConflictMessage } from '../../../shared/components/ConflictMessage'
@@ -13,14 +13,15 @@ import { getMyEvaluation, startEvaluation } from '../api'
 import evaluationStyles from '../evaluation.module.css'
 import {
   LIMITS,
-  MAX_SCORE,
-  MIN_SCORE,
   RECOMMENDATION_LABELS,
   RECOMMENDATIONS,
+  SCORES,
+  scoreLabel,
   type EvaluatedCompetency,
   type Evaluation,
   type Recommendation,
 } from '../types'
+import { EvaluationContent } from './EvaluationContent'
 import { useEvaluationForm } from './useEvaluationForm'
 
 /** The anchor of the section, for the link at the top of the workspace. */
@@ -145,7 +146,7 @@ function OwnEvaluation({ interviewId, competencies, heading }: OwnEvaluationProp
 
 const SCORE_OPTIONS = [
   { value: '', label: 'No score yet' },
-  ...Array.from({ length: MAX_SCORE - MIN_SCORE + 1 }, (_, index) => ({ value: String(MIN_SCORE + index), label: String(MIN_SCORE + index) })),
+  ...SCORES.map((score) => ({ value: String(score), label: scoreLabel(score) })),
 ]
 
 interface EvaluationFormProps {
@@ -295,49 +296,20 @@ function EvaluationForm({ evaluation, competencies, onReload, onSubmitted }: Eva
 }
 
 function SubmittedEvaluation({ evaluation, competencies }: { evaluation: Evaluation; competencies: readonly EvaluatedCompetency[] }) {
-  const scores = new Map(evaluation.scores.map((score) => [score.competencyId, score]))
-  const texts: [string, string | null][] = [
-    ['General feedback', evaluation.generalFeedback],
-    ['Strengths', evaluation.strengths],
-    ['Weaknesses', evaluation.weaknesses],
-  ]
   return (
     <>
       <p>
         Submitted <DateTime value={evaluation.submittedAt ?? evaluation.updatedAt} />. A submitted evaluation is final and cannot be changed.
       </p>
-      <table>
-        <caption>Your scores</caption>
-        <thead>
-          <tr>
-            <th scope="col">Competency</th>
-            <th scope="col">Score</th>
-            <th scope="col">Evidence</th>
-          </tr>
-        </thead>
-        <tbody>
-          {competencies.map((competency) => {
-            const score = scores.get(competency.competencyId)
-            return (
-              <tr key={competency.competencyId}>
-                <th scope="row">{competency.name}</th>
-                <td>{score?.score ?? '–'}</td>
-                <td className={styles.multiline}>{score?.evidence ?? <span className={styles.muted}>None</span>}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      <dl className={styles.details}>
-        <dt>Recommendation</dt>
-        <dd>{evaluation.recommendation ? RECOMMENDATION_LABELS[evaluation.recommendation] : '–'}</dd>
-        {texts.map(([label, value]) => (
-          <Fragment key={label}>
-            <dt>{label}</dt>
-            <dd className={styles.multiline}>{value ?? <span className={styles.muted}>None</span>}</dd>
-          </Fragment>
-        ))}
-      </dl>
+      <EvaluationContent
+        competencies={competencies}
+        scores={evaluation.scores}
+        caption="Your scores"
+        recommendation={evaluation.recommendation}
+        generalFeedback={evaluation.generalFeedback}
+        strengths={evaluation.strengths}
+        weaknesses={evaluation.weaknesses}
+      />
     </>
   )
 }

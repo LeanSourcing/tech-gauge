@@ -58,8 +58,9 @@ export interface EvaluatedCompetency {
 /** The lengths allowed by the backend (migration 015). */
 export const LIMITS = { generalFeedback: 4000, strengths: 2000, weaknesses: 2000, evidence: 2000 } as const
 
-export const MIN_SCORE = 1
-export const MAX_SCORE = 5
+/** The score scale (`requirements.md` §4.8). */
+export const SCORES = [1, 2, 3, 4, 5] as const
+export type Score = (typeof SCORES)[number]
 
 /** What the form edits: empty strings for no text, null for no score. */
 export interface EvaluationDraft {
@@ -131,4 +132,88 @@ export function formField(path: string, draft: EvaluationDraft): string | null {
     return competency ? `scores.${competency.competencyId}.${score[2]}` : null
   }
   return ['recommendation', 'generalFeedback', 'strengths', 'weaknesses'].includes(path) ? path : null
+}
+
+/** The meaning of each score (`requirements.md` §4.8), from 1 to 5. */
+export const SCORE_MEANINGS: Record<Score, string> = {
+  1: 'Insufficient knowledge',
+  2: 'Below expected level',
+  3: 'Meets expected level',
+  4: 'Above expected level',
+  5: 'Excellent / expert level',
+}
+
+/** A score as a label, such as "3 – Meets expected level". */
+export function scoreLabel(score: Score): string {
+  return `${score} – ${SCORE_MEANINGS[score]}`
+}
+
+/** How far an assigned interviewer is, as HR sees it: never a draft's content. */
+export type EvaluationProgress = 'NOT_STARTED' | 'IN_PROGRESS' | 'SUBMITTED'
+
+export const PROGRESS_LABELS: Record<EvaluationProgress, string> = {
+  NOT_STARTED: 'Not started',
+  IN_PROGRESS: 'In progress',
+  SUBMITTED: 'Submitted',
+}
+
+export interface Evaluator {
+  id: number
+  firstName: string
+  lastName: string
+}
+
+/** An assigned interviewer and how far they are; `submittedAt` only once submitted. */
+export interface InterviewerProgress extends Evaluator {
+  progress: EvaluationProgress
+  submittedAt: string | null
+}
+
+/** A submitted evaluation in full, with the interviewer's own overall score (calculated by the backend). */
+export interface SubmittedEvaluation {
+  id: number
+  interviewer: Evaluator
+  recommendation: Recommendation
+  generalFeedback: string
+  strengths: string | null
+  weaknesses: string | null
+  scores: EvaluationScore[]
+  overallScore: number
+  submittedAt: string
+}
+
+/** One competency with its copied weight and threshold, the submitted scores and the backend's results (S3). */
+export interface CompetencyResult {
+  competencyId: number
+  name: string
+  weight: number
+  mandatory: boolean
+  minimumScore: number | null
+  scores: { interviewerId: number; score: number }[]
+  /** The mean of the submitted scores; null without any. */
+  combinedScore: number | null
+  /** Two submitted scores are 2 or more apart. */
+  interviewersDisagree: boolean
+  /** Null when there is no threshold or no score. */
+  thresholdMet: boolean | null
+  /** Who scored under the minimum, even when the combined score reaches it. */
+  interviewersBelowMinimum: number[]
+}
+
+/** HR's view of an interview's evaluations (S1). While `complete` is false, the results are provisional (S4). */
+export interface EvaluationResults {
+  interviewId: number
+  complete: boolean
+  interviewers: InterviewerProgress[]
+  evaluations: SubmittedEvaluation[]
+  competencies: CompetencyResult[]
+  /** Null without a submitted evaluation. */
+  overallScore: number | null
+  /** Null without a submitted evaluation. */
+  mandatoryThresholdsMet: boolean | null
+}
+
+/** A score from the backend with its two decimals, such as 2.9 as "2.90". Only formatting: nothing is calculated. */
+export function formatScore(value: number): string {
+  return value.toFixed(2)
 }

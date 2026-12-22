@@ -183,7 +183,11 @@ function summary({ templateVersion: _version, competencies: _competencies, quest
  * An in-memory backend for interviews with the backend's rules for HR access, filters, order, versions and status
  * changes. `override` answers a request instead, when it returns a response.
  */
-export function backend(roles: ApplicationRole[] = ['HR'], override: (request: RecordedRequest) => Response | undefined = () => undefined) {
+export function backend(
+  roles: ApplicationRole[] = ['HR'],
+  // A promise answers later, to test what is shown while a request runs
+  override: (request: RecordedRequest) => Response | Promise<Response> | undefined = () => undefined,
+) {
   const stored = new Map(interviews().map((item) => [item.id, item]))
   const stub = stubFetch((request) => {
     if (request.path === '/api/v1/auth/refresh') {

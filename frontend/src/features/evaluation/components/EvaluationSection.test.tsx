@@ -4,7 +4,7 @@ import { jsonResponse, problemResponse, staleVersionResponse } from '../../../te
 import { renderApp } from '../../../test/renderApp'
 import { DONE, STARTED, UPCOMING } from '../../interview/pages/workspaceTestBackend'
 import type { InterviewWorkspace } from '../../interview/types'
-import type { Evaluation } from '../types'
+import { scoreLabel, type Evaluation } from '../types'
 import { emptyEvaluation, evaluationBackend } from './evaluationTestBackend'
 
 const JAVA = 193
@@ -80,10 +80,19 @@ describe('before the evaluation', () => {
     for (const name of ['Java and JVM', 'System Design', 'Leadership']) {
       expect(within(scoreGroup(name)).getByRole('radio', { name: 'No score yet' })).toBeChecked()
       expect(within(scoreGroup(name)).getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual(['', '1', '2', '3', '4', '5'])
+      // With their meanings (requirements §4.8)
+      expect(within(scoreGroup(name)).getAllByRole('radio').map((radio) => radio.parentElement?.textContent?.trim())).toEqual([
+        'No score yet',
+        '1 – Insufficient knowledge',
+        '2 – Below expected level',
+        '3 – Meets expected level',
+        '4 – Above expected level',
+        '5 – Excellent / expert level',
+      ])
     }
     expect(within(form).getByText('Backend · weight 50% · mandatory, minimum score 3')).toBeInTheDocument()
     expect(within(form).getAllByText(/^Score each competency from 1/)).toHaveLength(1)
-    expect(within(scoreGroup('Java and JVM')).getByRole('radio', { name: '3' })).not.toHaveAccessibleDescription()
+    expect(within(scoreGroup('Java and JVM')).getByRole('radio', { name: scoreLabel(3) })).not.toHaveAccessibleDescription()
     expect(screen.getByRole('combobox', { name: 'Recommendation' })).toHaveValue('')
     expect(screen.getByRole('textbox', { name: 'General feedback' })).toHaveAttribute('maxlength', '4000')
     expect(screen.getByRole('textbox', { name: 'Evidence for Java and JVM' })).toHaveAttribute('maxlength', '2000')
@@ -172,12 +181,12 @@ describe('the draft', () => {
     const { user } = renderApp(`/my-interviews/${STARTED}`)
 
     await evaluationForm()
-    expect(within(scoreGroup('Java and JVM')).getByRole('radio', { name: '4' })).toBeChecked()
+    expect(within(scoreGroup('Java and JVM')).getByRole('radio', { name: scoreLabel(4) })).toBeChecked()
     expect(screen.getByRole('textbox', { name: 'Evidence for Java and JVM' })).toHaveValue('Explained G1 regions.')
     expect(screen.getByText(/Only you can see it/)).toBeInTheDocument()
 
     await user.click(within(scoreGroup('Java and JVM')).getByRole('radio', { name: 'No score yet' }))
-    await user.click(within(scoreGroup('System Design')).getByRole('radio', { name: '2' }))
+    await user.click(within(scoreGroup('System Design')).getByRole('radio', { name: scoreLabel(2) }))
     await user.type(screen.getByRole('textbox', { name: 'Evidence for System Design' }), '  No caching.  ')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Recommendation' }), 'Mixed')
     await user.type(screen.getByRole('textbox', { name: 'Weaknesses' }), 'Scaling.')
@@ -287,9 +296,9 @@ describe('submitting', () => {
     expect(requests.filter((request) => request.method !== 'GET')).toHaveLength(0)
 
     // The list follows the draft and disappears once it is complete
-    await user.click(within(scoreGroup('System Design')).getByRole('radio', { name: '3' }))
+    await user.click(within(scoreGroup('System Design')).getByRole('radio', { name: scoreLabel(3) }))
     expect(within(alert).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['a score for Leadership', 'a recommendation'])
-    await user.click(within(scoreGroup('Leadership')).getByRole('radio', { name: '4' }))
+    await user.click(within(scoreGroup('Leadership')).getByRole('radio', { name: scoreLabel(4) }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Recommendation' }), 'Yes')
     expect(screen.queryByText(/your evaluation needs/)).not.toBeInTheDocument()
   })
@@ -314,7 +323,7 @@ describe('submitting', () => {
     const { user } = renderApp(`/my-interviews/${DONE}`)
 
     await evaluationForm()
-    await user.click(within(scoreGroup('Leadership')).getByRole('radio', { name: '5' }))
+    await user.click(within(scoreGroup('Leadership')).getByRole('radio', { name: scoreLabel(5) }))
     await user.click(screen.getByRole('button', { name: 'Submit evaluation' }))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Your unsaved changes are saved first.')

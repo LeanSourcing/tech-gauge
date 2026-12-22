@@ -26,3 +26,30 @@
 .competency h3 {
   margin-block-end: var(--space-1);
 }
+
+/* HR's evaluations on the interview's details, before the competencies. */
+.results {
+  margin-block: var(--space-8);
+}
+
+/* The results are provisional while some interviewers have not submitted. */
+.provisional {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-warning-border);
+  border-inline-start: 4px solid var(--color-warning);
+  background: var(--color-warning-surface);
+}
+
+/* A list without bullets inside a table cell or a details entry. */
+.plainList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One submitted evaluation, set apart from the next. */
+.evaluation {
+  margin-block: var(--space-6);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
