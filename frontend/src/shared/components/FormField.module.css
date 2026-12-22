@@ -38,3 +38,10 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* Short choices side by side, such as the scores 1 to 5 */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}

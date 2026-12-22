@@ -162,6 +162,8 @@ describe('interview workspace', () => {
       'Java and JVM',
       'System Design',
       'Leadership',
+      // Below the questions; before the interview starts, only a note (EVA-06)
+      'Your evaluation',
     ])
     expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
       '2. Garbage collection',

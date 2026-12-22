@@ -106,6 +106,55 @@ export function CheckboxGroupField({ label, hint, error, name, options, selected
   )
 }
 
+interface RadioGroupFieldProps extends FieldProps {
+  name: string
+  options: readonly { value: string; label: string }[]
+  value: string
+  onChange: (value: string) => void
+}
+
+/**
+ * A group of radio buttons under a legend, one of which is chosen. As in {@link CheckboxGroupField}, the hint and the
+ * error are announced with each button, and each one is marked invalid while there is an error.
+ */
+export function RadioGroupField({ label, hint, error, name, options, value, onChange }: RadioGroupFieldProps) {
+  const id = useId()
+  const hintId = `${id}-hint`
+  const errorId = `${id}-error`
+  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined
+  return (
+    <fieldset className={`${styles.field} ${styles.group}`}>
+      <legend className={styles.label}>{label}</legend>
+      {hint && (
+        <p id={hintId} className={styles.hint}>
+          {hint}
+        </p>
+      )}
+      <div className={styles.choices}>
+        {options.map((option) => (
+          <label key={option.value} className={styles.choice}>
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={describedBy}
+            />{' '}
+            {option.label}
+          </label>
+        ))}
+      </div>
+      {error && (
+        <p id={errorId} className={styles.error}>
+          {error}
+        </p>
+      )}
+    </fieldset>
+  )
+}
+
 type SelectFieldProps = FieldProps & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'>
 
 /** A labelled drop-down list; the options are its children. */

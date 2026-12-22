@@ -8,6 +8,7 @@ import { CATEGORY_LABELS } from '../../../shared/domain/competencyCategory'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { useIdParam } from '../../../shared/hooks/useIdParam'
 import styles from '../../../shared/styles/pages.module.css'
+import { EVALUATION_ANCHOR, EvaluationSection } from '../../evaluation/components/EvaluationSection'
 import { getWorkspace } from '../api'
 import { WorkspaceQuestionView } from '../components/WorkspaceQuestionView'
 import interviewStyles from '../interview.module.css'
@@ -30,7 +31,8 @@ function competencySummary(competency: InterviewCompetency): string {
 
 /**
  * Assigned interviewers only: the interview with the full content of its questions, grouped by competency, read-only
- * (I46, I47). Starting and completing stay with HR. Any interview the caller may not see is answered with 404.
+ * (I46, I47), followed by the caller's own evaluation (EVA-06). Starting and completing stay with HR. Any interview the
+ * caller may not see is answered with 404.
  */
 export function InterviewWorkspacePage() {
   const id = useIdParam()
@@ -97,6 +99,9 @@ function Workspace({ workspace }: { workspace: InterviewWorkspace }) {
         Expected answers and rubrics are confidential: they are for the interviewers of this interview only. Do not share
         them with the candidate.
       </p>
+      <p>
+        <a href={`#${EVALUATION_ANCHOR}`}>Go to your evaluation</a>
+      </p>
       {workspace.questions.length === 0 ? (
         <p className={styles.muted}>This interview has no questions.</p>
       ) : (
@@ -139,6 +144,15 @@ function Workspace({ workspace }: { workspace: InterviewWorkspace }) {
           ))}
         </>
       )}
+      <EvaluationSection
+        interviewId={workspace.id}
+        status={workspace.status}
+        competencies={workspace.competencies.map((competency) => ({
+          competencyId: competency.competencyId,
+          name: competency.name,
+          summary: competencySummary(competency),
+        }))}
+      />
     </>
   )
 }

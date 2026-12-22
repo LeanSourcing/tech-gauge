@@ -7,7 +7,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { ConflictMessage } from './ConflictMessage'
 import { EmptyState } from './EmptyState'
 import { ErrorState } from './ErrorState'
-import { CheckboxGroupField, FormField, SelectField, TextAreaField } from './FormField'
+import { CheckboxGroupField, FormField, RadioGroupField, SelectField, TextAreaField } from './FormField'
 import { LoadingState } from './LoadingState'
 import { Pagination } from './Pagination'
 
@@ -67,6 +67,44 @@ describe('TextAreaField and SelectField', () => {
     expect(textarea).toHaveAttribute('aria-invalid', 'true')
     expect(textarea).toHaveAccessibleDescription('Optional. is too long')
     expect(screen.getByRole('combobox', { name: 'Category' })).toHaveAccessibleDescription('is required')
+  })
+})
+
+describe('RadioGroupField', () => {
+  const options = [
+    { value: '', label: 'No score yet' },
+    { value: '1', label: '1' },
+    { value: '2', label: '2' },
+  ]
+
+  function Group({ error }: { error?: string }) {
+    const [value, setValue] = useState('')
+    return <RadioGroupField label="Score" name="score" hint="1 is the lowest." error={error} options={options} value={value} onChange={setValue} />
+  }
+
+  test('groups the radio buttons under the legend; one is chosen, also with the keyboard', async () => {
+    render(<Group />)
+
+    const group = screen.getByRole('group', { name: 'Score' })
+    expect(screen.getByRole('radio', { name: 'No score yet' })).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: '1' }))
+    expect(screen.getByRole('radio', { name: '1' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'No score yet' })).not.toBeChecked()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('radio', { name: '2' })).toBeChecked()
+    expect(group).toContainElement(screen.getByRole('radio', { name: '2' }))
+    expect(screen.getByRole('radio', { name: '2' })).toHaveAccessibleDescription('1 is the lowest.')
+    expect(screen.getByRole('radio', { name: '2' })).not.toHaveAttribute('aria-invalid')
+  })
+
+  test('marks every radio button invalid and describes it with the error', () => {
+    render(<Group error="must be between 1 and 5" />)
+
+    for (const name of ['No score yet', '1', '2']) {
+      const radio = screen.getByRole('radio', { name })
+      expect(radio).toHaveAttribute('aria-invalid', 'true')
+      expect(radio).toHaveAccessibleDescription('1 is the lowest. must be between 1 and 5')
+    }
   })
 })
 

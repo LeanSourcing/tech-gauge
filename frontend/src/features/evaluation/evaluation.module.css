@@ -1,0 +1,28 @@
+/* The interviewer's evaluation below the workspace's questions, set apart from them. */
+.section {
+  margin-block-start: var(--space-8);
+  padding-block-start: var(--space-4);
+  border-block-start: 2px solid var(--color-border);
+}
+
+/* The draft form; wider than other forms, for the evidence next to each score. */
+.form {
+  max-width: 52rem;
+}
+
+.fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* One competency: its name, score and evidence. */
+.competency {
+  margin-block-end: var(--space-6);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.competency h3 {
+  margin-block-end: var(--space-1);
+}

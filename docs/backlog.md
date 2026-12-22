@@ -21,7 +21,7 @@ Priority values: Critical, High, Medium, Low.
 | 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens done as Step 21 (`2ab26a6`); editors done as Step 22 (`4cc0f0e`). Phase 5 Done. |
 | 6 | CAN | Planned on 2026-12-21 (C1-C9); backend done as Step 23 (`2e72ce6`); seed done as Step 24 (`55b45be`); candidate screens done as Step 25 (`9e98694`); application screens done as Step 26 (`6de5dac`). Phase 6 Done; CAN-D deferred (Q-09). |
 | 7 | INT | Planned on 2026-12-21 (I1-I10); backend for HR done (Step 27, `c0b7bdc`, checked live); interviewer backend done (Step 28, `c61f8e9`, checked live); seed done (Step 29, `23e343d`, checked in the developer's database); HR list, details and status screens done (Step 30, `2ac2763`, checked live); HR forms done (Step 31, `5ed3eea`, checked live); interviewer screens done (Step 32, `d924c47`, checked live). Phase 7 Done. |
-| 8 | EVA | Planned on 2026-12-22 (E1-E11, Steps 33-37); interviewer's evaluation backend done (Step 33, `6b93b1e`, checked live); HR's evaluations and scoring done (Step 34, `b04fa86`, checked live); evaluation seed done (Step 35, `ad440bf` and `6378221`, checked live). |
+| 8 | EVA | Planned on 2026-12-22 (E1-E11, Steps 33-37); interviewer's evaluation backend done (Step 33, `6b93b1e`, checked live); HR's evaluations and scoring done (Step 34, `b04fa86`, checked live); evaluation seed done (Step 35, `ad440bf` and `6378221`, checked live); interviewer's evaluation form implemented (Step 36, not yet committed). |
 | 9-11 | RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
@@ -559,6 +559,18 @@ Step 35 (evaluation seed, EVA-05): decisions V1-V6 approved by the developer on 
 - V5 Not seeded: the developer's own account (its email comes from `.env`; the developer is already on Maria Jensen's scheduled interview and can start it as HR to try Step 36), the interviews the developer changed (8 and 11).
 - V6 Tests: `DevelopmentSeedTests` (the rows, the service's rules, HR's results and Priya Nair's draft through the API; interview 7 now lists Berg and Marin), `EvaluationSeedPreconditionTests` (applies when unchanged; skipped for each precondition: a missing interviewer, Jonas Berg deactivated, Priya Nair without the role, a weight or a minimum changed, either interview in another status or with another interviewer, a recent change, an existing evaluation; the rollback keeps an assignment it did not make), the rollback through the existing test.
 
+Step 36 (interviewer's evaluation form, EVA-06): decisions F1-F9 approved by the developer on 2026-12-22 ("approve all as recommended, implement step 36"). Frontend only.
+
+- F1 Place: a section "Your evaluation" on the interviewer's workspace (`/my-interviews/:id`), after the questions, with a link "Go to your evaluation" near the top; no new page or route. A side-by-side layout is left for later.
+- F2 States: scheduled interview, a note that the evaluation waits for HR to start the interview (no request); started or completed without an evaluation, "Start evaluation" (after a 409 the evaluation is loaded again: one started in another tab is shown, otherwise the backend's reason stays next to the button; review of Step 36); draft, the form; submitted, read-only with the time of submission and the note that it is final (E5).
+- F3 Form: per competency (in the interview's order, with its weight and threshold) a score 1-5 as radio buttons with "No score yet", and evidence (2000); the recommendation (Strong yes, Yes, Mixed, No, Strong no, or none), general feedback (4000), strengths and weaknesses (2000 each); the limits as `maxlength` and hints. No calculated score and no other interviewer's evaluation (E7; scoring stays in the backend).
+- F4 Saving: "Save draft" saves the whole content (one entry per competency, in order, so that the backend's `scores[i]` errors map to their competency; cleared scores sent as none), no autosave; "Draft saved." and the time of the last save; the browser warns before the page is reloaded or closed with unsaved changes (as in the other forms, links inside the application are not blocked, FRN-04 Q3: `useBlocker` would need a data router instead of `BrowserRouter`, an architectural change left for a later decision; review of Step 36); an unchanged draft is not sent; a stale version shows the conflict message with "Load the latest version"; field errors next to their fields.
+- F5 Submitting: "Submit evaluation" first lists what is missing (unscored competencies, the recommendation, general feedback; a help only, the backend decides and its 409 text is shown as given), then asks to confirm that a submitted evaluation is final; unsaved changes are saved first and the submission uses the new version; nothing is submitted when that save fails.
+- F6 Code: a frontend feature folder `features/evaluation` (`types.ts` with the labels, the request and the completeness check; `api.ts`; `components/useEvaluationForm.ts` for the state; `components/EvaluationSection.tsx`). The workspace page only renders the section. A shared `RadioGroupField` next to `CheckboxGroupField`.
+- F7 No backend change, no new dependency.
+- F8 Tests: `EvaluationSection.test.tsx` with an in-memory backend with the backend's rules (`evaluationTestBackend.ts`, on the workspace test backend): every state, a start racing another tab, loading errors and retry, saving the whole draft with a cleared score and the version, the unsaved-changes warning, unchanged saves, a stale version, field errors per competency, the missing items, cancelling and confirming the submission, saving before submitting, a failed save stopping the submission, the backend's refusal, the read-only view. `RadioGroupField` tests in `components.test.tsx`.
+- F9 Live check after the commit: through Vite with temporary check users (start, save, an incomplete submission refused, submit; no access to another interviewer's evaluation; cleanup); in the browser by the developer, who is assigned to Maria Jensen's scheduled interview and can start it as HR.
+
 | ID | Title | Priority | Status | Dependencies |
 |---|---|---|---|---|
 | EVA-01 | Phase 8 design decisions E1-E11 | Critical | 🟢 Done (approved 2026-12-22) | INT |
@@ -566,7 +578,7 @@ Step 35 (evaluation seed, EVA-05): decisions V1-V6 approved by the developer on 
 | EVA-03 | Interviewer's evaluation backend: start, mine, get, save draft, submit (E2, E3, E5, E6, E8, E9), with tests (E10) | Critical | 🟢 Done (Step 33, `6b93b1e`) | EVA-02 |
 | EVA-04 | HR backend: evaluation status per interviewer, submitted evaluations, scoring and thresholds (E4, E7) | Critical | 🟢 Done (Step 34, `b04fa86`) | EVA-03 |
 | EVA-05 | Development seed: evaluations for the seeded interviews | Medium | Done (Step 35, `ad440bf`, review fixes `6378221`, checked live) | EVA-04 |
-| EVA-06 | Interviewer screen: the evaluation form next to the workspace | Critical | Planned (Step 36) | EVA-03 |
+| EVA-06 | Interviewer screen: the evaluation form next to the workspace | Critical | In Progress (Step 36, reviewed, not yet committed) | EVA-03 |
 | EVA-07 | HR screen: results on the interview's details | Critical | Planned (Step 37) | EVA-04 |
 
 ### Later chapters (not started)
@@ -1072,6 +1084,27 @@ Ticket breakdown happens when the chapter is the next to start.
     - Emma Clarke's interview: Nair IN_PROGRESS, no evaluations or score, the draft's text not in the response.
     - The developer's account has no evaluation (V5).
 
+- Step 36 (interviewer's evaluation form, EVA-06), not yet committed.
+  - `features/evaluation` (`types.ts`, `api.ts`, `components/useEvaluationForm.ts`, `components/EvaluationSection.tsx`, `evaluation.module.css`); `InterviewWorkspacePage` renders the section and links to it; `RadioGroupField` in `shared/components/FormField.tsx` (and a `.choices` style).
+  - Tests: `EvaluationSection.test.tsx` 14, `components.test.tsx` 2 new (`RadioGroupField`); `InterviewWorkspace.test.tsx`: the page's headings now end with "Your evaluation".
+  - Failure checks (each restored and verified with `cmp`): submitting without saving the changes first (2 failures), cleared scores left out of the request (2; the field-error test also fails, as the indexes then no longer match the competencies), the recommendation not checked before submitting (1), a submitted evaluation shown as a form (2), a start conflict not loading the existing draft (1).
+  - Checks before the review: 472 frontend tests passing (456 before Step 36), also with `TZ=America/New_York` and `TZ=Asia/Kolkata`; `npm run build` passing; `npm run lint:docker` 0 warnings and 0 errors. No backend change.
+  - Review: APPROVED WITH COMMENTS, no high findings. Fixed:
+    - M1 Leaving by a link inside the application is not warned about, as in every form (FRN-04 Q3); stated in F4. `useBlocker` needs a data router (the application uses `BrowserRouter`), an architectural change left for a later decision.
+    - M2 A refused start (409) loads the evaluation again; when there is still none, the backend's reason is shown next to the button (before, every 409 was silent). Other failures of a start are shown too.
+    - M3 The list of what is missing follows the draft once shown, and disappears when the draft is complete.
+    - L4 After the submission the focus moves to the heading "Your evaluation"; Save and Submit are no longer disabled while busy (which took the focus away) but marked `aria-disabled`, and clicks are ignored.
+    - L5 The form is named "Evaluation form", so that it no longer has the same name as the section.
+    - L6 The score scale is explained once above the competencies rather than with every radio button.
+    - L7 A draft never saved says "Draft, not saved yet." rather than its creation time as "last saved".
+    - L8 A save refused with field errors only also shows "Your draft was not saved. Correct the marked fields and save again."
+    - L9 `RadioGroupField` without the unused `disabled` property (the form's fieldset disables the fields).
+    - L10 The "other tab" test uses the interview's three competencies.
+    - Found while adding the tests: a 404 on a save or submission showed the backend's message, which names the evaluation's ID; now the same words for every reason, as the workspace (I48).
+    - Tests added: a refused start with its reason, a failed start, starting a completed interview, the missing list following the draft, a stale version on the submission, field errors of the save before a submission (nothing submitted), a 404 on a save, the focus after the submission, the field-error message.
+    - Failure checks (each restored and verified with `cmp`): the missing list fixed at the click (1 failure), a refused start without a message (2), no focus after the submission (1), the backend's 404 text shown (1).
+  - Checks after the fixes: 478 frontend tests passing (472 before the fixes, 456 before Step 36; `EvaluationSection.test.tsx` 20), also with `TZ=America/New_York` and `TZ=Asia/Kolkata`; `npm run build` passing; `npm run lint:docker` 0 warnings and 0 errors.
+
 ## 4. Current work
 
 - Local administrator: after each new or reset database, the first administrator is created again from `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` with a temporary password, so the first login asks for a new password (SEC design).
@@ -1121,4 +1154,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-Phase 7 (INT) is complete (Steps 27-32). Phase 8 (EVA, Steps 33-37): the backend and the seed are done (Steps 33 `6b93b1e`, 34 `b04fa86` and 35 `ad440bf`/`6378221`, checked live). Next: Step 36, the interviewer's evaluation form (EVA-06), to be planned; the seeded draft of Priya Nair and the developer's own assignment to Maria Jensen's scheduled interview give data to try it with. Then Step 37, HR's results screen (EVA-07). A browser check of the interview screens (Steps 30-32) by the developer is still recommended. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.
+Phase 7 (INT) is complete (Steps 27-32). Phase 8 (EVA, Steps 33-37): the backend and the seed are done (Steps 33 `6b93b1e`, 34 `b04fa86` and 35 `ad440bf`/`6378221`, checked live). Step 36, the interviewer's evaluation form (EVA-06, F1-F9), is implemented and reviewed (fixes included): commit, then a live check (F9). Then Step 37, HR's results screen (EVA-07). A browser check of the interview screens (Steps 30-32 and 36) by the developer is still recommended. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.
