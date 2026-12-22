@@ -111,6 +111,7 @@ describe('candidate details', () => {
     expect(newest.querySelector('time[datetime="2026-12-09"]')).toHaveTextContent(/2026/)
     expect(older).toHaveTextContent(/^Retired role \(inactive\)–.*2025.*Rejected/)
     expect(screen.getByRole('link', { name: 'Edit details' })).toHaveAttribute('href', `/candidates/${MARIA}/edit`)
+    expect(screen.getByRole('link', { name: 'View interviews' })).toHaveAttribute('href', `/interviews?candidateId=${MARIA}`)
   })
 
   test.each([

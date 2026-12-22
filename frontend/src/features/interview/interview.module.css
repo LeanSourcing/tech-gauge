@@ -1,0 +1,16 @@
+/* The interviewers of an interview in the list, one per line. */
+.names {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The candidate filter from a candidate's page, with the button that clears it. */
+.candidateFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}

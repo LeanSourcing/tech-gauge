@@ -6,6 +6,8 @@ interface ConfirmDialogProps {
   title: string
   message: string
   confirmLabel: string
+  /** The button that closes the dialog without the action, when "Cancel" would be unclear. */
+  cancelLabel?: string
   /** Disables the buttons while the confirmed action runs. */
   busy?: boolean
   onConfirm: () => void
@@ -16,7 +18,7 @@ interface ConfirmDialogProps {
  * Asks the user to confirm an action, in a modal native `<dialog>`. Escape cancels; when the dialog closes, the focus
  * returns to the element that had it before, usually the button that opened it.
  */
-export function ConfirmDialog({ open, title, message, confirmLabel, busy = false, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel = 'Cancel', busy = false, onConfirm, onCancel }: ConfirmDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const messageId = useId()
@@ -55,7 +57,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, busy = false
           <p id={messageId}>{message}</p>
           <div className={styles.actions}>
             <button type="button" onClick={onCancel} disabled={busy}>
-              Cancel
+              {cancelLabel}
             </button>
             <button type="button" className={styles.confirm} onClick={onConfirm} disabled={busy}>
               {confirmLabel}

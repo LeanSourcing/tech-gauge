@@ -334,7 +334,7 @@ Allow HR to manage candidates participating in recruitment processes.
 
 ## 10. Phase 7 – Interview Management
 
-The design decisions (I1-I10) and tickets (INT-01 to INT-10) are in `backlog.md` under INT. Steps: 27 the backend for HR (done, `c0b7bdc`), 28 the interviewer backend (done, `c61f8e9`), 29 the seed (done, `23e343d`), 30 the HR screens, 31 the interviewer screens.
+The design decisions (I1-I33) and tickets (INT-01 to INT-11) are in `backlog.md` under INT. Steps: 27 the backend for HR (done, `c0b7bdc`), 28 the interviewer backend (done, `c61f8e9`), 29 the seed (done, `23e343d`), 30 the HR list, details and status screens (implemented), 31 the HR interview forms (schedule, edit, interviewers), 32 the interviewer screens.
 
 ### Goal
 
@@ -728,6 +728,7 @@ Update this section as development progresses.
 | Interviews backend for HR (Step 27: INT-02 to INT-06; migration 013) | Done: `c0b7bdc`; reviewed and checked live (22 of 22); 778 backend tests passing |
 | Interviewer backend (Step 28: INT-07; assigned interviews and workspace) | Done: `c61f8e9`; reviewed and checked live (22 of 22); 803 backend tests passing |
 | Interview seed (Step 29: INT-08; changeset 014, local only) | Done: `23e343d`; reviewed; checked in the developer's database (and 8 of 8 through the API); 813 backend tests passing |
+| HR interview screens (Step 30: INT-09; list, details, status) | Implemented and reviewed, not yet committed; 395 frontend tests passing |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

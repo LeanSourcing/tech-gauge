@@ -17,6 +17,8 @@ import { EngineeringRoleDetailsPage } from '../features/engineeringrole/pages/En
 import { EngineeringRoleEditPage } from '../features/engineeringrole/pages/EngineeringRoleEditPage'
 import { EngineeringRoleListPage } from '../features/engineeringrole/pages/EngineeringRoleListPage'
 import { RoleCompetenciesPage } from '../features/engineeringrole/pages/RoleCompetenciesPage'
+import { InterviewDetailsPage } from '../features/interview/pages/InterviewDetailsPage'
+import { InterviewListPage } from '../features/interview/pages/InterviewListPage'
 import { CompetencyQuestions } from '../features/questionbank/components/CompetencyQuestions'
 import { QuestionCreatePage } from '../features/questionbank/pages/QuestionCreatePage'
 import { QuestionDetailsPage } from '../features/questionbank/pages/QuestionDetailsPage'
@@ -97,6 +99,9 @@ export function AppRoutes() {
             <Route path="candidates/:id/edit" element={<CandidateEditPage />} />
             <Route path="candidates/:id/applications/new" element={<ApplicationCreatePage />} />
             <Route path="candidates/:id/applications/:applicationId/edit" element={<ApplicationEditPage />} />
+            {/* Interviews name the candidate; interviewers get their own screens (INT-10) */}
+            <Route path="interviews" element={<InterviewListPage />} />
+            <Route path="interviews/:id" element={<InterviewDetailsPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

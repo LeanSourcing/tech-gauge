@@ -143,9 +143,13 @@ export function CandidateDetailsPage() {
           </div>
           <div className={styles.heading}>
             <h2>Applications</h2>
-            <Link to="applications/new" className="secondary">
-              Add application
-            </Link>
+            <div className={candidateStyles.rowActions}>
+              {/* The interview list, filtered to the candidate; the address names only the ID */}
+              <Link to={`/interviews?candidateId=${data.id}`}>View interviews</Link>
+              <Link to="applications/new" className="secondary">
+                Add application
+              </Link>
+            </div>
           </div>
           {data.applications.length === 0 ? (
             <p>{data.fullName} has not applied for a role yet.</p>
