@@ -2,6 +2,7 @@ package com.lean.techgauge;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -21,7 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * The development data (changesets 007, 008, 010, 012 and 014, context "seed", turned on by the local profile). This
+ * The development data (changesets 007, 008, 010, 012, 014 and 016, context "seed", turned on by the local profile). This
  * context has its own database container, so the data never reaches the other tests. The changesets are also rolled
  * back and applied again.
  */
@@ -382,7 +383,7 @@ class DevelopmentSeedTests {
                         "Emma Clarke | Senior Developer | DRAFT | 0 | -",
                         "Emma Clarke | Technical Screening | IN_PROGRESS | 2 | Nair",
                         "Maria Jensen | Senior Developer | SCHEDULED | 1 | Berg, Nair",
-                        "Maria Jensen | Technical Screening | COMPLETED | 3 | Marin");
+                        "Maria Jensen | Technical Screening | COMPLETED | 3 | Berg, Marin");
         assertThat(jdbcTemplate.queryForObject("""
                 select (select count(*) from interview_competency) || ' ' || (select count(*) from interview_question)
                     || ' ' || (select count(*) from interview_question_follow_up)
@@ -534,7 +535,8 @@ class DevelopmentSeedTests {
                 .andExpect(jsonPath("$.totalElements").value(5))
                 .andExpect(jsonPath("$.content[*].status").value(contains(
                         "COMPLETED", "IN_PROGRESS", "SCHEDULED", "CANCELLED", "DRAFT")))
-                .andExpect(jsonPath("$.content[0].interviewers[0].available").value(false));
+                // Berg (joined in changeset 016) and Marin, who was deactivated
+                .andExpect(jsonPath("$.content[0].interviewers[*].available").value(contains(true, false)));
         Long scheduled = interviewId("maria.jensen@example.com", "SCHEDULED");
         mockMvc.perform(get("/api/v1/interviews/" + scheduled).with(user("test").roles("HR")))
                 .andExpect(status().isOk())
@@ -554,6 +556,84 @@ class DevelopmentSeedTests {
                         .with(user(String.valueOf(userId("priya.nair@example.com"))).roles("INTERVIEWER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[*].candidate.fullName").value(contains("Emma Clarke", "Maria Jensen")));
+    }
+
+    @Test
+    void seedsTwoSubmittedEvaluationsAndADraft() {
+        // The seed joins on emails, names and statuses, so a typo would drop rows without an error: list them all
+        assertThat(jdbcTemplate.queryForList("""
+                select c.full_name || ' | ' || u.last_name || ' | ' || e.status || ' | ' || e.version || ' | '
+                    || coalesce(e.recommendation, '-') || ' | '
+                    || (select string_agg(ic.competency_name || '=' || coalesce(s.score::text, '-'), ', '
+                            order by ic.display_order)
+                        from evaluation_score s join interview_competency ic
+                            on ic.interview_id = s.interview_id and ic.competency_id = s.competency_id
+                        where s.evaluation_id = e.id)
+                from evaluation e
+                join interview i on i.id = e.interview_id
+                join candidate c on c.id = i.candidate_id
+                join app_user u on u.id = e.interviewer_user_id
+                order by e.id
+                """, String.class)).containsExactly(
+                        "Maria Jensen | Marin | SUBMITTED | 2 | YES | "
+                                + "Java and JVM=5, Spring Framework=3, Database Design=4",
+                        "Maria Jensen | Berg | SUBMITTED | 2 | NO | "
+                                + "Java and JVM=3, Spring Framework=2, Database Design=4",
+                        "Emma Clarke | Nair | DRAFT | 1 | - | Java and JVM=4");
+    }
+
+    @Test
+    void seededEvaluationsMeetTheRulesOfTheService() {
+        assertThat(jdbcTemplate.queryForList("""
+                select e.id || ' ' || e.status from evaluation e
+                join interview i on i.id = e.interview_id
+                where i.status not in ('IN_PROGRESS', 'COMPLETED')
+                    -- Started after the interview's last change (its start or completion), changed later, in the past
+                    or e.created_at < i.updated_at or e.created_at >= e.updated_at or e.updated_at > now()
+                    -- IDs in the order of creation
+                    or exists (select 1 from evaluation o where o.id < e.id and o.created_at > e.created_at)
+                    -- Versions: saved once (1), submitted (2); submitted when last changed
+                    or e.version <> case e.status when 'DRAFT' then 1 else 2 end
+                    or (e.status = 'SUBMITTED' and e.submitted_at <> e.updated_at)
+                    -- Submitting needs every competency scored, a recommendation and general feedback
+                    or (e.status = 'SUBMITTED' and (e.recommendation is null or e.general_feedback is null
+                        or (select count(*) from evaluation_score s where s.evaluation_id = e.id
+                                and s.score is not null)
+                            <> (select count(*) from interview_competency ic where ic.interview_id = i.id)))
+                    -- A deactivated interviewer submitted before the deactivation
+                    or exists (select 1 from app_user u where u.id = e.interviewer_user_id
+                        and not u.active and e.submitted_at >= u.tokens_valid_from)
+                """, String.class)).isEmpty();
+    }
+
+    @Test
+    void seededEvaluationsGiveHrConflictingResults() throws Exception {
+        Long jonas = userId("jonas.berg@example.com");
+        // By last name: Berg (3, 2, 4, NO), Marin (5, 3, 4, YES); weights 40, 35, 25; Java and Spring mandatory, 3
+        mockMvc.perform(get("/api/v1/interviews/" + interviewId("maria.jensen@example.com", "COMPLETED")
+                        + "/evaluations").with(user("test").roles("HR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.complete").value(true))
+                .andExpect(jsonPath("$.evaluations[*].recommendation").value(contains("NO", "YES")))
+                .andExpect(jsonPath("$.evaluations[*].overallScore").value(contains(2.9, 4.05)))
+                .andExpect(jsonPath("$.competencies[*].combinedScore").value(contains(4.0, 2.5, 4.0)))
+                .andExpect(jsonPath("$.competencies[*].interviewersDisagree").value(contains(true, false, false)))
+                .andExpect(jsonPath("$.competencies[*].thresholdMet").value(contains(true, false, null)))
+                .andExpect(jsonPath("$.competencies[1].interviewersBelowMinimum").value(contains(jonas.intValue())))
+                // (4 × 40 + 2.5 × 35 + 4 × 25) / 100 = 3.475
+                .andExpect(jsonPath("$.overallScore").value(3.48))
+                .andExpect(jsonPath("$.mandatoryThresholdsMet").value(false));
+        Long started = interviewId("emma.clarke@example.com", "IN_PROGRESS");
+        mockMvc.perform(get("/api/v1/interviews/" + started + "/evaluations").with(user("test").roles("HR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.interviewers[0].progress").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.evaluations").isEmpty())
+                .andExpect(jsonPath("$.overallScore").value(nullValue()));
+        mockMvc.perform(get("/api/v1/interviews/" + started + "/evaluations/mine")
+                        .with(user(String.valueOf(userId("priya.nair@example.com"))).roles("INTERVIEWER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.scores[*].score").value(contains(4, null, null)));
     }
 
     /** The template's competencies, questions and follow-ups, once per interview. */

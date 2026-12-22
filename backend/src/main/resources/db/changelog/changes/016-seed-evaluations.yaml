@@ -1,0 +1,138 @@
+databaseChangeLog:
+  - changeSet:
+      id: 016-seed-evaluations
+      author: techgauge
+      context: seed
+      preConditions:
+        - onFail: MARK_RAN
+        - onFailMessage: >-
+            Maria Jensen's completed interview no longer has only Sofia Marin, Emma Clarke's interview in progress no
+            longer has only Priya Nair, one of them has other competencies than the seeded template's, one of them
+            already has an evaluation, or a seeded interviewer is missing, so the evaluation seed was skipped and
+            marked as run.
+        - sqlCheck:
+            expectedResult: 3
+            sql: |-
+              select count(*) from app_user
+              where email in ('jonas.berg@example.com', 'priya.nair@example.com', 'sofia.marin@example.com')
+        - sqlCheck:
+            expectedResult: 2
+            sql: |-
+              select count(*) from interview i join candidate c on c.id = i.candidate_id
+              where i.template_name = 'Technical Screening'
+                and ((c.email = 'maria.jensen@example.com' and i.status = 'COMPLETED'
+                    and (select string_agg(u.email, ',') from interview_interviewer ii
+                        join app_user u on u.id = ii.user_id where ii.interview_id = i.id)
+                        = 'sofia.marin@example.com')
+                  or (c.email = 'emma.clarke@example.com' and i.status = 'IN_PROGRESS'
+                    and (select string_agg(u.email, ',') from interview_interviewer ii
+                        join app_user u on u.id = ii.user_id where ii.interview_id = i.id)
+                        = 'priya.nair@example.com'))
+                and (select string_agg(ic.competency_name, ',' order by ic.display_order) from interview_competency ic
+                    where ic.interview_id = i.id) = 'Java and JVM,Spring Framework,Database Design'
+        - sqlCheck:
+            expectedResult: 0
+            sql: |-
+              select count(*) from evaluation e join interview i on i.id = e.interview_id
+              join candidate c on c.id = i.candidate_id
+              where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com')
+      comment: >-
+        Development data: evaluations for two seeded interviews (changeset 014), as EvaluationService leaves them.
+        Maria Jensen's completed Technical Screening gets a second interviewer, Jonas Berg (assigned at the
+        interview's creation, so its version stays), and two conflicting submitted evaluations: Sofia Marin (5, 3, 4,
+        YES) and Jonas Berg (3, 2, 4, NO), so that HR's results show a disagreement, a mandatory threshold not met
+        (Spring, 2.50 under 3) next to an overall score of 3.48, and recommendations kept apart. Emma Clarke's
+        interview in progress gets Priya Nair's draft. All texts are made up. Times follow the interviews: the
+        evaluations start after the interview was completed or started, and Sofia Marin submitted before she was
+        deactivated. Applied only with the Liquibase context "seed" (local profile). Rows are found by candidate
+        email, template name, interview status, competency name and user email, never by ID. Skipped unless both
+        interviews are as changeset 014 left them and have no evaluation. The rollback deletes every evaluation of
+        Maria Jensen's and Emma Clarke's interviews, also ones the developer created, and Jonas Berg's assignment.
+      changes:
+        - sql:
+            comment: Jonas Berg joins Maria Jensen's completed interview, assigned when it was created.
+            sql: |-
+              insert into interview_interviewer (interview_id, user_id, assigned_at)
+              select i.id, u.id, i.created_at
+              from interview i
+              join candidate c on c.id = i.candidate_id
+              join app_user u on u.email = 'jonas.berg@example.com'
+              where c.email = 'maria.jensen@example.com' and i.template_name = 'Technical Screening'
+                and i.status = 'COMPLETED'
+        - sql:
+            comment: >-
+              The evaluations. Versions: started 0, saved once 1, submitted 2. Started and submitted the given time
+              after the interview's last change (its completion, or its start for the interview in progress), and
+              inserted in the order they were started, so that the IDs follow the creation times.
+            sql: |-
+              insert into evaluation (interview_id, interviewer_user_id, status, recommendation, general_feedback,
+                  strengths, weaknesses, submitted_at, version, created_at, updated_at)
+              select i.id, u.id, v.status, v.recommendation, v.general_feedback, v.strengths, v.weaknesses,
+                  case when v.status = 'SUBMITTED' then i.updated_at + v.changed_after end, v.row_version,
+                  i.updated_at + v.started_after, i.updated_at + v.changed_after
+              from (values
+                  ('maria.jensen@example.com', 'COMPLETED', 'sofia.marin@example.com', 'SUBMITTED', 'YES',
+                      'Strong Java background and a clear way of explaining decisions. Spring knowledge is adequate '
+                      || 'for the role; she would grow into the framework internals quickly.',
+                      'Explained garbage collection and the memory model in depth. Asked good clarifying questions.',
+                      'Less experience with Spring Boot configuration and auto-configuration.',
+                      interval '1 hour', interval '3 hours', 2),
+                  ('maria.jensen@example.com', 'COMPLETED', 'jonas.berg@example.com', 'SUBMITTED', 'NO',
+                      'Solid on databases, but the Spring answers stayed at the level of annotations. Not yet at the '
+                      || 'senior level we need for the framework work in the team.',
+                      'Good schema design and indexing choices.',
+                      'Could not explain how transactions propagate or how beans are proxied.',
+                      interval '2 hours', interval '1 day', 2),
+                  ('emma.clarke@example.com', 'IN_PROGRESS', 'priya.nair@example.com', 'DRAFT', null,
+                      'Good start on the JVM questions; continue with Spring.',
+                      null, null,
+                      interval '10 minutes', interval '20 minutes', 1)
+              ) as v (candidate_email, interview_status, user_email, status, recommendation, general_feedback,
+                  strengths, weaknesses, started_after, changed_after, row_version)
+              join candidate c on c.email = v.candidate_email
+              join interview i on i.candidate_id = c.id and i.template_name = 'Technical Screening'
+                  and i.status = v.interview_status
+              join app_user u on u.email = v.user_email
+              order by i.updated_at + v.started_after
+        - sql:
+            comment: >-
+              The scores, by competency name, against the interview's copied competencies. Every competency of a
+              submitted evaluation is scored; the draft has only what was entered.
+            sql: |-
+              insert into evaluation_score (evaluation_id, interview_id, competency_id, score, evidence)
+              select e.id, i.id, ic.competency_id, v.score, v.evidence
+              from (values
+                  ('maria.jensen@example.com', 'COMPLETED', 'sofia.marin@example.com', 'Java and JVM', 5,
+                      'Described G1 regions and when a full collection happens.'),
+                  ('maria.jensen@example.com', 'COMPLETED', 'sofia.marin@example.com', 'Spring Framework', 3,
+                      'Knew dependency injection well; unsure about auto-configuration.'),
+                  ('maria.jensen@example.com', 'COMPLETED', 'sofia.marin@example.com', 'Database Design', 4, null),
+                  ('maria.jensen@example.com', 'COMPLETED', 'jonas.berg@example.com', 'Java and JVM', 3,
+                      'Correct on collections, vague on the memory model.'),
+                  ('maria.jensen@example.com', 'COMPLETED', 'jonas.berg@example.com', 'Spring Framework', 2,
+                      'Could not explain transaction propagation.'),
+                  ('maria.jensen@example.com', 'COMPLETED', 'jonas.berg@example.com', 'Database Design', 4,
+                      'Normalized the order schema and chose sensible indexes.'),
+                  ('emma.clarke@example.com', 'IN_PROGRESS', 'priya.nair@example.com', 'Java and JVM', 4,
+                      'Explained the heap generations clearly.')
+              ) as v (candidate_email, interview_status, user_email, competency_name, score, evidence)
+              join candidate c on c.email = v.candidate_email
+              join interview i on i.candidate_id = c.id and i.template_name = 'Technical Screening'
+                  and i.status = v.interview_status
+              join app_user u on u.email = v.user_email
+              join evaluation e on e.interview_id = i.id and e.interviewer_user_id = u.id
+              join interview_competency ic on ic.interview_id = i.id and ic.competency_name = v.competency_name
+      rollback:
+        - sql:
+            sql: |-
+              delete from evaluation_score where interview_id in (select i.id from interview i
+                  join candidate c on c.id = i.candidate_id
+                  where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com'));
+              delete from evaluation where interview_id in (select i.id from interview i
+                  join candidate c on c.id = i.candidate_id
+                  where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com'));
+              delete from interview_interviewer
+                  where user_id = (select id from app_user where email = 'jonas.berg@example.com')
+                    and interview_id in (select i.id from interview i join candidate c on c.id = i.candidate_id
+                      where c.email = 'maria.jensen@example.com' and i.template_name = 'Technical Screening'
+                        and i.status = 'COMPLETED')

@@ -29,3 +29,5 @@ databaseChangeLog:
       file: db/changelog/changes/014-seed-interviews.yaml
   - include:
       file: db/changelog/changes/015-create-evaluation-tables.yaml
+  - include:
+      file: db/changelog/changes/016-seed-evaluations.yaml

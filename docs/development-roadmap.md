@@ -383,7 +383,7 @@ Implement the central interview workflow.
 
 ## 11. Phase 8 – Evaluation and Scoring
 
-The design decisions (E1-E11) and tickets (EVA-01 to EVA-07) are in `backlog.md` under EVA. Steps: 33 the interviewer's evaluation backend (done, `6b93b1e`), 34 the HR backend with the scoring (implemented), 35 the seed, 36 the interviewer's evaluation form, 37 the HR results.
+The design decisions (E1-E11) and tickets (EVA-01 to EVA-07) are in `backlog.md` under EVA. Steps: 33 the interviewer's evaluation backend (done, `6b93b1e`), 34 the HR backend with the scoring (done, `b04fa86`), 35 the seed (implemented), 36 the interviewer's evaluation form, 37 the HR results.
 
 ### Goal
 
@@ -734,7 +734,8 @@ Update this section as development progresses.
 | HR interview forms (Step 31: INT-11; schedule, edit time, interviewers) | Done: `5ed3eea`; reviewed and checked live (33 of 33); 433 frontend tests passing; browser check by the developer recommended |
 | Interviewer screens (Step 32: INT-10; My interviews and the workspace) | Done: `d924c47`; reviewed and checked live (28 of 28); 456 frontend tests passing; browser check by the developer recommended |
 | Interviewer's evaluation backend (Step 33: EVA-02, EVA-03; migration 015) | Done: `6b93b1e`; reviewed and checked live (32 of 32); 865 backend tests passing |
-| HR's evaluations and scoring (Step 34: EVA-04) | Implemented and reviewed, not yet committed; 894 backend tests passing |
+| HR's evaluations and scoring (Step 34: EVA-04) | Done: `b04fa86`; reviewed and checked live (15 of 15); 894 backend tests passing |
+| Evaluation seed (Step 35: EVA-05; changeset 016, local only) | Implemented, not yet committed or reviewed; 901 backend tests passing |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.
