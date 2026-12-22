@@ -157,4 +157,25 @@ class InterviewQuestion {
     Integer getAllocatedDurationMinutes() {
         return allocatedDurationMinutes;
     }
+
+    String getQuestionText() {
+        return questionText;
+    }
+
+    String getExpectedAnswer() {
+        return expectedAnswer;
+    }
+
+    /** The five rubric levels, for the scores 1 to 5. */
+    List<String> getRubric() {
+        return List.of(rubricScore1, rubricScore2, rubricScore3, rubricScore4, rubricScore5);
+    }
+
+    String getPracticalScenario() {
+        return practicalScenario;
+    }
+
+    List<String> getFollowUpQuestions() {
+        return List.copyOf(followUpQuestions);
+    }
 }

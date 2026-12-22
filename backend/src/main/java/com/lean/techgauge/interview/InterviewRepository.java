@@ -1,6 +1,8 @@
 package com.lean.techgauge.interview;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,4 +27,27 @@ interface InterviewRepository extends JpaRepository<Interview, Long> {
             @Param("from") Instant from,
             @Param("to") Instant to,
             Pageable pageable);
+
+    /** The interviews the user is assigned to, in the given statuses. */
+    @Query("""
+            select i from Interview i
+            where :userId member of i.interviewerIds
+              and i.status in :statuses
+            """)
+    Page<Interview> findAssignedPage(
+            @Param("userId") Long userId,
+            @Param("statuses") Collection<InterviewStatus> statuses,
+            Pageable pageable);
+
+    /** The interview, only if the user is assigned to it and it is in one of the given statuses. */
+    @Query("""
+            select i from Interview i
+            where i.id = :id
+              and :userId member of i.interviewerIds
+              and i.status in :statuses
+            """)
+    Optional<Interview> findAssignedById(
+            @Param("id") Long id,
+            @Param("userId") Long userId,
+            @Param("statuses") Collection<InterviewStatus> statuses);
 }

@@ -373,7 +373,7 @@ GET    /api/v1/interviews/template-options?applicationId={applicationId}
 
 Implemented in Step 27 (INT decisions I1-I10 in `backlog.md`).
 
-- HR only (`@HrOnly`); a user with HR among other roles has access. Assigned interviewers get their own access with the interviewer workspace (§5.10, Step 28); hiring managers with reporting. Technical administrators have no access.
+- HR only (`@HrOnly`); a user with HR among other roles has access. Assigned interviewers use the interviewer workspace (§5.10); hiring managers with reporting. Technical administrators have no access.
 - No response contains question texts, expected answers, rubrics, practical scenarios or follow-up questions: HR sees the competencies and the questions' title, type, difficulty and minutes only, read through a view that does not load the content. The separate `/questions` and `/competencies` endpoints of the first draft are part of the details.
 - Create: `candidateApplicationId` (an application that is `NEW` or `IN_PROCESS`; on hold or closed: 409), `interviewTemplateId` (an active template of the application's role: 400 otherwise), optional `scheduledAt` (an instant with a time zone offset, in the future), optional `durationMinutes` (15-480, default the template's), optional `interviewerIds` (at most 5, each once, active users with the INTERVIEWER role). A new interview is a `DRAFT`. The application's status is not changed. An application can have several interviews, also from the same template (for example after a cancellation).
 - Creation is one transaction: it locks the application's candidate and the template for share, copies the template's competencies (weights, mandatory, minimum scores, with the competency's name and category) and questions (the content of the exact question version the template names, with the question's title, type, difficulty and estimated duration), and writes the interviewers. A failure in any part writes nothing. A template whose question has moved out of its competencies is refused (409) until a technical administrator updates it. The copy is never changed afterwards: later changes to the template, the question bank or the competencies do not change the interview.
@@ -391,9 +391,14 @@ GET /api/v1/interviews/assigned-to-me
 GET /api/v1/interviews/{interviewId}/workspace
 ```
 
-The workspace endpoint should return only information the assigned interviewer is authorized to access.
+Implemented in Step 28 (INT decisions I11-I18 in `backlog.md`). Read-only.
 
-Expected answers and rubrics must be protected by authorization rules and business policy.
+- INTERVIEWER only (`@InterviewerOnly`); HR, technical administrators and hiring managers without the role get 403. The role alone gives no access to an interview: the caller must be one of its interviewers. An interview the caller is not assigned to is answered with 404, the same as an unknown ID, so that its existence is not revealed. Removing an interviewer ends their access at once. A user who has HR and INTERVIEWER sees here only the interviews they are assigned to.
+- Interviewers see an interview once it is `SCHEDULED`, and while it is `IN_PROGRESS` or `COMPLETED`; drafts (still being arranged by HR) and cancelled interviews are left out of the list and answered with 404.
+- Of the candidate, only the ID and full name are shown: no email, phone, profile reference, notes or application. Other interviewers are shown by name only.
+- `assigned-to-me`: paged; optional `status` (`SCHEDULED`, `IN_PROGRESS` or `COMPLETED`; any other status: 400); sort by `scheduledAt` (default, soonest first) or `updatedAt`. Items carry the candidate's name, the role, the template's name, the time, the duration, the status and the interviewers' names; no competencies or questions.
+- `workspace`: the interview (candidate's name, role, template's name and version at creation, time, duration, status, interviewers' names), the copied competencies in order (name, category, weight, mandatory, minimum score) and the copied questions in order with their full content: question and version IDs, version number, competency, title, type, difficulty, estimated and allocated minutes, text, expected answer, the five rubric levels (`rubric`, for the scores 1 to 5), practical scenario and follow-up questions. The content is the interview's own copy (§5.9), so later changes to the question bank or the template do not change it.
+- Expected answers and rubrics are shown to assigned interviewers before and during the interview, so that they can prepare (`requirements.md` Workflow C). Interviewers change nothing in this phase; starting and completing an interview stay with HR. Viewing is not yet logged (AUD-02 in `backlog.md`).
 
 ### 5.11 Evaluations
 

@@ -34,6 +34,9 @@ class InterviewPersistenceTests {
     private InterviewService service;
 
     @Autowired
+    private InterviewerWorkspaceService workspaceService;
+
+    @Autowired
     private EntityManagerFactory entityManagerFactory;
 
     private InterviewTestData data;
@@ -170,6 +173,46 @@ class InterviewPersistenceTests {
                 .getLoadCount()).isZero();
         // The interview, its interviewers, competencies and questions, the candidate, role and user lookups
         assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(7);
+    }
+
+    @Test
+    void listsAnInterviewersPageWithABoundedNumberOfQueries() {
+        Long another = data.user("Alan", "Turing", true, "INTERVIEWER");
+        for (int index = 0; index < 12; index++) {
+            Long candidate = data.candidate("Candidate " + index, "candidate" + index + "@example.com");
+            Long application = data.application(candidate, setup.role(), "NEW");
+            scheduled(application, List.of(setup.interviewer(), another), index + 1);
+        }
+        Statistics statistics = statistics();
+
+        assertThat(workspaceService.assignedTo(setup.interviewer(), null, new PageQuery(0, 100, null, null))
+                .content())
+                .hasSize(12)
+                .allSatisfy(interview -> assertThat(interview.interviewers()).hasSize(2));
+
+        // Page, count, the interviewers of the page, the candidate, role and user lookups
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(6);
+    }
+
+    @Test
+    void readsTheWorkspaceWithABoundedNumberOfQueries() {
+        Long id = scheduled(setup.application(), List.of(setup.interviewer()), 1);
+        Statistics statistics = statistics();
+
+        InterviewWorkspaceResponse workspace = workspaceService.workspace(setup.interviewer(), id);
+
+        assertThat(workspace.questions()).extracting(WorkspaceQuestionResponse::followUpQuestions)
+                .containsExactly(List.of("A follow-up"), List.of());
+        // The interview, its interviewers, competencies, questions and their follow-ups (one batch), the candidate,
+        // role and user lookups
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(8);
+    }
+
+    private Long scheduled(Long application, List<Long> interviewers, int daysAhead) {
+        Long id = service.create(new CreateInterviewRequest(application, setup.template(),
+                Instant.now().plus(daysAhead, ChronoUnit.DAYS), null, interviewers)).id();
+        service.changeStatus(id, new ChangeInterviewStatusRequest(InterviewStatus.SCHEDULED, 0L));
+        return id;
     }
 
     private Statistics statistics() {

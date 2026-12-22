@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Interviews. HR only for now; assigned interviewers get their own access with the interviewer workspace, hiring
- * managers with reporting. No response contains question texts, expected answers or rubrics.
+ * Interviews, for HR. Assigned interviewers use {@link InterviewerWorkspaceController}; hiring managers get access
+ * with reporting. No response contains question texts, expected answers or rubrics.
  */
 @RestController
 @RequestMapping(InterviewController.PATH)

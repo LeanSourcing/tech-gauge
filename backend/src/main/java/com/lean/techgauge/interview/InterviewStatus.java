@@ -14,6 +14,9 @@ enum InterviewStatus {
     COMPLETED,
     CANCELLED;
 
+    /** Assigned interviewers see an interview once it is scheduled; HR is still arranging drafts. */
+    static final Set<InterviewStatus> VISIBLE_TO_INTERVIEWERS = Set.of(SCHEDULED, IN_PROGRESS, COMPLETED);
+
     private static final Map<InterviewStatus, Set<InterviewStatus>> TRANSITIONS = Map.of(
             DRAFT, Set.of(SCHEDULED, CANCELLED),
             SCHEDULED, Set.of(IN_PROGRESS, CANCELLED),
