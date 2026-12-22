@@ -3,7 +3,9 @@ package com.lean.techgauge;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,11 +16,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * The development data (changesets 007, 008, 010 and 012, context "seed", turned on by the local profile). This
+ * The development data (changesets 007, 008, 010, 012 and 014, context "seed", turned on by the local profile). This
  * context has its own database container, so the data never reaches the other tests. The changesets are also rolled
  * back and applied again.
  */
@@ -362,6 +365,225 @@ class DevelopmentSeedTests {
                 .andExpect(jsonPath("$.content[*].fullName").value(contains("Emma Clarke", "Tomás Silva")));
         mockMvc.perform(get("/api/v1/candidates").with(user("test").roles("TECHNICAL_ADMIN")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void seedsFiveInterviewsInEveryStatus() {
+        // The seed joins on emails, names and statuses, so a typo would drop rows without an error: count them all
+        assertThat(jdbcTemplate.queryForList("""
+                select c.full_name || ' | ' || i.template_name || ' | ' || i.status || ' | ' || i.version || ' | '
+                    || coalesce((select string_agg(u.last_name, ', ' order by u.last_name)
+                        from interview_interviewer ii join app_user u on u.id = ii.user_id
+                        where ii.interview_id = i.id), '-')
+                from interview i join candidate c on c.id = i.candidate_id
+                order by c.full_name, i.template_name, i.status
+                """, String.class)).containsExactly(
+                        "Emma Clarke | Senior Developer | CANCELLED | 1 | -",
+                        "Emma Clarke | Senior Developer | DRAFT | 0 | -",
+                        "Emma Clarke | Technical Screening | IN_PROGRESS | 2 | Nair",
+                        "Maria Jensen | Senior Developer | SCHEDULED | 1 | Berg, Nair",
+                        "Maria Jensen | Technical Screening | COMPLETED | 3 | Marin");
+        assertThat(jdbcTemplate.queryForObject("""
+                select (select count(*) from interview_competency) || ' ' || (select count(*) from interview_question)
+                    || ' ' || (select count(*) from interview_question_follow_up)
+                """, String.class)).isEqualTo(expectedCopyCounts());
+        // Fixed counts as well, so that the comparisons with the templates cannot pass with empty templates:
+        // Technical Screening has 3 competencies and 3 questions (2 interviews), Senior Developer 6 and 6 (3)
+        assertThat(expectedCopyCounts()).startsWith("24 24 ");
+        assertThat(jdbcTemplate.queryForObject("select count(*) from interview_question_follow_up", Integer.class))
+                .isPositive();
+        assertThat(jdbcTemplate.queryForList("""
+                select i.status from interview i
+                where not exists (select 1 from interview_competency ic where ic.interview_id = i.id)
+                    or not exists (select 1 from interview_question iq where iq.interview_id = i.id)
+                """, String.class)).isEmpty();
+    }
+
+    @Test
+    void seededInterviewsCopyTheirTemplatesExactly() {
+        // Every copied competency, question and follow-up equals the template's, the competency's and the question
+        // version's, in both directions
+        String competencies = """
+                select i.id, tc.competency_id, co.name, co.category, tc.weight, tc.mandatory, tc.minimum_score,
+                    tc.display_order
+                from interview i
+                join interview_template_competency tc on tc.interview_template_id = i.interview_template_id
+                join competency co on co.id = tc.competency_id
+                """;
+        String copiedCompetencies = """
+                select interview_id, competency_id, competency_name, competency_category, weight, mandatory,
+                    minimum_score, display_order
+                from interview_competency
+                """;
+        String questions = """
+                select i.id, q.id, qv.id, qv.version_number, q.competency_id, q.title, q.question_type, q.difficulty,
+                    q.estimated_duration_minutes, tq.allocated_duration_minutes, qv.question_text, qv.expected_answer,
+                    qv.rubric_score_1, qv.rubric_score_2, qv.rubric_score_3, qv.rubric_score_4, qv.rubric_score_5,
+                    qv.practical_scenario, tq.display_order
+                from interview i
+                join interview_template_question tq on tq.interview_template_id = i.interview_template_id
+                join question q on q.id = tq.question_id
+                join question_version qv on qv.id = tq.question_version_id
+                """;
+        String copiedQuestions = """
+                select interview_id, question_id, question_version_id, question_version_number, competency_id, title,
+                    question_type, difficulty, estimated_duration_minutes, allocated_duration_minutes, question_text,
+                    expected_answer, rubric_score_1, rubric_score_2, rubric_score_3, rubric_score_4, rubric_score_5,
+                    practical_scenario, display_order
+                from interview_question
+                """;
+        String followUps = """
+                select iq.id, f.position, f.text
+                from interview_question iq join question_version_follow_up f
+                    on f.question_version_id = iq.question_version_id
+                """;
+        String copiedFollowUps = "select interview_question_id, position, text from interview_question_follow_up";
+        for (List<String> pair : List.of(List.of(competencies, copiedCompetencies), List.of(questions, copiedQuestions),
+                List.of(followUps, copiedFollowUps))) {
+            assertThat(difference(pair.get(0), pair.get(1))).isZero();
+            assertThat(difference(pair.get(1), pair.get(0))).isZero();
+        }
+    }
+
+    @Test
+    void seededInterviewsMeetTheRulesOfTheService() {
+        assertThat(jdbcTemplate.queryForList("""
+                select c.full_name || ' ' || i.status from interview i
+                join candidate c on c.id = i.candidate_id
+                join candidate_application a on a.id = i.candidate_application_id
+                join interview_template t on t.id = i.interview_template_id
+                where a.candidate_id <> i.candidate_id or a.status not in ('NEW', 'IN_PROCESS')
+                    or i.engineering_role_id <> a.engineering_role_id
+                    or i.engineering_role_id <> t.engineering_role_id or t.status <> 'ACTIVE'
+                    -- Name, version and duration of the template at creation (unchanged since)
+                    or i.template_name <> t.name or i.template_version <> t.version
+                    or i.duration_minutes <> t.duration_minutes
+                    -- Created after the template's last change and the application, changed later, all in the past
+                    or i.created_at < t.updated_at or i.created_at < a.created_at or i.created_at > i.updated_at
+                    or i.updated_at > now()
+                    -- IDs in the order of creation, as the service assigns them
+                    or exists (select 1 from interview o where o.id < i.id and o.created_at > i.created_at)
+                    -- A time when scheduled; in the future when only scheduled, passed once started
+                    or (i.scheduled_at is null) <> (i.status in ('DRAFT', 'CANCELLED'))
+                    or (i.status = 'SCHEDULED' and i.scheduled_at <= now())
+                    or (i.status in ('IN_PROGRESS', 'COMPLETED')
+                        and (i.scheduled_at > now() or i.scheduled_at < i.created_at))
+                    -- 0 when created, plus 1 for each status change (the cancelled interview was a draft)
+                    or i.version <> case i.status when 'DRAFT' then 0 when 'SCHEDULED' then 1 when 'CANCELLED' then 1
+                        when 'IN_PROGRESS' then 2 else 3 end
+                """, String.class)).isEmpty();
+        // Interviewers assigned at creation, at most five, with the INTERVIEWER role; scheduled and started
+        // interviews have one and all are still available
+        assertThat(jdbcTemplate.queryForList("""
+                select i.status || ' ' || u.email from interview i
+                join interview_interviewer ii on ii.interview_id = i.id
+                join app_user u on u.id = ii.user_id
+                where ii.assigned_at <> i.created_at
+                    or not exists (select 1 from app_user_role r where r.user_id = u.id and r.role = 'INTERVIEWER')
+                    or (i.status in ('SCHEDULED', 'IN_PROGRESS') and not u.active)
+                """, String.class)).isEmpty();
+        assertThat(jdbcTemplate.queryForList("""
+                select i.status from interview i
+                where (select count(*) from interview_interviewer ii where ii.interview_id = i.id)
+                    not between case when i.status in ('SCHEDULED', 'IN_PROGRESS') then 1 else 0 end and 5
+                """, String.class)).isEmpty();
+    }
+
+    @Test
+    void seedsThreeInterviewersWithoutAUsablePassword() {
+        assertThat(jdbcTemplate.queryForList("""
+                select u.first_name || ' ' || u.last_name || ' ' || u.active || ' ' || u.version || ' '
+                    || u.must_change_password || ' ' || string_agg(r.role, ',')
+                from app_user u join app_user_role r on r.user_id = u.id
+                where u.email like '%@example.com'
+                group by u.id
+                order by u.last_name
+                """, String.class)).containsExactly(
+                        "Jonas Berg true 0 true INTERVIEWER",
+                        "Sofia Marin false 1 true INTERVIEWER",
+                        "Priya Nair true 0 true INTERVIEWER");
+        // A BCrypt hash of a value nobody kept; Sofia Marin was deactivated after her last interview
+        assertThat(jdbcTemplate.queryForList("select password_hash from app_user where email like '%@example.com'",
+                String.class)).allMatch(hash -> hash.matches("\\{bcrypt}\\$2a\\$10\\$[./A-Za-z0-9]{53}"));
+        assertThat(jdbcTemplate.queryForObject("""
+                select u.tokens_valid_from > max(i.updated_at) and u.updated_at = u.tokens_valid_from
+                from app_user u
+                join interview_interviewer ii on ii.user_id = u.id
+                join interview i on i.id = ii.interview_id
+                where u.email = 'sofia.marin@example.com'
+                group by u.id
+                """, Boolean.class)).isTrue();
+    }
+
+    @Test
+    void seededInterviewersCannotLogIn() throws Exception {
+        // A failed login changes only the failed-login counter, which no other test reads
+        for (String password : List.of("check-password-123", "interviewer", "")) {
+            mockMvc.perform(post("/api/v1/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"email\": \"jonas.berg@example.com\", \"password\": \"%s\"}"
+                                    .formatted(password)))
+                    .andExpect(status().is4xxClientError())
+                    .andExpect(jsonPath("$.accessToken").doesNotExist());
+        }
+    }
+
+    @Test
+    void interviewsAreReadableThroughTheApi() throws Exception {
+        mockMvc.perform(get("/api/v1/interviews").with(user("test").roles("HR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(5))
+                .andExpect(jsonPath("$.content[*].status").value(contains(
+                        "COMPLETED", "IN_PROGRESS", "SCHEDULED", "CANCELLED", "DRAFT")))
+                .andExpect(jsonPath("$.content[0].interviewers[0].available").value(false));
+        Long scheduled = interviewId("maria.jensen@example.com", "SCHEDULED");
+        mockMvc.perform(get("/api/v1/interviews/" + scheduled).with(user("test").roles("HR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[0].title").exists())
+                .andExpect(jsonPath("$.questions[0].expectedAnswer").doesNotExist());
+        Long jonas = userId("jonas.berg@example.com");
+        mockMvc.perform(get("/api/v1/interviews/" + scheduled + "/workspace")
+                        .with(user(String.valueOf(jonas)).roles("INTERVIEWER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.candidate.fullName").value("Maria Jensen"))
+                .andExpect(jsonPath("$.questions[0].expectedAnswer").isNotEmpty())
+                .andExpect(jsonPath("$.questions[0].rubric.length()").value(5));
+        mockMvc.perform(get("/api/v1/interviews/" + interviewId("emma.clarke@example.com", "IN_PROGRESS")
+                        + "/workspace").with(user(String.valueOf(jonas)).roles("INTERVIEWER")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/interviews/assigned-to-me")
+                        .with(user(String.valueOf(userId("priya.nair@example.com"))).roles("INTERVIEWER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].candidate.fullName").value(contains("Emma Clarke", "Maria Jensen")));
+    }
+
+    /** The template's competencies, questions and follow-ups, once per interview. */
+    private String expectedCopyCounts() {
+        return jdbcTemplate.queryForObject("""
+                select (select count(*) from interview i join interview_template_competency tc
+                        on tc.interview_template_id = i.interview_template_id) || ' '
+                    || (select count(*) from interview i join interview_template_question tq
+                        on tq.interview_template_id = i.interview_template_id) || ' '
+                    || (select count(*) from interview i join interview_template_question tq
+                        on tq.interview_template_id = i.interview_template_id
+                        join question_version_follow_up f on f.question_version_id = tq.question_version_id)
+                """, String.class);
+    }
+
+    /** The number of rows of the first query that the second does not contain. */
+    private int difference(String first, String second) {
+        return jdbcTemplate.queryForObject("select count(*) from (" + first + " except all " + second + ") d",
+                Integer.class);
+    }
+
+    private Long interviewId(String candidateEmail, String status) {
+        return jdbcTemplate.queryForObject("""
+                select i.id from interview i join candidate c on c.id = i.candidate_id
+                where c.email = ? and i.status = ?
+                """, Long.class, candidateEmail, status);
+    }
+
+    private Long userId(String email) {
+        return jdbcTemplate.queryForObject("select id from app_user where email = ?", Long.class, email);
     }
 
     private Long candidateId(String email) {

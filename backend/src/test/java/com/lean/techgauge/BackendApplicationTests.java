@@ -2,6 +2,7 @@ package com.lean.techgauge;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,10 +27,16 @@ class BackendApplicationTests {
     @Test
     void doesNotApplyTheDevelopmentDataWithoutTheSeedContext() {
         assertThat(jdbcTemplate.queryForList("select id from databasechangelog", String.class))
-                .contains("006-create-refresh-token-table")
-                .doesNotContain("007-seed-development-data");
-        assertThat(jdbcTemplate.queryForObject("select count(*) from competency", Long.class)).isZero();
-        assertThat(jdbcTemplate.queryForObject("select count(*) from engineering_role", Long.class)).isZero();
+                .contains("006-create-refresh-token-table", "013-create-interview-table")
+                .doesNotContain("007-seed-development-data", "008-seed-question-bank", "010-seed-interview-templates",
+                        "012-seed-candidates", "014-seed-interviews");
+        for (String table : List.of("competency", "engineering_role", "question", "interview_template", "candidate",
+                "interview")) {
+            assertThat(jdbcTemplate.queryForObject("select count(*) from " + table, Long.class)).as(table).isZero();
+        }
+        // The first administrator may be created from the environment; the seeded users have example addresses
+        assertThat(jdbcTemplate.queryForObject("select count(*) from app_user where email like '%@example.com'",
+                Long.class)).isZero();
     }
 
 }

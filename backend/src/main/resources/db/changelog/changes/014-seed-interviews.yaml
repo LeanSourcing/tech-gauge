@@ -1,0 +1,204 @@
+databaseChangeLog:
+  - changeSet:
+      id: 014-seed-interviews
+      author: techgauge
+      context: seed
+      preConditions:
+        - onFail: MARK_RAN
+        - onFailMessage: >-
+            A seeded interviewer already exists, Maria Jensen or Emma Clarke already has an interview, a seeded
+            template is no longer active, was changed in the last five days or has a question outside its
+            competencies, or a seeded application is no longer open or is too recent, so the interview seed was
+            skipped and marked as run.
+        - sqlCheck:
+            expectedResult: 0
+            sql: |-
+              select count(*) from app_user
+              where email in ('jonas.berg@example.com', 'priya.nair@example.com', 'sofia.marin@example.com')
+        - sqlCheck:
+            expectedResult: 0
+            sql: |-
+              select count(*) from interview i join candidate c on c.id = i.candidate_id
+              where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com')
+        - sqlCheck:
+            expectedResult: 2
+            sql: |-
+              select count(*) from interview_template t join engineering_role r on r.id = t.engineering_role_id
+              where t.name in ('Technical Screening', 'Senior Developer') and t.status = 'ACTIVE'
+                and r.name = 'Senior Software Developer' and t.updated_at <= now() - interval '121 hours'
+        - sqlCheck:
+            expectedResult: 0
+            sql: |-
+              select count(*) from interview_template t
+              join interview_template_question tq on tq.interview_template_id = t.id
+              join question q on q.id = tq.question_id
+              where t.name in ('Technical Screening', 'Senior Developer')
+                and not exists (select 1 from interview_template_competency tc
+                    where tc.interview_template_id = t.id and tc.competency_id = q.competency_id)
+        - sqlCheck:
+            expectedResult: 2
+            sql: |-
+              select count(*) from candidate_application a
+              join candidate c on c.id = a.candidate_id
+              join engineering_role r on r.id = a.engineering_role_id
+              where r.name = 'Senior Software Developer'
+                and ((c.email = 'maria.jensen@example.com' and a.status = 'IN_PROCESS'
+                    and a.created_at <= now() - interval '121 hours')
+                  or (c.email = 'emma.clarke@example.com' and a.status = 'NEW'
+                    and a.created_at <= now() - interval '47 hours'))
+      comment: >-
+        Development data: three made-up interviewers and five interviews in every status, for the open applications
+        of Maria Jensen and Emma Clarke (changeset 012) from the two active templates (changeset 010). Each interview
+        copies its template's competencies and questions as InterviewService does. The interviewers cannot log in:
+        their password hash is that of a random value that was never kept. Applied only with the Liquibase context
+        "seed" (local profile). Rows are found by email, role name, template name and status, never by ID. Skipped if
+        a seeded interviewer exists, if Maria Jensen or Emma Clarke already has an interview, if a template is no
+        longer active, was changed in the last five days (its interviews would be older than its last change) or has
+        a question outside its competencies (InterviewService refuses such a template), or if an application is no
+        longer open or younger than the interviews made for it. The rollback deletes every interview of Maria Jensen
+        and Emma Clarke, so it would also delete interviews the developer created for them, and it fails while a
+        seeded interviewer is assigned to another interview.
+      changes:
+        - sql:
+            comment: >-
+              Interviewers, as UserService leaves them: created by an administrator with a temporary password (version
+              0, password change required). Sofia Marin was deactivated a day ago (version 1, earlier tokens invalid),
+              after her last interview.
+            sql: |-
+              insert into app_user (email, first_name, last_name, password_hash, must_change_password,
+                  password_changed_at, tokens_valid_from, failed_login_attempts, active, version, created_at,
+                  updated_at)
+              select v.email, v.first_name, v.last_name,
+                  '{bcrypt}$2a$10$/oVjwSN49lL3WLL2kfQgJ.nTiU2doxNFTxqTX0.DUXTMOluiTbcVO', true,
+                  now() - make_interval(days => 30), now() - make_interval(days => v.tokens_days), 0, v.active,
+                  v.row_version, now() - make_interval(days => 30), now() - make_interval(days => v.tokens_days)
+              from (values
+                  ('jonas.berg@example.com', 'Jonas', 'Berg', true, 0, 30),
+                  ('priya.nair@example.com', 'Priya', 'Nair', true, 0, 30),
+                  ('sofia.marin@example.com', 'Sofia', 'Marin', false, 1, 1)
+              ) as v (email, first_name, last_name, active, row_version, tokens_days)
+        - sql:
+            comment: The INTERVIEWER role, also for the deactivated interviewer.
+            sql: |-
+              insert into app_user_role (user_id, role)
+              select id, 'INTERVIEWER' from app_user
+              where email in ('jonas.berg@example.com', 'priya.nair@example.com', 'sofia.marin@example.com')
+        - sql:
+            comment: >-
+              Interviews, by candidate email, application status, template name and interview status. Row versions as
+              InterviewService leaves them: 0 when created with its time and interviewers, plus 1 for each status
+              change (completed: scheduled, started, completed; in progress: scheduled, started; the cancelled draft:
+              cancelled). Created the given number of hours ago, each at a different time, and inserted in that
+              order, so that the IDs follow the creation times; the preconditions ensure that this is after the
+              template's last change and the application. The template's name, version and duration are copied at
+              creation.
+            sql: |-
+              insert into interview (candidate_id, candidate_application_id, engineering_role_id,
+                  interview_template_id, template_name, template_version, scheduled_at, duration_minutes, status,
+                  version, created_at, updated_at)
+              select c.id, a.id, t.engineering_role_id, t.id, t.name, t.version, v.scheduled_at,
+                  t.duration_minutes, v.status, v.row_version, now() - make_interval(hours => v.created_hours),
+                  coalesce(v.changed_at, now() - make_interval(hours => v.created_hours) + v.changed_after)
+              from (values
+                  ('maria.jensen@example.com', 'IN_PROCESS', 'Technical Screening', 'COMPLETED', 120,
+                      date_trunc('hour', now() - interval '4 days'), 3,
+                      date_trunc('hour', now() - interval '4 days') + interval '30 minutes', null::interval),
+                  ('maria.jensen@example.com', 'IN_PROCESS', 'Senior Developer', 'SCHEDULED', 48,
+                      date_trunc('hour', now() + interval '3 days'), 1, null::timestamptz, interval '10 minutes'),
+                  ('emma.clarke@example.com', 'NEW', 'Senior Developer', 'CANCELLED', 46, null::timestamptz, 1,
+                      null::timestamptz, interval '1 hour'),
+                  ('emma.clarke@example.com', 'NEW', 'Technical Screening', 'IN_PROGRESS', 24,
+                      date_trunc('minute', now() - interval '30 minutes'), 2,
+                      date_trunc('minute', now() - interval '30 minutes'), null::interval),
+                  ('emma.clarke@example.com', 'NEW', 'Senior Developer', 'DRAFT', 12, null::timestamptz, 0,
+                      null::timestamptz, interval '0 minutes')
+              ) as v (email, application_status, template_name, status, created_hours, scheduled_at, row_version,
+                  changed_at, changed_after)
+              join candidate c on c.email = v.email
+              join engineering_role r on r.name = 'Senior Software Developer'
+              join candidate_application a on a.candidate_id = c.id and a.engineering_role_id = r.id
+                  and a.status = v.application_status
+              join interview_template t on t.name = v.template_name and t.engineering_role_id = r.id
+              order by v.created_hours desc
+        - sql:
+            comment: Interviewers, assigned when the interview was created.
+            sql: |-
+              insert into interview_interviewer (interview_id, user_id, assigned_at)
+              select i.id, u.id, i.created_at
+              from (values
+                  ('maria.jensen@example.com', 'Technical Screening', 'COMPLETED', 'sofia.marin@example.com'),
+                  ('maria.jensen@example.com', 'Senior Developer', 'SCHEDULED', 'jonas.berg@example.com'),
+                  ('maria.jensen@example.com', 'Senior Developer', 'SCHEDULED', 'priya.nair@example.com'),
+                  ('emma.clarke@example.com', 'Technical Screening', 'IN_PROGRESS', 'priya.nair@example.com')
+              ) as v (candidate_email, template_name, status, user_email)
+              join candidate c on c.email = v.candidate_email
+              join interview i on i.candidate_id = c.id and i.template_name = v.template_name
+                  and i.status = v.status
+              join app_user u on u.email = v.user_email
+        - sql:
+            comment: >-
+              The copy of the template's competencies, with each competency's name and category at creation, for every
+              interview of the two candidates (they had none before this changeset).
+            sql: |-
+              insert into interview_competency (interview_id, competency_id, competency_name, competency_category,
+                  weight, mandatory, minimum_score, display_order)
+              select i.id, tc.competency_id, co.name, co.category, tc.weight, tc.mandatory, tc.minimum_score,
+                  tc.display_order
+              from interview i
+              join candidate c on c.id = i.candidate_id
+              join interview_template_competency tc on tc.interview_template_id = i.interview_template_id
+              join competency co on co.id = tc.competency_id
+              where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com')
+        - sql:
+            comment: >-
+              The copy of the template's questions: the exact version the template names, with the question's title,
+              type, difficulty and estimated duration at creation.
+            sql: |-
+              insert into interview_question (interview_id, question_id, question_version_id, question_version_number,
+                  competency_id, title, question_type, difficulty, estimated_duration_minutes,
+                  allocated_duration_minutes, question_text, expected_answer, rubric_score_1, rubric_score_2,
+                  rubric_score_3, rubric_score_4, rubric_score_5, practical_scenario, display_order)
+              select i.id, q.id, qv.id, qv.version_number, q.competency_id, q.title, q.question_type, q.difficulty,
+                  q.estimated_duration_minutes, tq.allocated_duration_minutes, qv.question_text, qv.expected_answer,
+                  qv.rubric_score_1, qv.rubric_score_2, qv.rubric_score_3, qv.rubric_score_4, qv.rubric_score_5,
+                  qv.practical_scenario, tq.display_order
+              from interview i
+              join candidate c on c.id = i.candidate_id
+              join interview_template_question tq on tq.interview_template_id = i.interview_template_id
+              join question q on q.id = tq.question_id
+              join question_version qv on qv.id = tq.question_version_id
+              where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com')
+        - sql:
+            comment: The copied questions' follow-up questions, in order.
+            sql: |-
+              insert into interview_question_follow_up (interview_question_id, position, text)
+              select iq.id, f.position, f.text
+              from interview_question iq
+              join interview i on i.id = iq.interview_id
+              join candidate c on c.id = i.candidate_id
+              join question_version_follow_up f on f.question_version_id = iq.question_version_id
+              where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com')
+      rollback:
+        - sql:
+            sql: |-
+              delete from interview_question_follow_up where interview_question_id in (select iq.id
+                  from interview_question iq join interview i on i.id = iq.interview_id
+                  join candidate c on c.id = i.candidate_id
+                  where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com'));
+              delete from interview_question where interview_id in (select i.id from interview i
+                  join candidate c on c.id = i.candidate_id
+                  where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com'));
+              delete from interview_competency where interview_id in (select i.id from interview i
+                  join candidate c on c.id = i.candidate_id
+                  where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com'));
+              delete from interview_interviewer where interview_id in (select i.id from interview i
+                  join candidate c on c.id = i.candidate_id
+                  where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com'));
+              delete from interview where candidate_id in (select id from candidate
+                  where email in ('maria.jensen@example.com', 'emma.clarke@example.com'));
+              delete from refresh_token where user_id in (select id from app_user
+                  where email in ('jonas.berg@example.com', 'priya.nair@example.com', 'sofia.marin@example.com'));
+              delete from app_user_role where user_id in (select id from app_user
+                  where email in ('jonas.berg@example.com', 'priya.nair@example.com', 'sofia.marin@example.com'));
+              delete from app_user
+                  where email in ('jonas.berg@example.com', 'priya.nair@example.com', 'sofia.marin@example.com')
