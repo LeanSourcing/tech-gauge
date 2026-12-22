@@ -735,7 +735,7 @@ Update this section as development progresses.
 | Interviewer screens (Step 32: INT-10; My interviews and the workspace) | Done: `d924c47`; reviewed and checked live (28 of 28); 456 frontend tests passing; browser check by the developer recommended |
 | Interviewer's evaluation backend (Step 33: EVA-02, EVA-03; migration 015) | Done: `6b93b1e`; reviewed and checked live (32 of 32); 865 backend tests passing |
 | HR's evaluations and scoring (Step 34: EVA-04) | Done: `b04fa86`; reviewed and checked live (15 of 15); 894 backend tests passing |
-| Evaluation seed (Step 35: EVA-05; changeset 016, local only) | Implemented, not yet committed or reviewed; 901 backend tests passing |
+| Evaluation seed (Step 35: EVA-05; changeset 016, local only) | Committed (`ad440bf`) and reviewed; review fixes not yet committed; 910 backend tests passing; not yet applied to the developer's database |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

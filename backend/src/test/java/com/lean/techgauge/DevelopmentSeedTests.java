@@ -614,6 +614,8 @@ class DevelopmentSeedTests {
                         + "/evaluations").with(user("test").roles("HR")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.complete").value(true))
+                .andExpect(jsonPath("$.interviewers[*].lastName").value(contains("Berg", "Marin")))
+                .andExpect(jsonPath("$.interviewers[*].progress").value(contains("SUBMITTED", "SUBMITTED")))
                 .andExpect(jsonPath("$.evaluations[*].recommendation").value(contains("NO", "YES")))
                 .andExpect(jsonPath("$.evaluations[*].overallScore").value(contains(2.9, 4.05)))
                 .andExpect(jsonPath("$.competencies[*].combinedScore").value(contains(4.0, 2.5, 4.0)))

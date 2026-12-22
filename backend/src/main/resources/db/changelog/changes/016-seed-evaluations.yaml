@@ -7,14 +7,21 @@ databaseChangeLog:
         - onFail: MARK_RAN
         - onFailMessage: >-
             Maria Jensen's completed interview no longer has only Sofia Marin, Emma Clarke's interview in progress no
-            longer has only Priya Nair, one of them has other competencies than the seeded template's, one of them
-            already has an evaluation, or a seeded interviewer is missing, so the evaluation seed was skipped and
-            marked as run.
+            longer has only Priya Nair, one of them has other competencies, weights or thresholds than the seeded
+            template's or changed in the last 21 minutes, one of them already has an evaluation, or a seeded
+            interviewer is missing or Jonas Berg or Priya Nair is no longer an active interviewer, so the evaluation
+            seed was skipped and marked as run.
         - sqlCheck:
             expectedResult: 3
             sql: |-
               select count(*) from app_user
               where email in ('jonas.berg@example.com', 'priya.nair@example.com', 'sofia.marin@example.com')
+        - sqlCheck:
+            expectedResult: 2
+            sql: |-
+              select count(*) from app_user u
+              where u.email in ('jonas.berg@example.com', 'priya.nair@example.com') and u.active
+                and exists (select 1 from app_user_role r where r.user_id = u.id and r.role = 'INTERVIEWER')
         - sqlCheck:
             expectedResult: 2
             sql: |-
@@ -28,8 +35,11 @@ databaseChangeLog:
                     and (select string_agg(u.email, ',') from interview_interviewer ii
                         join app_user u on u.id = ii.user_id where ii.interview_id = i.id)
                         = 'priya.nair@example.com'))
-                and (select string_agg(ic.competency_name, ',' order by ic.display_order) from interview_competency ic
-                    where ic.interview_id = i.id) = 'Java and JVM,Spring Framework,Database Design'
+                and (select string_agg(ic.competency_name || ':' || ic.weight || ':' || ic.mandatory || ':'
+                        || coalesce(ic.minimum_score::text, '-'), ',' order by ic.display_order)
+                    from interview_competency ic where ic.interview_id = i.id)
+                    = 'Java and JVM:40:true:3,Spring Framework:35:true:3,Database Design:25:false:-'
+                and i.updated_at <= now() - interval '21 minutes'
         - sqlCheck:
             expectedResult: 0
             sql: |-
@@ -46,8 +56,11 @@ databaseChangeLog:
         evaluations start after the interview was completed or started, and Sofia Marin submitted before she was
         deactivated. Applied only with the Liquibase context "seed" (local profile). Rows are found by candidate
         email, template name, interview status, competency name and user email, never by ID. Skipped unless both
-        interviews are as changeset 014 left them and have no evaluation. The rollback deletes every evaluation of
-        Maria Jensen's and Emma Clarke's interviews, also ones the developer created, and Jonas Berg's assignment.
+        interviews are as changeset 014 left them (interviewers, competencies, weights and thresholds, so that the
+        results above hold), last changed at least 21 minutes ago (so that no time is in the future) and without an
+        evaluation, and Jonas Berg and Priya Nair are active interviewers. The rollback deletes every evaluation of
+        Maria Jensen's and Emma Clarke's interviews, also ones the developer created, and Jonas Berg's assignment to
+        the completed interview only when it is the seeded one (dated at the interview's creation).
       changes:
         - sql:
             comment: Jonas Berg joins Maria Jensen's completed interview, assigned when it was created.
@@ -135,4 +148,4 @@ databaseChangeLog:
                   where user_id = (select id from app_user where email = 'jonas.berg@example.com')
                     and interview_id in (select i.id from interview i join candidate c on c.id = i.candidate_id
                       where c.email = 'maria.jensen@example.com' and i.template_name = 'Technical Screening'
-                        and i.status = 'COMPLETED')
+                        and i.status = 'COMPLETED' and i.created_at = interview_interviewer.assigned_at)
