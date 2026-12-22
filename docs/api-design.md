@@ -420,7 +420,13 @@ Implemented (Step 33, INTERVIEWER only; decisions E1-E11 in `backlog.md` under E
 - An interview the caller may not see (a draft, a cancelled one, one they are not assigned to) gives 404, with its evaluation. Every change checks and increments the version (stale: 409).
 - Responses list every competency of the interview in its order, with `score` and `evidence` null when none; `submittedAt` is null for a draft.
 
-Planned (Step 34): HR's `GET /interviews/{interviewId}/evaluations` with who has submitted, the submitted evaluations and the calculated scores and thresholds. HR never sees drafts.
+Implemented (Step 34, HR only; S1-S8 in `backlog.md` under EVA): `GET /interviews/{interviewId}/evaluations` returns, for any interview:
+- `interviewers`: every assigned interviewer by name with `progress` (NOT_STARTED, IN_PROGRESS, SUBMITTED) and `submittedAt`. Drafts are never shown or scored.
+- `evaluations`: the submitted ones in full, with the interviewer's own `overallScore`.
+- `competencies`: in the interview's order, the copied name, weight, mandatory flag and minimum score, each interviewer's `scores`, the mean `combinedScore`, `interviewersDisagree` (2 or more apart), `thresholdMet` (null without a threshold) and `interviewersBelowMinimum`.
+- `overallScore` (from the unrounded means), `mandatoryThresholdsMet` (reported apart from the overall score), and `complete` (false while some interviewers have not submitted: the results are provisional). Scores have two decimals, half up; null without a submitted evaluation.
+- Unknown interview: 404. Users without HR get 403, also when they interview for it; a user with both roles has HR's access. Recommendations are listed per evaluation and never combined; nothing here is a hiring decision.
+- `thresholdMet` is checked on the exact mean: a mean just under the minimum is not met even when `combinedScore` displays as the minimum.
 
 Submitted evaluations cannot be changed. Corrections, if introduced, must be auditable (deferred to the audit chapter).
 

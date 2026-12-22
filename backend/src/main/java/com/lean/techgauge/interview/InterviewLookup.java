@@ -2,8 +2,11 @@ package com.lean.techgauge.interview;
 
 import java.util.Optional;
 
-/** Read access to interviews for other modules, limited to what an assigned interviewer may see. */
+/** Read access to interviews for other modules: never the question content. */
 public interface InterviewLookup {
+
+    /** Any interview, in any status, for HR's view of its evaluations; empty for an unknown interview. */
+    Optional<ScoredInterviewReference> find(Long interviewId);
 
     /**
      * The interview, if the user is assigned to it and it is scheduled, in progress or completed: the interviews the

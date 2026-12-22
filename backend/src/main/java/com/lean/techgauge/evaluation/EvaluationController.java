@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The caller's own evaluations, for assigned interviewers. Another interviewer's evaluation is reported as not found.
- * HR's view of the submitted evaluations follows with the scoring.
+ * HR's view of the submitted evaluations and their results is {@link EvaluationResultsController}.
  */
 @RestController
 @RequestMapping("/api/v1")

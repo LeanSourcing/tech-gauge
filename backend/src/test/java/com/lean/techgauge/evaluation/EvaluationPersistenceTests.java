@@ -31,6 +31,9 @@ class EvaluationPersistenceTests {
     private EvaluationService service;
 
     @Autowired
+    private EvaluationResultsService resultsService;
+
+    @Autowired
     private EntityManagerFactory entityManagerFactory;
 
     private EvaluationTestData data;
@@ -153,6 +156,31 @@ class EvaluationPersistenceTests {
         assertThat(service.get(setup.grace(), id).scores()).hasSize(2);
         // The evaluation and its scores, the interview and its competencies
         assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(4);
+    }
+
+    @Test
+    void readsTheResultsWithABoundedNumberOfQueries() {
+        Long alan = data.user("Alan", "Turing", "INTERVIEWER");
+        Long ada = data.user("Ada", "Byron", "INTERVIEWER");
+        Long many = data.interview(setup, "IN_PROGRESS", List.of(setup.grace(), setup.barbara(), alan, ada));
+        for (Long interviewer : List.of(setup.grace(), setup.barbara(), alan, ada)) {
+            Long id = service.start(interviewer, many).id();
+            service.update(interviewer, id, new UpdateEvaluationRequest(Recommendation.YES, "Good.", null, null,
+                    List.of(new EvaluationScoreRequest(setup.java(), 4, "Evidence."),
+                            new EvaluationScoreRequest(setup.design(), 3, null)),
+                    0L));
+            if (!interviewer.equals(ada)) {
+                service.submit(interviewer, id, new SubmitEvaluationRequest(1L));
+            }
+        }
+        Statistics statistics = statistics();
+
+        EvaluationResultsResponse results = resultsService.results(many);
+
+        assertThat(results.evaluations()).hasSize(3);
+        assertThat(results.interviewers()).hasSize(4);
+        // The interview, its interviewers and competencies, the evaluations with their scores, the users
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(5);
     }
 
     private Statistics statistics() {
