@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-22, against commit `d924c47`.
+**Last synchronized:** 2026-12-22, against commit `6b93b1e`.
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -21,7 +21,7 @@ Priority values: Critical, High, Medium, Low.
 | 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens done as Step 21 (`2ab26a6`); editors done as Step 22 (`4cc0f0e`). Phase 5 Done. |
 | 6 | CAN | Planned on 2026-12-21 (C1-C9); backend done as Step 23 (`2e72ce6`); seed done as Step 24 (`55b45be`); candidate screens done as Step 25 (`9e98694`); application screens done as Step 26 (`6de5dac`). Phase 6 Done; CAN-D deferred (Q-09). |
 | 7 | INT | Planned on 2026-12-21 (I1-I10); backend for HR done (Step 27, `c0b7bdc`, checked live); interviewer backend done (Step 28, `c61f8e9`, checked live); seed done (Step 29, `23e343d`, checked in the developer's database); HR list, details and status screens done (Step 30, `2ac2763`, checked live); HR forms done (Step 31, `5ed3eea`, checked live); interviewer screens done (Step 32, `d924c47`, checked live). Phase 7 Done. |
-| 8 | EVA | Planned on 2026-12-22 (E1-E11, Steps 33-37); interviewer's evaluation backend implemented (Step 33, not yet committed). |
+| 8 | EVA | Planned on 2026-12-22 (E1-E11, Steps 33-37); interviewer's evaluation backend done (Step 33, `6b93b1e`, checked live). |
 | 9-11 | RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
@@ -525,7 +525,7 @@ Not in FRN-05:
 
 ### EVA – Evaluation and scoring (Phase 8)
 
-Status: planned on 2026-12-22; decisions E1-E11 approved by the developer on 2026-12-22 ("approve all as recommended, implement step 33"), including the two open questions of `requirements.md` §9 (E5: submitted evaluations are final; E7: HR sees the submitted evaluations in full). Steps: 33 the interviewer's evaluation backend, 34 the HR backend with the scoring, 35 the seed, 36 the interviewer's evaluation form, 37 the HR results. EVA-01 to EVA-03 implemented in Step 33, not yet committed.
+Status: planned on 2026-12-22; decisions E1-E11 approved by the developer on 2026-12-22 ("approve all as recommended, implement step 33"), including the two open questions of `requirements.md` §9 (E5: submitted evaluations are final; E7: HR sees the submitted evaluations in full). Steps: 33 the interviewer's evaluation backend, 34 the HR backend with the scoring, 35 the seed, 36 the interviewer's evaluation form, 37 the HR results. EVA-01 done; EVA-02 and EVA-03 done: Step 33, commit `6b93b1e`, committed by the developer on 2026-12-22 and checked live.
 
 - E1 Data model (migration 015): `evaluation` (interview, interviewer, status DRAFT or SUBMITTED, recommendation, general feedback, strengths, weaknesses, `submitted_at`, version, created and updated); one per interviewer and interview (unique), no interview sessions. `evaluation_score`: one row per competency of the interview with a score (1-5) or evidence entered (one text, "evidence and observations"); its foreign key points at the interview's copied competency (`interview_competency`), so scoring uses the copied weights and thresholds. Recommendation STRONG_YES, YES, MIXED, NO, STRONG_NO (`database-design.md` §10.3): a recommendation, never a hiring decision.
 - E2 Who and when: only the interview's assigned interviewers; each sees and changes only their own evaluation. Started, changed and submitted while the interview is IN_PROGRESS or COMPLETED (409 while scheduled). An interview the interviewer may not see (draft, cancelled, not assigned, unknown) gives 404, as the workspace does (I12). Interviewers can only be changed before the interview starts, so no evaluation loses its interviewer; the database refuses removing an evaluated interviewer.
@@ -542,8 +542,8 @@ Status: planned on 2026-12-22; decisions E1-E11 approved by the developer on 202
 | ID | Title | Priority | Status | Dependencies |
 |---|---|---|---|---|
 | EVA-01 | Phase 8 design decisions E1-E11 | Critical | 🟢 Done (approved 2026-12-22) | INT |
-| EVA-02 | Migration 015: `evaluation`, `evaluation_score` with FKs, checks, indexes and rollback; `InterviewLookup` | Critical | In Progress (Step 33, not yet committed) | EVA-01 |
-| EVA-03 | Interviewer's evaluation backend: start, mine, get, save draft, submit (E2, E3, E5, E6, E8, E9), with tests (E10) | Critical | In Progress (Step 33, not yet committed) | EVA-02 |
+| EVA-02 | Migration 015: `evaluation`, `evaluation_score` with FKs, checks, indexes and rollback; `InterviewLookup` | Critical | 🟢 Done (Step 33, `6b93b1e`) | EVA-01 |
+| EVA-03 | Interviewer's evaluation backend: start, mine, get, save draft, submit (E2, E3, E5, E6, E8, E9), with tests (E10) | Critical | 🟢 Done (Step 33, `6b93b1e`) | EVA-02 |
 | EVA-04 | HR backend: evaluation status per interviewer, submitted evaluations, scoring and thresholds (E4, E7) | Critical | Planned (Step 34) | EVA-03 |
 | EVA-05 | Development seed: evaluations for the seeded interviews | Medium | Planned (Step 35) | EVA-04 |
 | EVA-06 | Interviewer screen: the evaluation form next to the workspace | Critical | Planned (Step 36) | EVA-03 |
@@ -995,7 +995,7 @@ Ticket breakdown happens when the chapter is the next to start.
   - The developer's interviewer role (I49): INTERVIEWER added to the developer's account in the local database on 2026-12-22, in one transaction as `UserService.replaceRoles` does (role added, version 1 to 2, `updated_at`); roles now HR, INTERVIEWER, TECHNICAL_ADMIN. Checked: the account is offered in `GET /interviews/interviewer-options` (with a temporary HR user, removed afterwards). The role is read from the database on every request; the navigation shows "My interviews" after the next login or token refresh.
   - Browser check by the developer recommended: as HR, add yourself to an interview with "Change interviewers" (for example Maria Jensen's scheduled one), then open "My interviews".
 
-- Step 33 (interviewer's evaluation backend, EVA-02 and EVA-03), not yet committed; reviewed (APPROVED WITH COMMENTS, items fixed).
+- Step 33 (interviewer's evaluation backend, EVA-02 and EVA-03), commit `6b93b1e` ("interviews"), committed by the developer on 2026-12-22. Reviewed (APPROVED WITH COMMENTS, items fixed before the commit). The commit before it, `3754255`, holds only the Step 32 live-check notes; on the first "committed and restarted" Step 33 was still uncommitted and 015 not applied, so the check waited.
   - Migration 015 (`015-create-evaluation-tables.yaml`): `evaluation` and `evaluation_score` (E1, E9), with rollback for the checks.
   - `interview` module: public `InterviewLookup` (`findAssigned`, `lockAssigned`, the latter `FOR SHARE` through `InterviewRepository.findAssignedForShareById`) and `AssignedInterviewReference` (ID, `started` for in progress or completed, competency IDs in order). The evaluation module sees nothing else of interviews.
   - New `evaluation` module: `Evaluation` (with `EvaluationScore` as an element collection), `EvaluationRepository`, `EvaluationService`, `EvaluationController` (`@InterviewerOnly`), requests and responses (E8).
@@ -1012,6 +1012,7 @@ Ticket breakdown happens when the chapter is the next to start.
     - Tests added: a draft saved after the interview is completed; the rule refusing changes while the interview is scheduled. Already covered: an unknown recommendation (400), a change of a submitted evaluation with the current version (409).
     - No change: L5 (the service strips texts before the database's `btrim` checks, which can therefore never refuse its output).
   - Checks after the fixes: `gradlew build` 865 of 865 tests passing (859 before the fixes, 813 before Step 33; evaluation tests: API 29, persistence 16, transactions 6, OpenAPI 1).
+  - After the commit: the developer restarted the backend; changesets `015-create-evaluation-table`, `015-add-evaluation-checks`, `015-create-evaluation-score-table` and `015-add-evaluation-score-checks` EXECUTED at 16:27:17. Check by Claude through Vite on 2026-12-22 with a temporary HR user, two temporary interviewers and four temporary interviews (in progress with both, scheduled, in progress then cancelled, draft), all removed afterwards with their evaluations: 32 of 32 passed. The first run was 31 of 32: the script expected PostgreSQL's boolean as `t` where the text cast gives `true`; corrected and rerun in full on fresh data. Covered: 204 before starting; start (empty draft listing the workspace's competencies in order); a second start, a scheduled interview (409); a draft and an unknown interview (404); another interviewer's evaluation not readable or savable (404) and theirs 204; HR without the role 403 on start, mine and get; score 6 and a competency not of the interview (400 on the field); an incomplete draft saved with the feedback trimmed; the same content keeping the version; a stale version (409 stale-version); an incomplete submit naming what is missing (409); submitting after HR completed the interview, which stayed completed; submitted final (save and submit 409) and still readable; the other interviewer starting their own; a cancelled interview's evaluation 404 for reading and saving and kept unchanged in the database; the database row (interviewer, status, recommendation, submission time, one score row per competency). The seeded interviews were left as found (7:3, 8:2 after the developer's browser change, 9:1, 10:2, 11:4); no evaluations or temporary users remain.
 
 ## 4. Current work
 
@@ -1062,4 +1063,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-Phase 7 (INT) is complete (Steps 27-32). Phase 8 (EVA) is planned (E1-E11, Steps 33-37). Step 33, the interviewer's evaluation backend (EVA-02, EVA-03), is implemented and reviewed, the review items fixed: commit, then the live check. Next: Step 34, the HR backend with the scoring (EVA-04). A browser check of the interview screens (Steps 30-32) by the developer is still recommended. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.
+Phase 7 (INT) is complete (Steps 27-32). Phase 8 (EVA, E1-E11, Steps 33-37): Step 33, the interviewer's evaluation backend, is done (`6b93b1e`, checked live). Next: Step 34, the HR backend with the scoring (EVA-04: evaluation status per interviewer, the submitted evaluations, per-interviewer and combined scores, disagreement flags and mandatory thresholds, E4 and E7). A browser check of the interview screens (Steps 30-32) by the developer is still recommended. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.
