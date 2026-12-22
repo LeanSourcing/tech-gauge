@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-22, against commit `b04fa86`.
+**Last synchronized:** 2026-12-22, against commit `6378221`.
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -21,7 +21,7 @@ Priority values: Critical, High, Medium, Low.
 | 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens done as Step 21 (`2ab26a6`); editors done as Step 22 (`4cc0f0e`). Phase 5 Done. |
 | 6 | CAN | Planned on 2026-12-21 (C1-C9); backend done as Step 23 (`2e72ce6`); seed done as Step 24 (`55b45be`); candidate screens done as Step 25 (`9e98694`); application screens done as Step 26 (`6de5dac`). Phase 6 Done; CAN-D deferred (Q-09). |
 | 7 | INT | Planned on 2026-12-21 (I1-I10); backend for HR done (Step 27, `c0b7bdc`, checked live); interviewer backend done (Step 28, `c61f8e9`, checked live); seed done (Step 29, `23e343d`, checked in the developer's database); HR list, details and status screens done (Step 30, `2ac2763`, checked live); HR forms done (Step 31, `5ed3eea`, checked live); interviewer screens done (Step 32, `d924c47`, checked live). Phase 7 Done. |
-| 8 | EVA | Planned on 2026-12-22 (E1-E11, Steps 33-37); interviewer's evaluation backend done (Step 33, `6b93b1e`, checked live); HR's evaluations and scoring done (Step 34, `b04fa86`, checked live); evaluation seed committed (Step 35, `ad440bf`; review fixes not yet committed, changeset 016 not yet applied locally). |
+| 8 | EVA | Planned on 2026-12-22 (E1-E11, Steps 33-37); interviewer's evaluation backend done (Step 33, `6b93b1e`, checked live); HR's evaluations and scoring done (Step 34, `b04fa86`, checked live); evaluation seed done (Step 35, `ad440bf` and `6378221`, checked live). |
 | 9-11 | RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
@@ -565,7 +565,7 @@ Step 35 (evaluation seed, EVA-05): decisions V1-V6 approved by the developer on 
 | EVA-02 | Migration 015: `evaluation`, `evaluation_score` with FKs, checks, indexes and rollback; `InterviewLookup` | Critical | 🟢 Done (Step 33, `6b93b1e`) | EVA-01 |
 | EVA-03 | Interviewer's evaluation backend: start, mine, get, save draft, submit (E2, E3, E5, E6, E8, E9), with tests (E10) | Critical | 🟢 Done (Step 33, `6b93b1e`) | EVA-02 |
 | EVA-04 | HR backend: evaluation status per interviewer, submitted evaluations, scoring and thresholds (E4, E7) | Critical | 🟢 Done (Step 34, `b04fa86`) | EVA-03 |
-| EVA-05 | Development seed: evaluations for the seeded interviews | Medium | In Progress (Step 35, `ad440bf`; review fixes not yet committed) | EVA-04 |
+| EVA-05 | Development seed: evaluations for the seeded interviews | Medium | Done (Step 35, `ad440bf`, review fixes `6378221`, checked live) | EVA-04 |
 | EVA-06 | Interviewer screen: the evaluation form next to the workspace | Critical | Planned (Step 36) | EVA-03 |
 | EVA-07 | HR screen: results on the interview's details | Critical | Planned (Step 37) | EVA-04 |
 
@@ -1049,7 +1049,7 @@ Ticket breakdown happens when the chapter is the next to start.
   - Checks after the fixes: `gradlew build` 894 of 894 tests passing (889 before the fixes, 865 before Step 34; `EvaluationScoringTests` 17, `EvaluationResultsApiTests` 11).
   - After the commit: the developer restarted the backend (17:11). Check by Claude through Vite on 2026-12-22 with a temporary HR user, two temporary interviewers and two temporary interviews from the seeded "Technical Screening" template (Java 30 and Spring 25, both mandatory with a minimum of 3; four optional competencies), all removed afterwards with their evaluations: 15 of 15 passed. The script recalculated every expected value itself with exact fractions. Covered: before any evaluation both NOT_STARTED and no results; competencies in the interview's order with the copied weights and thresholds; one submitted and one fully scored draft (SUBMITTED and IN_PROGRESS, incomplete, the draft's text absent, provisional results equal to the submitted one); both submitted (complete, evaluations in full by name, recommendations YES and NO kept apart, own overall scores 3.35 and 3.00); every competency's scores, mean, disagreement (5 against 3), threshold (means 2.50 under 3: not met, the interviewer who scored 2 listed below) and the combined overall 3.18 from exactly 3.175 (the half-up boundary) with `mandatoryThresholdsMet` false; completing the interview changing nothing; a cancelled interview keeping its submitted evaluation (4.00); an unknown interview 404; an interviewer 403 without content. The seeded interviews were left as found (7:3, 8:2, 9:1, 10:2, 11:4); no evaluations or temporary users remain.
 
-- Step 35 (evaluation seed, EVA-05), commit `ad440bf` ("interviews"), committed by the developer on 2026-12-22 before the review; the review fixes are not yet committed. Changeset 016 had not run anywhere but in test containers (no `016-seed-evaluations` row in the developer's database), so it could still be changed; the backend must not be restarted before the fixes are committed, or 016 would run in its first form and the changed checksum would then stop the backend.
+- Step 35 (evaluation seed, EVA-05), commit `ad440bf` ("interviews"), committed by the developer on 2026-12-22 before the review; the review fixes are in `6378221` ("interviews"), committed before the restart. Changeset 016 had not run anywhere but in test containers (no `016-seed-evaluations` row in the developer's database), so it could still be changed; the backend must not be restarted before the fixes are committed, or 016 would run in its first form and the changed checksum would then stop the backend.
   - `016-seed-evaluations.yaml` (V1-V4), registered in the master changelog.
   - Tests: `DevelopmentSeedTests` 25 (3 new; two assertions changed because interview 7 now has Berg and Marin), `EvaluationSeedPreconditionTests` 4 (own container).
   - Found by the new tests during implementation: the evaluations were inserted in the order of their offset rather than their creation time, so the newest (Priya Nair's draft) got the lowest ID; now inserted by creation time. A rule in the test (submitted before the interviewer could no longer log in) wrongly applied to active interviewers; now only to deactivated ones.
@@ -1066,6 +1066,11 @@ Ticket breakdown happens when the chapter is the next to start.
     - Docs: I20 names Jonas Berg on the completed interview; `database-design.md` describes changeset 016; V3, V4 and V6 updated.
     - A first failure check for L1 was wrong (it made the precondition fail always, so the weight cases could not fail); rerun comparing only names, as before the fix.
   - Checks after the fixes: `gradlew build` 910 of 910 tests passing (901 before the fixes, 894 before Step 35; `EvaluationSeedPreconditionTests` 13). The four preconditions evaluated read-only on the developer's database give 3, 2, 2 and 0 as expected.
+  - Live check on 2026-12-22 after the restart (9 of 9 passing, through Vite at `http://localhost:5173`, HR as a temporary check user; removed afterwards, with no evaluation other than the seeded ones):
+    - Changeset 016 ran (EXECUTED at 18:20 with the committed checksum); the evaluations are Marin SUBMITTED v2 YES, Berg SUBMITTED v2 NO, Nair DRAFT v1 (Java 4 only), in that ID order; both submissions on 18 and 19 December, before Sofia Marin's deactivation. Interview 7 has Berg and Marin, both assigned at its creation, version still 3; the other interviews unchanged (8 SCHEDULED v2, 9 CANCELLED v1, 10 IN_PROGRESS v2, 11 IN_PROGRESS v4).
+    - HR's results for Maria Jensen's completed interview: complete, Berg and Marin SUBMITTED; NO 2.90 and YES 4.05; Java 4.00 disagreeing and met, Spring 2.50 not met with Jonas Berg below, Database Design 4.00 without a threshold; overall 3.48 next to mandatory thresholds not met; evidence and feedback in full. HR's interview details: Berg available, Marin not.
+    - Emma Clarke's interview: Nair IN_PROGRESS, no evaluations or score, the draft's text not in the response.
+    - The developer's account has no evaluation (V5).
 
 ## 4. Current work
 
@@ -1116,4 +1121,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-Phase 7 (INT) is complete (Steps 27-32). Phase 8 (EVA, Steps 33-37): the backend is done (Steps 33 `6b93b1e` and 34 `b04fa86`, checked live). Step 35, the evaluation seed (EVA-05, V1-V6), is committed (`ad440bf`) and reviewed, the review fixes not yet committed: commit them before restarting the backend, then restart (applies changeset 016) and check the developer's database. Then Step 36, the interviewer's evaluation form (EVA-06). A browser check of the interview screens (Steps 30-32) by the developer is still recommended. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.
+Phase 7 (INT) is complete (Steps 27-32). Phase 8 (EVA, Steps 33-37): the backend and the seed are done (Steps 33 `6b93b1e`, 34 `b04fa86` and 35 `ad440bf`/`6378221`, checked live). Next: Step 36, the interviewer's evaluation form (EVA-06), to be planned; the seeded draft of Priya Nair and the developer's own assignment to Maria Jensen's scheduled interview give data to try it with. Then Step 37, HR's results screen (EVA-07). A browser check of the interview screens (Steps 30-32) by the developer is still recommended. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.
