@@ -1,0 +1,192 @@
+databaseChangeLog:
+  - changeSet:
+      id: 015-create-evaluation-table
+      author: techgauge
+      comment: >-
+        One interviewer's assessment of an interview: a draft until submitted, then final. The interviewer must be
+        assigned to the interview (the foreign key to interview_interviewer), and has at most one evaluation of it.
+      changes:
+        - createTable:
+            tableName: evaluation
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_evaluation
+              - column:
+                  name: interview_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: interviewer_user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: recommendation
+                  type: varchar(20)
+              - column:
+                  name: general_feedback
+                  type: varchar(4000)
+              - column:
+                  name: strengths
+                  type: varchar(2000)
+              - column:
+                  name: weaknesses
+                  type: varchar(2000)
+              - column:
+                  name: submitted_at
+                  type: timestamp with time zone
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: evaluation
+            baseColumnNames: interview_id, interviewer_user_id
+            referencedTableName: interview_interviewer
+            referencedColumnNames: interview_id, user_id
+            constraintName: fk_evaluation_interview_interviewer
+        - addUniqueConstraint:
+            tableName: evaluation
+            columnNames: interview_id, interviewer_user_id
+            constraintName: uq_evaluation_interview_interviewer
+        - addUniqueConstraint:
+            tableName: evaluation
+            columnNames: id, interview_id
+            constraintName: uq_evaluation_id_interview
+        - createIndex:
+            tableName: evaluation
+            indexName: ix_evaluation_interviewer_user
+            columns:
+              - column:
+                  name: interviewer_user_id
+
+  - changeSet:
+      id: 015-add-evaluation-checks
+      author: techgauge
+      comment: >-
+        A submitted evaluation has its submission time, a recommendation and general feedback; a draft has no
+        submission time. Texts are either absent or contain more than whitespace.
+      changes:
+        - sql:
+            sql: >-
+              alter table evaluation
+              add constraint ck_evaluation_status check (status in ('DRAFT', 'SUBMITTED')),
+              add constraint ck_evaluation_recommendation
+                check (recommendation in ('STRONG_YES', 'YES', 'MIXED', 'NO', 'STRONG_NO')),
+              add constraint ck_evaluation_general_feedback check (btrim(general_feedback) <> ''),
+              add constraint ck_evaluation_strengths check (btrim(strengths) <> ''),
+              add constraint ck_evaluation_weaknesses check (btrim(weaknesses) <> ''),
+              add constraint ck_evaluation_submission check (
+                (status = 'DRAFT' and submitted_at is null)
+                or (status = 'SUBMITTED' and submitted_at is not null and recommendation is not null
+                    and general_feedback is not null))
+      rollback:
+        - sql:
+            sql: >-
+              alter table evaluation
+              drop constraint ck_evaluation_status,
+              drop constraint ck_evaluation_recommendation,
+              drop constraint ck_evaluation_general_feedback,
+              drop constraint ck_evaluation_strengths,
+              drop constraint ck_evaluation_weaknesses,
+              drop constraint ck_evaluation_submission
+
+  - changeSet:
+      id: 015-create-evaluation-score-table
+      author: techgauge
+      comment: >-
+        The score and evidence of one competency of the interview, as the interview copied it: the foreign key to
+        interview_competency scores against the copied weights and thresholds. The pair (evaluation_id, interview_id)
+        ensures the competency belongs to the evaluation's interview. A row exists only when a score or evidence was
+        entered; a submitted evaluation has a score for every competency, which the service checks.
+      changes:
+        - createTable:
+            tableName: evaluation_score
+            columns:
+              - column:
+                  name: evaluation_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: interview_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: competency_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: score
+                  type: int
+              - column:
+                  name: evidence
+                  type: varchar(2000)
+        - addPrimaryKey:
+            tableName: evaluation_score
+            columnNames: evaluation_id, competency_id
+            constraintName: pk_evaluation_score
+        - addForeignKeyConstraint:
+            baseTableName: evaluation_score
+            baseColumnNames: evaluation_id, interview_id
+            referencedTableName: evaluation
+            referencedColumnNames: id, interview_id
+            constraintName: fk_evaluation_score_evaluation
+        - addForeignKeyConstraint:
+            baseTableName: evaluation_score
+            baseColumnNames: interview_id, competency_id
+            referencedTableName: interview_competency
+            referencedColumnNames: interview_id, competency_id
+            constraintName: fk_evaluation_score_interview_competency
+        - createIndex:
+            tableName: evaluation_score
+            indexName: ix_evaluation_score_interview_competency
+            columns:
+              - column:
+                  name: interview_id
+              - column:
+                  name: competency_id
+
+  - changeSet:
+      id: 015-add-evaluation-score-checks
+      author: techgauge
+      comment: Scores use the 1-5 scale; a row holds a score, evidence or both.
+      changes:
+        - sql:
+            sql: >-
+              alter table evaluation_score
+              add constraint ck_evaluation_score_score check (score between 1 and 5),
+              add constraint ck_evaluation_score_evidence check (btrim(evidence) <> ''),
+              add constraint ck_evaluation_score_content check (score is not null or evidence is not null)
+      rollback:
+        - sql:
+            sql: >-
+              alter table evaluation_score
+              drop constraint ck_evaluation_score_score,
+              drop constraint ck_evaluation_score_evidence,
+              drop constraint ck_evaluation_score_content

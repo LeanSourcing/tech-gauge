@@ -464,55 +464,35 @@ The interview's copy of the template's questions (named `interview_question_snap
 
 ## 10. Evaluation
 
+Implemented in migration 015 (Step 33; decisions E1-E11 in `backlog.md` under EVA).
+
 ### 10.1 EVALUATION
 
-Represents an individual interviewer's assessment.
+One interviewer's assessment of an interview.
 
-Suggested fields:
-- id
-- interview_id
-- interviewer_user_id
-- status
-- overall_recommendation
-- general_feedback
-- strengths
-- weaknesses
-- submitted_at
-- created_at
-- updated_at
+`id`, `interview_id`, `interviewer_user_id`, `status` (DRAFT or SUBMITTED), `recommendation` (optional in a draft), `general_feedback` (4000, optional in a draft), `strengths` (2000, optional), `weaknesses` (2000, optional), `submitted_at`, `version`, `created_at`, `updated_at`.
 
-An interviewer should have one primary evaluation per interview unless the business process explicitly requires multiple evaluation sessions.
+- Unique (interview, interviewer): one evaluation per interviewer and interview; there are no interview sessions.
+- Foreign key (interview, interviewer) to `interview_interviewer`: only assigned interviewers evaluate, and an evaluated interviewer cannot be removed.
+- Unique (id, interview) for the score rows' foreign key; index on the interviewer.
+- Checks: the status and recommendation values; texts absent or not blank; a draft has no `submitted_at`; a submitted evaluation has `submitted_at`, a recommendation and general feedback.
 
 ### 10.2 EVALUATION_SCORE
 
-Stores individual competency assessments.
+The score and evidence of one competency of the interview, as the interview copied it.
 
-Suggested fields:
-- id
-- evaluation_id
-- interview_competency_snapshot_id
-- score
-- feedback
-- evidence
-- created_at
-- updated_at
+`evaluation_id`, `interview_id`, `competency_id`, `score` (1-5), `evidence` (2000, "evidence and observations").
 
-Score range: 1–5.
+- Primary key (evaluation, competency).
+- Foreign key (evaluation, interview) to `evaluation`, and (interview, competency) to `interview_competency`: a score belongs to a competency of its evaluation's interview, and scoring uses the copied weights and thresholds.
+- A row exists only when a score or evidence was entered (check). A submitted evaluation has a score for every competency of the interview; spanning rows, this is checked by the service.
+- Checks: the score range, evidence absent or not blank.
 
-Database constraints and backend validation should reject values outside the allowed range.
+### 10.3 Recommendations
 
-### 10.3 EVALUATION_RECOMMENDATION
+STRONG_YES, YES, MIXED, NO, STRONG_NO. These values are recommendations, not automatic hiring decisions. A configurable vocabulary is deferred.
 
-Initial recommendation values may include:
-- STRONG_YES
-- YES
-- MIXED
-- NO
-- STRONG_NO
-
-These values are recommendations, not automatic hiring decisions.
-
-The final vocabulary can be configured.
+Calculated scores (per interviewer, per competency, overall, thresholds) are calculated from these tables when read (Step 34), not stored.
 
 ## 11. Reporting and Audit
 
@@ -651,10 +631,10 @@ Rules:
 
 - Whether question content should be versioned using relational version tables or another model.
 - Whether candidates can participate in multiple recruitment processes.
-- Whether interview sessions should be separate from interviews.
+- Whether interview sessions should be separate from interviews. Resolved on 2026-12-22: no sessions; one evaluation per interviewer and interview (EVA E1).
 - Whether interview notes need field-level or separate-table access restrictions.
 - Whether candidate CVs are stored externally or in the application.
-- Whether evaluation corrections require immutable revision records.
+- Whether evaluation corrections require immutable revision records. Deferred to the audit chapter: submitted evaluations are final until then (EVA E5).
 - Whether soft deletion is required for specific entities.
 - Exact data retention and anonymization policies.
 

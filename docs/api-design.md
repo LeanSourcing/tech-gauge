@@ -403,26 +403,26 @@ Implemented in Step 28 (INT decisions I11-I18 in `backlog.md`). Read-only.
 ### 5.11 Evaluations
 
 ```text
-GET    /api/v1/interviews/{interviewId}/evaluations
-GET    /api/v1/evaluations/{evaluationId}
 POST   /api/v1/interviews/{interviewId}/evaluations
+GET    /api/v1/interviews/{interviewId}/evaluations/mine
+GET    /api/v1/evaluations/{evaluationId}
 PUT    /api/v1/evaluations/{evaluationId}
 POST   /api/v1/evaluations/{evaluationId}/submit
+GET    /api/v1/interviews/{interviewId}/evaluations
 ```
 
-Evaluation creation should support:
-- Competency scores.
-- Feedback.
-- Evidence.
-- Strengths.
-- Weaknesses.
-- Overall recommendation.
+Implemented (Step 33, INTERVIEWER only; decisions E1-E11 in `backlog.md` under EVA):
+- `POST .../evaluations` starts the caller's evaluation as an empty draft (201 with `Location`). Only once per interviewer and interview (409), and only while the interview is in progress or completed (409 while scheduled).
+- `GET .../evaluations/mine` returns the caller's evaluation of the interview, or 204 No Content when it is not started.
+- `GET /evaluations/{id}` returns the caller's own evaluation; another interviewer's is 404.
+- `PUT /evaluations/{id}` replaces the whole draft: `recommendation` (STRONG_YES, YES, MIXED, NO, STRONG_NO), `generalFeedback` (4000), `strengths` (2000), `weaknesses` (2000), `scores` (at most 50 of `competencyId`, `score` 1-5, `evidence` 2000; each competency of the interview at most once) and `version`. Every field but `version` may be left out; omitted ones are cleared and blank texts are stored as none. Saving the same content again keeps the version.
+- `POST /evaluations/{id}/submit` with `version` submits the evaluation as last saved. It needs a score for every competency, a recommendation and general feedback (409 naming what is missing) and makes the evaluation final: changing or submitting it again gives 409.
+- An interview the caller may not see (a draft, a cancelled one, one they are not assigned to) gives 404, with its evaluation. Every change checks and increments the version (stale: 409).
+- Responses list every competency of the interview in its order, with `score` and `evidence` null when none; `submittedAt` is null for a draft.
 
-The submit operation must validate required information and the interviewer's assignment.
+Planned (Step 34): HR's `GET /interviews/{interviewId}/evaluations` with who has submitted, the submitted evaluations and the calculated scores and thresholds. HR never sees drafts.
 
-Submitted evaluations should be protected against unauthorized modification.
-
-If corrections are allowed, they must be auditable.
+Submitted evaluations cannot be changed. Corrections, if introduced, must be auditable (deferred to the audit chapter).
 
 ### 5.12 Reports
 

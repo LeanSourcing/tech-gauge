@@ -1,11 +1,13 @@
 package com.lean.techgauge.interview;
 
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -47,6 +49,22 @@ interface InterviewRepository extends JpaRepository<Interview, Long> {
               and i.status in :statuses
             """)
     Optional<Interview> findAssignedById(
+            @Param("id") Long id,
+            @Param("userId") Long userId,
+            @Param("statuses") Collection<InterviewStatus> statuses);
+
+    /**
+     * Like {@link #findAssignedById}, and locks the interview for share: changing its status or interviewers updates
+     * its row, so such a change waits until the caller's transaction ends.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("""
+            select i from Interview i
+            where i.id = :id
+              and :userId member of i.interviewerIds
+              and i.status in :statuses
+            """)
+    Optional<Interview> findAssignedForShareById(
             @Param("id") Long id,
             @Param("userId") Long userId,
             @Param("statuses") Collection<InterviewStatus> statuses);

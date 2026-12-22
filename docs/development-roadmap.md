@@ -383,6 +383,8 @@ Implement the central interview workflow.
 
 ## 11. Phase 8 – Evaluation and Scoring
 
+The design decisions (E1-E11) and tickets (EVA-01 to EVA-07) are in `backlog.md` under EVA. Steps: 33 the interviewer's evaluation backend (implemented), 34 the HR backend with the scoring, 35 the seed, 36 the interviewer's evaluation form, 37 the HR results.
+
 ### Goal
 
 Allow interviewers to evaluate candidates consistently.
@@ -731,6 +733,7 @@ Update this section as development progresses.
 | HR interview screens (Step 30: INT-09; list, details, status) | Done: `2ac2763`; reviewed and checked live (38 of 38); 395 frontend tests passing; browser check by the developer recommended |
 | HR interview forms (Step 31: INT-11; schedule, edit time, interviewers) | Done: `5ed3eea`; reviewed and checked live (33 of 33); 433 frontend tests passing; browser check by the developer recommended |
 | Interviewer screens (Step 32: INT-10; My interviews and the workspace) | Done: `d924c47`; reviewed and checked live (28 of 28); 456 frontend tests passing; browser check by the developer recommended |
+| Interviewer's evaluation backend (Step 33: EVA-02, EVA-03; migration 015) | Implemented and reviewed, not yet committed; 865 backend tests passing |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

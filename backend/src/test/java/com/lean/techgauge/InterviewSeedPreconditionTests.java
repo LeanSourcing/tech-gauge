@@ -37,10 +37,14 @@ class InterviewSeedPreconditionTests {
 
     @BeforeEach
     void rollBackTheInterviewSeed() throws Exception {
-        // Changeset 014 is the last one applied, run or skipped
-        if (lastChangeSet().startsWith("014-seed-interviews ")) {
+        // Rolls back changeset 014, run or skipped, with the changesets applied after it
+        int fromTheSeed = jdbcTemplate.queryForObject("""
+                select count(*) from databasechangelog
+                where orderexecuted >= (select orderexecuted from databasechangelog where id = '014-seed-interviews')
+                """, Integer.class);
+        if (fromTheSeed > 0) {
             run(new CommandScope(RollbackCountCommandStep.COMMAND_NAME)
-                    .addArgumentValue(RollbackCountCommandStep.COUNT_ARG, 1));
+                    .addArgumentValue(RollbackCountCommandStep.COUNT_ARG, fromTheSeed));
         }
         assertThat(jdbcTemplate.queryForObject(
                 "select count(*) from databasechangelog where id = '014-seed-interviews'", Integer.class)).isZero();
@@ -51,7 +55,7 @@ class InterviewSeedPreconditionTests {
     void appliesTheSeedWhenNothingChanged() throws Exception {
         update();
 
-        assertThat(lastChangeSet()).isEqualTo("014-seed-interviews EXECUTED");
+        assertThat(seedChangeSet()).isEqualTo("014-seed-interviews EXECUTED");
         assertThat(seededRows()).isEqualTo("5 3");
     }
 
@@ -66,7 +70,7 @@ class InterviewSeedPreconditionTests {
                     + "where name = 'Technical Screening'");
         }
 
-        assertThat(lastChangeSet()).isEqualTo("014-seed-interviews MARK_RAN");
+        assertThat(seedChangeSet()).isEqualTo("014-seed-interviews MARK_RAN");
         assertThat(seededRows()).isEqualTo("0 0");
     }
 
@@ -88,7 +92,7 @@ class InterviewSeedPreconditionTests {
             jdbcTemplate.update("update question set competency_id = ? where id = ?", competency, question);
         }
 
-        assertThat(lastChangeSet()).isEqualTo("014-seed-interviews MARK_RAN");
+        assertThat(seedChangeSet()).isEqualTo("014-seed-interviews MARK_RAN");
         assertThat(seededRows()).isEqualTo("0 0");
     }
 
@@ -106,7 +110,7 @@ class InterviewSeedPreconditionTests {
                     + " and recruitment_reference is not null", "WITHDRAWN");
         }
 
-        assertThat(lastChangeSet()).isEqualTo("014-seed-interviews MARK_RAN");
+        assertThat(seedChangeSet()).isEqualTo("014-seed-interviews MARK_RAN");
         assertThat(seededRows()).isEqualTo("0 0");
     }
 
@@ -125,9 +129,10 @@ class InterviewSeedPreconditionTests {
         }
     }
 
-    private String lastChangeSet() {
+    /** How the seed changeset was applied; the changesets after it do not matter here. */
+    private String seedChangeSet() {
         return jdbcTemplate.queryForObject(
-                "select id || ' ' || exectype from databasechangelog order by orderexecuted desc limit 1",
+                "select id || ' ' || exectype from databasechangelog where id = '014-seed-interviews'",
                 String.class);
     }
 

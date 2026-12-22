@@ -534,12 +534,12 @@ The following decisions should be finalized before implementing the correspondin
 
 - Which OIDC/SSO provider will be used? Resolved on 2026-12-18: none for now; TechGauge manages its own accounts (see §4.1).
 - Can users have multiple application roles? Resolved on 2026-12-18: yes.
-- Can interviewers edit submitted evaluations?
-- What is the approval process for evaluation corrections?
-- Can an interview have multiple interview sessions?
+- Can interviewers edit submitted evaluations? Resolved on 2026-12-22: no; a submitted evaluation is final (EVA E5 in `backlog.md`).
+- What is the approval process for evaluation corrections? Deferred on 2026-12-22 to the audit chapter; there are no corrections until then (EVA E5).
+- Can an interview have multiple interview sessions? Resolved on 2026-12-22: no; one evaluation per interviewer and interview (EVA E1).
 - What is the exact candidate retention period? Still open (Q-09 in `backlog.md`); candidates are not deleted until it is decided.
 - Which candidate information is mandatory? Resolved on 2026-12-21: the full name and email; phone, profile reference and internal notes are optional (CAN C2 in `backlog.md`).
-- Should HR see aggregated scores, detailed interviewer feedback or both?
+- Should HR see aggregated scores, detailed interviewer feedback or both? Resolved on 2026-12-22: both, for submitted evaluations only (EVA E7).
 - Should question and template changes require approval?
 - Which PDF report format is required?
 - What is the final seniority taxonomy?
