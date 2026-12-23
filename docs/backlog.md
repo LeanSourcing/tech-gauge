@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-22, against commit `4a8cb82`.
+**Last synchronized:** 2026-12-23, against commit `a99c85d`.
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -21,7 +21,7 @@ Priority values: Critical, High, Medium, Low.
 | 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens done as Step 21 (`2ab26a6`); editors done as Step 22 (`4cc0f0e`). Phase 5 Done. |
 | 6 | CAN | Planned on 2026-12-21 (C1-C9); backend done as Step 23 (`2e72ce6`); seed done as Step 24 (`55b45be`); candidate screens done as Step 25 (`9e98694`); application screens done as Step 26 (`6de5dac`). Phase 6 Done; CAN-D deferred (Q-09). |
 | 7 | INT | Planned on 2026-12-21 (I1-I10); backend for HR done (Step 27, `c0b7bdc`, checked live); interviewer backend done (Step 28, `c61f8e9`, checked live); seed done (Step 29, `23e343d`, checked in the developer's database); HR list, details and status screens done (Step 30, `2ac2763`, checked live); HR forms done (Step 31, `5ed3eea`, checked live); interviewer screens done (Step 32, `d924c47`, checked live). Phase 7 Done. |
-| 8 | EVA | Planned on 2026-12-22 (E1-E11, Steps 33-37); interviewer's evaluation backend done (Step 33, `6b93b1e`, checked live); HR's evaluations and scoring done (Step 34, `b04fa86`, checked live); evaluation seed done (Step 35, `ad440bf` and `6378221`, checked live); interviewer's evaluation form done (Step 36, `172b71a`, checked live); HR's results screen done (Step 37, `4a8cb82`, checked live). Phase 8 Done. Follow-up: the workspace as steps with inline scores (Step 38, EVA-08) implemented and reviewed, not yet committed. |
+| 8 | EVA | Planned on 2026-12-22 (E1-E11, Steps 33-37); interviewer's evaluation backend done (Step 33, `6b93b1e`, checked live); HR's evaluations and scoring done (Step 34, `b04fa86`, checked live); evaluation seed done (Step 35, `ad440bf` and `6378221`, checked live); interviewer's evaluation form done (Step 36, `172b71a`, checked live); HR's results screen done (Step 37, `4a8cb82`, checked live). Phase 8 Done. Follow-up: the workspace as steps with inline scores done (Step 38, `a99c85d`, checked live). |
 | 9-11 | RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
@@ -605,7 +605,7 @@ Step 38 (the workspace as steps, EVA-08): decisions W1-W10 approved by the devel
 | EVA-05 | Development seed: evaluations for the seeded interviews | Medium | Done (Step 35, `ad440bf`, review fixes `6378221`, checked live) | EVA-04 |
 | EVA-06 | Interviewer screen: the evaluation form next to the workspace | Critical | Done (Step 36, `172b71a`, checked live) | EVA-03 |
 | EVA-07 | HR screen: results on the interview's details | Critical | Done (Step 37, `4a8cb82`, checked live) | EVA-04 |
-| EVA-08 | Interviewer's workspace as steps: the scores next to the questions, saving on a change of step (W1-W10) | High | Implemented and reviewed (Step 38), not yet committed | EVA-06 |
+| EVA-08 | Interviewer's workspace as steps: the scores next to the questions, saving on a change of step (W1-W10) | High | Done (Step 38, `a99c85d`, checked live) | EVA-06 |
 
 ### Later chapters (not started)
 
@@ -1158,7 +1158,7 @@ Ticket breakdown happens when the chapter is the next to start.
     - Emma Clarke's interview: Priya Nair in progress, nothing submitted, no draft text in the response. The cancelled interview: no interviewers, nothing submitted. An unknown interview: 404. The evaluations unchanged.
     - Not checked here: the screen itself in a browser (the developer can open Maria Jensen's completed interview under Interviews).
 
-- Step 38 (the workspace as steps, EVA-08), implemented on 2026-12-22 and reviewed on 2026-12-23, not yet committed.
+- Step 38 (the workspace as steps, EVA-08), commit `a99c85d` ("interviews", with the review fixes and the docs), committed by the developer on 2026-12-23.
   - `features/evaluation/components`: `useEvaluation.ts`, `EvaluationProvider.tsx`, `EvaluationStatus.tsx`, `CompetencyScore.tsx`, `EvaluationSummary.tsx`, `SaveBar.tsx`, `useEvaluationForm.ts` rewritten; `EvaluationSection.tsx` removed. `features/interview`: `components/WorkspaceStepper.tsx`, `InterviewWorkspacePage` as steps, styles. Both test backends can hold or delay a request.
   - Tests: `EvaluationSteps.test.tsx` 21 (replacing `EvaluationSection.test.tsx`, 20); `InterviewWorkspace.test.tsx` 26.
   - Failure checks (each restored and verified with `cmp`): no save on a change of step (6 failures), the typed changes replaced by the saved content (2), no waiting for a running save (1), the last message cleared by a change of step without changes (1), no focus on a change of step (2), the save errors without links to their steps (1), saving in the background while a stale version is shown (1).
@@ -1171,6 +1171,12 @@ Ticket breakdown happens when the chapter is the next to start.
     - Failure checks (each restored and verified with `cmp`): the start kept after loading again (1 failure), "Draft saved." after every save (1), a refused save sent again (1), the unknown step kept in the address (1), a submission not waiting for a running save (2).
     - Docs: F6 and F8 of Step 36 say that Step 38 replaced the section and its tests.
   - Checks after the fixes: 499 frontend tests passing (496 before the fixes; `EvaluationSteps.test.tsx` 24, `InterviewWorkspace.test.tsx` 26), also with `TZ=America/New_York` and `TZ=Asia/Kolkata`; `npm run build` passing; `npm run lint:docker` 0 warnings and 0 errors.
+  - Live check on 2026-12-23 after the restart (22 of 22 passing, through Vite at `http://localhost:5173`, with temporary check users and two interviews they were given; all removed afterwards, by the IDs the check created, so that the developer's own interview 34 and its evaluation stayed as they were):
+    - Vite serves the stepper ("Interview steps", `aria-current="step"`), the page with the provider, the save bar and the save on a change of step, the form state with the queued saves and the refused content, the styles with the room above the sticky bar; the old `EvaluationSection.tsx` is gone.
+    - The workspace has what the steps need: the competencies in order and every question with a listed competency (no "Other questions" step for the seeded template).
+    - The requests the steps make: a scheduled interview refuses a start; not started gives 204; a start gives an empty draft (version 0) with one entry per competency in step order; the save on leaving the first competency gives version 1; the queued save with the new version gives version 2 with the text stripped; the same content keeps the version; an old version gives the stale-version type; too long evidence gives 400 on `scores[1].evidence` (the save bar links it to the second competency's step) and too long general feedback on `generalFeedback` (Summary); an incomplete submission gives 409; saving first and then submitting with the new version gives SUBMITTED; a submitted evaluation cannot be changed.
+    - Access: the other interviewer gets 404 for the evaluation; HR sees one submitted and one not started. The seeded evaluations unchanged.
+    - Not checked here: the screen itself in a browser, the sticky save bar's room above a focused field in particular (the developer can open Emma Clarke's interview in progress, or their own interview 34, under My interviews).
 
 ## 4. Current work
 
@@ -1221,4 +1227,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-Phase 8 (EVA) is complete (Steps 33-37: `6b93b1e`, `b04fa86`, `ad440bf`/`6378221`, `172b71a`, `4a8cb82`, each checked live). Step 38 (EVA-08, the workspace as steps) is implemented and reviewed, with the review fixes; it waits for the commit and a live check (and a look in the browser by the developer, for the sticky save bar in particular). Then Step 39, optional per-question scores and notes that never feed the scoring, to be planned in detail. After that: Phase 9, reporting (RPT), to be planned: the structured interview report for HR and hiring managers (`requirements.md` §4.10), the hiring manager's access, and recording the final human decision (deferred in S8). A browser check of the interview and evaluation screens (Steps 30-32, 36 and 37) by the developer is still recommended. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.
+Phase 8 (EVA) is complete (Steps 33-37: `6b93b1e`, `b04fa86`, `ad440bf`/`6378221`, `172b71a`, `4a8cb82`, each checked live). Step 38 (EVA-08, the workspace as steps) is done (`a99c85d`, checked live); a look in the browser by the developer is still recommended, for the sticky save bar in particular. Then Step 39, optional per-question scores and notes that never feed the scoring, to be planned in detail. After that: Phase 9, reporting (RPT), to be planned: the structured interview report for HR and hiring managers (`requirements.md` §4.10), the hiring manager's access, and recording the final human decision (deferred in S8). A browser check of the interview and evaluation screens (Steps 30-32, 36 and 37) by the developer is still recommended. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.
