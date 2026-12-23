@@ -100,7 +100,11 @@ function summary({ templateVersion: _version, competencies: _competencies, quest
  * An in-memory backend for the interviewer endpoints: INTERVIEWER only (403 otherwise), assigned and visible
  * interviews only (404 otherwise, as for an unknown ID). `override` answers a request instead, when it returns one.
  */
-export function backend(roles: ApplicationRole[] = ['INTERVIEWER'], override: (request: RecordedRequest) => Response | undefined = () => undefined) {
+export function backend(
+  roles: ApplicationRole[] = ['INTERVIEWER'],
+  // A promise answers later, to test what is shown while a request runs
+  override: (request: RecordedRequest) => Response | Promise<Response> | undefined = () => undefined,
+) {
   const stored = new Map(workspaces().map((item) => [item.id, item]))
   const stub = stubFetch((request) => {
     if (request.path === '/api/v1/auth/refresh') {

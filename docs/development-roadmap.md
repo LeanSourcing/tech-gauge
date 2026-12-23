@@ -383,7 +383,7 @@ Implement the central interview workflow.
 
 ## 11. Phase 8 – Evaluation and Scoring
 
-The design decisions (E1-E11) and tickets (EVA-01 to EVA-07) are in `backlog.md` under EVA. Steps: 33 the interviewer's evaluation backend (done, `6b93b1e`), 34 the HR backend with the scoring (done, `b04fa86`), 35 the seed (done), 36 the interviewer's evaluation form (done, `172b71a`), 37 the HR results (implemented).
+The design decisions (E1-E11) and tickets (EVA-01 to EVA-07) are in `backlog.md` under EVA. Steps: 33 the interviewer's evaluation backend (done, `6b93b1e`), 34 the HR backend with the scoring (done, `b04fa86`), 35 the seed (done), 36 the interviewer's evaluation form (done, `172b71a`), 37 the HR results (done, `4a8cb82`). Phase 8 is complete. Follow-ups: 38 the interviewer's workspace as steps with the scores next to the questions (EVA-08, W1-W10; implemented and reviewed, not yet committed), 39 optional per-question scores and notes (to be planned).
 
 ### Goal
 
@@ -737,7 +737,8 @@ Update this section as development progresses.
 | HR's evaluations and scoring (Step 34: EVA-04) | Done: `b04fa86`; reviewed and checked live (15 of 15); 894 backend tests passing |
 | Evaluation seed (Step 35: EVA-05; changeset 016, local only) | Done (`ad440bf`, review fixes `6378221`); 910 backend tests passing; checked live on 2026-12-22 (9 of 9) |
 | Interviewer's evaluation form (Step 36: EVA-06; frontend only) | Done (`172b71a`); 478 frontend tests passing; checked live on 2026-12-22 (16 of 16) |
-| HR's evaluation results (Step 37: EVA-07; frontend only) | Implemented and reviewed (fixes included), not yet committed; 492 frontend tests passing |
+| HR's evaluation results (Step 37: EVA-07; frontend only) | Done (`4a8cb82`); 492 frontend tests passing; checked live on 2026-12-22 (13 of 13) |
+| Workspace as steps (Step 38: EVA-08; frontend only) | Implemented and reviewed, with the fixes; 499 frontend tests passing; commit and live check pending |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

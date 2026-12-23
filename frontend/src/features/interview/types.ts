@@ -425,7 +425,12 @@ export function questionsByCompetency(workspace: Pick<InterviewWorkspace, 'compe
   return { groups, others }
 }
 
-/** The anchor of a question in the workspace, for the contents list. */
+/** The address of a workspace step (W1), relative to the workspace: `overview`, a competency's ID, `others` or `summary`. */
+export function stepSearch(step: string | number): string {
+  return `?step=${encodeURIComponent(step)}`
+}
+
+/** The anchor of a question in the workspace. */
 export function questionAnchor(question: Pick<WorkspaceQuestion, 'questionId'>): string {
   return `question-${question.questionId}`
 }

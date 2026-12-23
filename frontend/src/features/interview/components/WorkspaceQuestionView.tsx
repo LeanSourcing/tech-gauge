@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { DIFFICULTY_LABELS, TYPE_LABELS } from '../../../shared/domain/questionMetadata'
 import styles from '../../../shared/styles/pages.module.css'
 import interviewStyles from '../interview.module.css'
@@ -5,9 +6,10 @@ import { questionAnchor, type WorkspaceQuestion } from '../types'
 
 /**
  * One question of the workspace with its full content, all shown at once (I46): text, expected answer, the rubric
- * for the scores 1 to 5, practical scenario and follow-ups. `number` is its place in the interview.
+ * for the scores 1 to 5, practical scenario and follow-ups. `number` is its place in the interview. Memoized: the
+ * workspace renders again on every change of the draft, the questions never change (review of Step 38).
  */
-export function WorkspaceQuestionView({ question, number }: { question: WorkspaceQuestion; number: number }) {
+export const WorkspaceQuestionView = memo(function WorkspaceQuestionView({ question, number }: { question: WorkspaceQuestion; number: number }) {
   const minutes = question.allocatedDurationMinutes ?? question.estimatedDurationMinutes
   return (
     <section id={questionAnchor(question)} className={interviewStyles.question} aria-labelledby={`${questionAnchor(question)}-title`}>
@@ -58,4 +60,4 @@ export function WorkspaceQuestionView({ question, number }: { question: Workspac
       )}
     </section>
   )
-}
+})

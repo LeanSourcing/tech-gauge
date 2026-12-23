@@ -45,6 +45,8 @@ export function evaluationBackend(
     evaluations?: Record<number, (workspace: InterviewWorkspace) => Evaluation>
     /** Answers a request instead, when it returns a response. */
     override?: (request: RecordedRequest) => Response | undefined
+    /** Holds a request until the promise resolves, then answers it with the backend's rules, when it returns one. */
+    delay?: (request: RecordedRequest) => Promise<void> | undefined
   } = {},
 ) {
   const roles = options.roles ?? ['INTERVIEWER']
@@ -59,7 +61,11 @@ export function evaluationBackend(
     if (answer || !request.path.includes('/evaluations')) {
       return answer
     }
-    return roles.includes('INTERVIEWER') ? handle(request) : problemResponse(403, 'Access denied.')
+    if (!roles.includes('INTERVIEWER')) {
+      return problemResponse(403, 'Access denied.')
+    }
+    const held = options.delay?.(request)
+    return held ? held.then(() => handle(request)) : handle(request)
   })
   const interview = (id: number) => {
     const found = workspaces.stored.get(id)

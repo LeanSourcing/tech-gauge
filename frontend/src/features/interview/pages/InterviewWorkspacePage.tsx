@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { useEffect, useEffectEvent, useRef } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '../../../shared/api/problem'
 import { DateTime } from '../../../shared/components/DateTime'
 import { ErrorState } from '../../../shared/components/ErrorState'
@@ -8,18 +9,26 @@ import { CATEGORY_LABELS } from '../../../shared/domain/competencyCategory'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { useIdParam } from '../../../shared/hooks/useIdParam'
 import styles from '../../../shared/styles/pages.module.css'
-import { EVALUATION_ANCHOR, EvaluationSection } from '../../evaluation/components/EvaluationSection'
+import { CompetencyScore } from '../../evaluation/components/CompetencyScore'
+import { EvaluationProvider } from '../../evaluation/components/EvaluationProvider'
+import { EvaluationStatus } from '../../evaluation/components/EvaluationStatus'
+import { EvaluationSummary } from '../../evaluation/components/EvaluationSummary'
+import { SaveBar } from '../../evaluation/components/SaveBar'
+import { useEvaluation, type EvaluationState, type StepHref } from '../../evaluation/components/useEvaluation'
+import { missingForSubmission, type EvaluatedCompetency } from '../../evaluation/types'
 import { getWorkspace } from '../api'
 import { WorkspaceQuestionView } from '../components/WorkspaceQuestionView'
+import { WorkspaceStepper, type WorkspaceStep } from '../components/WorkspaceStepper'
 import interviewStyles from '../interview.module.css'
 import {
   fullName,
   INTERVIEW_STATUS_LABELS,
   INTERVIEW_STATUS_TONES,
-  questionAnchor,
   questionsByCompetency,
+  stepSearch,
   type InterviewCompetency,
   type InterviewWorkspace,
+  type WorkspaceQuestion,
 } from '../types'
 
 function competencySummary(competency: InterviewCompetency): string {
@@ -29,10 +38,13 @@ function competencySummary(competency: InterviewCompetency): string {
   return `${CATEGORY_LABELS[competency.category]} · weight ${competency.weight}% · ${mandatory}`
 }
 
+const stepHref: StepHref = stepSearch
+
 /**
- * Assigned interviewers only: the interview with the full content of its questions, grouped by competency, read-only
- * (I46, I47), followed by the caller's own evaluation (EVA-06). Starting and completing stay with HR. Any interview the
- * caller may not see is answered with 404.
+ * Assigned interviewers only: the interview as steps (W1-W10). The overview with the details and the evaluation's
+ * status; one step per competency with its questions in full (I46, I47) and the interviewer's score at the end; other
+ * questions, if any; the summary with the recommendation, the texts and the submission. The step is in the address.
+ * Starting and completing the interview stay with HR. Any interview the caller may not see is answered with 404.
  */
 export function InterviewWorkspacePage() {
   const id = useIdParam()
@@ -55,18 +67,137 @@ export function InterviewWorkspacePage() {
       ) : (
         loaded.status === 'error' && <ErrorState error={loaded.error} onRetry={loaded.reload} />
       )}
-      {!workspace ? loaded.status !== 'error' && <LoadingState label="Loading the interview" /> : <Workspace workspace={workspace} />}
+      {!workspace ? (
+        loaded.status !== 'error' && <LoadingState label="Loading the interview" />
+      ) : (
+        <EvaluationProvider
+          // Each interview starts afresh, its draft included
+          key={workspace.id}
+          interviewId={workspace.id}
+          status={workspace.status}
+          competencies={workspace.competencies.map((competency) => ({
+            competencyId: competency.competencyId,
+            name: competency.name,
+            summary: competencySummary(competency),
+          }))}
+          stepHref={stepHref}
+        >
+          <Workspace workspace={workspace} />
+        </EvaluationProvider>
+      )}
     </>
   )
 }
 
+function scoreOf(state: EvaluationState, competencyId: number): number | null | undefined {
+  if (state.kind === 'draft') {
+    return state.form.draft.scores.find((score) => score.competencyId === competencyId)?.score ?? null
+  }
+  if (state.kind === 'submitted') {
+    return state.evaluation.scores.find((score) => score.competencyId === competencyId)?.score ?? null
+  }
+  return undefined
+}
+
+function summaryStatus(state: EvaluationState, competencies: readonly EvaluatedCompetency[]): string | null {
+  if (state.kind === 'submitted') {
+    return 'submitted'
+  }
+  if (state.kind !== 'draft') {
+    return null
+  }
+  const missing = missingForSubmission(state.form.draft, competencies).length
+  return missing === 0 ? 'ready to submit' : `${missing} ${missing === 1 ? 'item' : 'items'} missing`
+}
+
 function Workspace({ workspace }: { workspace: InterviewWorkspace }) {
+  const { state, competencies } = useEvaluation()
+  const [params, setParams] = useSearchParams()
+  const heading = useRef<HTMLHeadingElement>(null)
   const { groups, others } = questionsByCompetency(workspace)
   const numbers = new Map(workspace.questions.map((question, index) => [question.questionId, index + 1]))
-  const sections = [
-    ...groups.map(({ competency, questions }) => ({ key: String(competency.competencyId), title: competency.name, summary: competencySummary(competency), questions })),
-    ...(others.length > 0 ? [{ key: 'others', title: 'Other questions', summary: null, questions: others }] : []),
+  const steps: WorkspaceStep[] = [
+    { id: 'overview', title: 'Overview', status: null },
+    ...workspace.competencies.map((competency) => {
+      const score = scoreOf(state, competency.competencyId)
+      return { id: String(competency.competencyId), title: competency.name, status: score === undefined ? null : score === null ? 'no score yet' : `score ${score}` }
+    }),
+    ...(others.length > 0 ? [{ id: 'others', title: 'Other questions', status: null }] : []),
+    { id: 'summary', title: 'Summary', status: summaryStatus(state, competencies) },
   ]
+  const requested = params.get('step')
+  const found = steps.findIndex((step) => step.id === requested)
+  const index = Math.max(0, found)
+  const current = steps[index]
+  // A step the interview does not have opens the overview, and the address says so (review of Step 38)
+  const unknown = requested !== null && found === -1
+  useEffect(() => {
+    if (unknown) {
+      setParams({}, { replace: true })
+    }
+  }, [unknown, setParams])
+
+  // Moving to another step saves the draft in the background (W2) and moves the focus to the step's heading (W7)
+  const onStepChange = useEffectEvent(() => {
+    if (state.kind === 'draft') {
+      void state.form.saveInBackground()
+    }
+    heading.current?.focus()
+  })
+  const previous = useRef(current.id)
+  useEffect(() => {
+    if (previous.current !== current.id) {
+      previous.current = current.id
+      onStepChange()
+    }
+  }, [current.id])
+  // After starting or submitting, which mount the steps again, the step the interviewer is on takes the focus
+  const justActed = (state.kind === 'draft' && state.started) || (state.kind === 'submitted' && state.notice !== null)
+  useEffect(() => {
+    if (justActed) {
+      heading.current?.focus()
+    }
+  }, [justActed])
+
+  const before = index > 0 ? steps[index - 1] : null
+  const after = index < steps.length - 1 ? steps[index + 1] : null
+  const group = groups.find(({ competency }) => String(competency.competencyId) === current.id)
+
+  return (
+    <>
+      <WorkspaceStepper steps={steps} current={current.id} />
+      <section aria-labelledby="step-heading" className={interviewStyles.step}>
+        <h2 id="step-heading" ref={heading} tabIndex={-1}>
+          {current.id === 'summary' ? 'Summary' : current.title}
+        </h2>
+        {current.id === 'overview' && <Overview workspace={workspace} />}
+        {group && (
+          <>
+            <p className={styles.muted}>{competencySummary(group.competency)}</p>
+            <Questions questions={group.questions} numbers={numbers} empty="No questions for this competency." />
+            <CompetencyScore competencyId={group.competency.competencyId} name={group.competency.name} />
+          </>
+        )}
+        {current.id === 'others' && <Questions questions={others} numbers={numbers} empty="" />}
+        {current.id === 'summary' && <EvaluationSummary />}
+        <nav aria-label="Previous and next step" className={interviewStyles.stepLinks}>
+          {before && <Link to={stepSearch(before.id)}>Previous: {before.title}</Link>}
+          {after && <Link to={stepSearch(after.id)}>Next: {after.title}</Link>}
+        </nav>
+      </section>
+      <SaveBar />
+    </>
+  )
+}
+
+function Questions({ questions, numbers, empty }: { questions: WorkspaceQuestion[]; numbers: Map<number, number>; empty: string }) {
+  if (questions.length === 0) {
+    return <p className={styles.muted}>{empty}</p>
+  }
+  return questions.map((question) => <WorkspaceQuestionView key={question.questionId} question={question} number={numbers.get(question.questionId) ?? 0} />)
+}
+
+function Overview({ workspace }: { workspace: InterviewWorkspace }) {
   return (
     <>
       <dl className={styles.details}>
@@ -94,65 +225,16 @@ function Workspace({ workspace }: { workspace: InterviewWorkspace }) {
             ))}
           </ul>
         </dd>
+        <dt>Questions</dt>
+        <dd>
+          {workspace.questions.length} in {workspace.competencies.length} competencies
+        </dd>
       </dl>
       <p className={interviewStyles.confidential}>
         Expected answers and rubrics are confidential: they are for the interviewers of this interview only. Do not share
         them with the candidate.
       </p>
-      <p>
-        <a href={`#${EVALUATION_ANCHOR}`}>Go to your evaluation</a>
-      </p>
-      {workspace.questions.length === 0 ? (
-        <p className={styles.muted}>This interview has no questions.</p>
-      ) : (
-        <>
-          <nav aria-label="Contents">
-            <h2>Contents</h2>
-            <ol className={interviewStyles.contents}>
-              {sections.map((section) => (
-                <li key={section.key}>
-                  {section.title}
-                  {section.questions.length === 0 ? (
-                    <span className={styles.muted}> (no questions)</span>
-                  ) : (
-                    <ol>
-                      {section.questions.map((question) => (
-                        <li key={question.questionId}>
-                          <a href={`#${questionAnchor(question)}`}>
-                            {numbers.get(question.questionId)}. {question.title}
-                          </a>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </nav>
-          {sections.map((section) => (
-            <section key={section.key} aria-labelledby={`competency-${section.key}`}>
-              <h2 id={`competency-${section.key}`}>{section.title}</h2>
-              {section.summary && <p className={styles.muted}>{section.summary}</p>}
-              {section.questions.length === 0 ? (
-                <p className={styles.muted}>No questions for this competency.</p>
-              ) : (
-                section.questions.map((question) => (
-                  <WorkspaceQuestionView key={question.questionId} question={question} number={numbers.get(question.questionId) ?? 0} />
-                ))
-              )}
-            </section>
-          ))}
-        </>
-      )}
-      <EvaluationSection
-        interviewId={workspace.id}
-        status={workspace.status}
-        competencies={workspace.competencies.map((competency) => ({
-          competencyId: competency.competencyId,
-          name: competency.name,
-          summary: competencySummary(competency),
-        }))}
-      />
+      <EvaluationStatus />
     </>
   )
 }

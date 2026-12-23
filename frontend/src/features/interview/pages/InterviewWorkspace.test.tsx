@@ -40,7 +40,7 @@ describe('interviewer access', () => {
     renderApp(`/my-interviews/${UPCOMING}`)
 
     expect(await screen.findByRole('heading', { name: 'Interview with Maria Jensen' })).toBeInTheDocument()
-    expect(screen.getByText('Hashing or a counter, a key-value store, caching of hot keys.')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Interview steps' })).toBeInTheDocument()
   })
 
   test.each<ApplicationRole>(['HR', 'TECHNICAL_ADMIN', 'HIRING_MANAGER'])('is neither offered nor shown to %s', async (role) => {
@@ -148,61 +148,75 @@ describe('interview workspace', () => {
     expect(screen.getByText('90 minutes')).toBeInTheDocument()
     expect(screen.getByText('Interviewers').nextElementSibling).toHaveTextContent('Jonas BergAda Lovelace')
     expect(screen.getByText(/Expected answers and rubrics are confidential/)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Your evaluation' })).toHaveTextContent('You can evaluate once HR starts the interview.')
     expect(within(screen.getByRole('main')).queryByRole('button')).toBeNull()
     expect(screen.queryByText(/@example\.com/)).not.toBeInTheDocument()
   })
 
-  test('groups the questions by competency, numbered in interview order, with a contents list', async () => {
+  test('shows the steps: overview, one per competency in order, and the summary; the overview first', async () => {
     backend()
     renderApp(`/my-interviews/${UPCOMING}`)
 
-    await screen.findByRole('heading', { name: 'Interview with Maria Jensen' })
-    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      'Contents',
-      'Java and JVM',
-      'System Design',
-      'Leadership',
-      // Below the questions; before the interview starts, only a note (EVA-06)
-      'Your evaluation',
+    const steps = await screen.findByRole('navigation', { name: 'Interview steps' })
+    // Before the interview starts, no step has a status
+    expect(within(steps).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      '1 Overview',
+      '2 Java and JVM',
+      '3 System Design',
+      '4 Leadership',
+      '5 Summary',
     ])
-    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
-      '2. Garbage collection',
-      '3. Streams',
-      '1. Design a URL shortener',
-    ])
-    expect(screen.getByText('Backend · weight 50% · mandatory, minimum score 3')).toBeInTheDocument()
-    expect(screen.getByText('Architecture · weight 30% · not mandatory')).toBeInTheDocument()
-    expect(screen.getByText('Leadership · weight 20% · mandatory')).toBeInTheDocument()
-    expect(screen.getByText('No questions for this competency.')).toBeInTheDocument()
-
-    const contents = screen.getByRole('navigation', { name: 'Contents' })
-    const link = within(contents).getByRole('link', { name: '1. Design a URL shortener' })
-    expect(link).toHaveAttribute('href', '#question-251')
-    expect(document.getElementById('question-251')).toHaveAccessibleName('1. Design a URL shortener')
-    expect(within(contents).getAllByRole('link').map((item) => item.textContent)).toEqual([
-      '2. Garbage collection',
-      '3. Streams',
-      '1. Design a URL shortener',
-    ])
-    // A competency without questions is named, without an empty list
-    expect(within(contents).getByText('(no questions)')).toBeInTheDocument()
-    expect(within(contents).getAllByRole('list')).toHaveLength(3)
+    expect(within(steps).getByRole('link', { name: '1 Overview' })).toHaveAttribute('aria-current', 'step')
+    expect(within(steps).getByRole('link', { name: '2 Java and JVM' })).toHaveAttribute('href', '/my-interviews/8001?step=193')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Overview')
+    expect(screen.getByText('Questions').nextElementSibling).toHaveTextContent('3 in 3 competencies')
+    expect(screen.getByRole('link', { name: 'Next: Java and JVM' })).toHaveAttribute('href', '/my-interviews/8001?step=193')
+    expect(screen.queryByRole('link', { name: /^Previous/ })).not.toBeInTheDocument()
   })
 
-  test('shows a question of a competency that is not listed under "Other questions"', async () => {
+  test("shows a competency's questions in its step, numbered in interview order, and moves between steps", async () => {
+    backend()
+    const { user } = renderApp(`/my-interviews/${UPCOMING}?step=193`)
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Java and JVM' })).toBeInTheDocument()
+    expect(screen.getByText('Backend · weight 50% · mandatory, minimum score 3')).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['2. Garbage collection', '3. Streams'])
+    expect(screen.getByText('You can score this competency once HR starts the interview.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Next: System Design' }))
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('System Design')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveFocus()
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['1. Design a URL shortener'])
+    await user.click(screen.getByRole('link', { name: 'Next: Leadership' }))
+    expect(screen.getByText('No questions for this competency.')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Previous: System Design' }))
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('System Design')
+  })
+
+  test('opens the overview for a step the interview does not have, and removes that step from the address', async () => {
+    backend()
+    let search = ''
+    renderApp(`/my-interviews/${UPCOMING}?step=999`, { onLocation: (location) => (search = location.search) })
+
+    expect(await screen.findByRole('heading', { level: 2 })).toHaveTextContent('Overview')
+    expect(within(screen.getByRole('navigation', { name: 'Interview steps' })).getByRole('link', { name: '1 Overview' })).toHaveAttribute('aria-current', 'step')
+    await waitFor(() => expect(search).toBe(''))
+  })
+
+  test('shows a question of a competency that is not listed in "Other questions"', async () => {
     const { stored } = backend()
     const current = workspace({ id: UPCOMING })
     stored.set(UPCOMING, { ...current, questions: [...current.questions, { ...current.questions[1], questionId: 999, competencyId: 777, title: 'Orphan' }] })
-    renderApp(`/my-interviews/${UPCOMING}`)
+    renderApp(`/my-interviews/${UPCOMING}?step=others`)
 
-    const others = await screen.findByRole('region', { name: 'Other questions' })
-    expect(within(others).getByRole('heading', { level: 3 })).toHaveTextContent('4. Orphan')
-    expect(within(screen.getByRole('navigation', { name: 'Contents' })).getByRole('link', { name: '4. Orphan' })).toHaveAttribute('href', '#question-999')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Other questions' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('4. Orphan')
+    expect(within(screen.getByRole('navigation', { name: 'Interview steps' })).getAllByRole('link').map((link) => link.textContent)).toContain('5 Other questions')
   })
 
   test('shows the full content of each question', async () => {
     backend()
-    renderApp(`/my-interviews/${UPCOMING}`)
+    renderApp(`/my-interviews/${UPCOMING}?step=194`)
 
     const question = await screen.findByRole('region', { name: '1. Design a URL shortener' })
     expect(within(question).getByText('System design · Expert · 25 minutes (estimated 30) · version 1')).toBeInTheDocument()
@@ -218,8 +232,13 @@ describe('interview workspace', () => {
     ])
     expect(within(question).getByText('Traffic doubles on Black Friday.')).toBeInTheDocument()
     expect(within(question).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['How do you expire links?', 'How do you count clicks?'])
+  })
 
-    const gc = screen.getByRole('region', { name: '2. Garbage collection' })
+  test('shows a question without a scenario or follow-ups', async () => {
+    backend()
+    renderApp(`/my-interviews/${UPCOMING}?step=193`)
+
+    const gc = await screen.findByRole('region', { name: '2. Garbage collection' })
     expect(within(gc).getByText('Theoretical · Advanced · 10 minutes · version 2')).toBeInTheDocument()
     expect(within(gc).getAllByText('None.')).toHaveLength(2)
   })

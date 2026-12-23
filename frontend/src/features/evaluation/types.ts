@@ -109,19 +109,31 @@ export function sameContent(first: EvaluationDraft, second: EvaluationDraft): bo
   return JSON.stringify(requestOf(first, 0)) === JSON.stringify(requestOf(second, 0))
 }
 
+/** Something a draft still needs before it can be submitted; `competencyId` when it belongs to a competency. */
+export interface MissingItem {
+  label: string
+  competencyId: number | null
+}
+
 /**
  * What the draft still needs before it can be submitted, as the backend checks it (E3): a score for every competency,
  * a recommendation and general feedback. Only a help for the interviewer; the backend decides.
  */
-export function missingForSubmission(draft: EvaluationDraft, competencies: readonly EvaluatedCompetency[]): string[] {
+export function missingForSubmission(draft: EvaluationDraft, competencies: readonly EvaluatedCompetency[]): MissingItem[] {
   const unscored = competencies.filter(
     ({ competencyId }) => draft.scores.find((score) => score.competencyId === competencyId)?.score == null,
   )
   return [
-    ...unscored.map(({ name }) => `a score for ${name}`),
-    ...(draft.recommendation === '' ? ['a recommendation'] : []),
-    ...(text(draft.generalFeedback) === null ? ['general feedback'] : []),
+    ...unscored.map(({ competencyId, name }) => ({ label: `a score for ${name}`, competencyId })),
+    ...(draft.recommendation === '' ? [{ label: 'a recommendation', competencyId: null }] : []),
+    ...(text(draft.generalFeedback) === null ? [{ label: 'general feedback', competencyId: null }] : []),
   ]
+}
+
+/** The competency of a form field such as `scores.193.evidence`, or null for the fields of the summary. */
+export function competencyOfField(field: string): number | null {
+  const match = /^scores\.(\d+)\./.exec(field)
+  return match ? Number(match[1]) : null
 }
 
 /** The form field that shows a backend error path such as `scores[2].evidence`, or null when the form has none. */
