@@ -157,7 +157,7 @@ describe('HR evaluation results', () => {
     expect(rowTexts(within(marin).getByRole('table'))[3]).toEqual(['Database Design', '4', 'None'])
   })
 
-  test("shows each evaluation's question notes, marked questions only, apart from the scoring (EVA-10)", async () => {
+  test("shows each evaluation's question notes, marked questions only (EVA-10)", async () => {
     resultsBackend((id) => {
       const results = seeded(id)
       const [berg, marin] = results.evaluations
@@ -179,7 +179,7 @@ describe('HR evaluation results', () => {
 
     const region = await evaluations()
     const berg = await within(region).findByRole('article', { name: 'Jonas Berg' })
-    const notes = within(berg).getByRole('table', { name: 'Question notes of Jonas Berg (not part of the scoring)' })
+    const notes = within(berg).getByRole('table', { name: 'Question notes of Jonas Berg' })
     // Numbered in the interview's order; titles from the interview's questions, never their content
     expect(rowTexts(notes)).toEqual([
       ['Question', 'Mark', 'Note'],
@@ -189,7 +189,7 @@ describe('HR evaluation results', () => {
     const marin = within(region).getByRole('article', { name: 'Sofia Marin' })
     expect(within(marin).queryByRole('table', { name: /^Question notes/ })).not.toBeInTheDocument()
     expect(marin).toHaveTextContent('No question notes.')
-    // The marks change no result
+    // The results as the backend sent them
     expect(within(region).getByText('Overall score').nextElementSibling).toHaveTextContent('3.48 of 5')
     // The same numbers as the page's questions
     const questions = screen.getByRole('table', { name: 'Questions of the interview, in interview order' })

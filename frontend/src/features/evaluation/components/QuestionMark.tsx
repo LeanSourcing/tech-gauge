@@ -58,7 +58,7 @@ export function QuestionMark({ question }: { question: EvaluatedQuestion }) {
   return (
     <section aria-labelledby={headingId} className={evaluationStyles.mark}>
       {heading}
-      <p className={styles.muted}>Optional, and not part of the scoring: a help for your competency score and for HR.</p>
+      <p className={styles.muted}>The scores of a competency's questions give its score: their mean, when your draft is saved.</p>
       <RadioGroupField
         label={`Mark for question ${question.number}`}
         name={`mark-${question.questionId}`}

@@ -390,7 +390,8 @@ class EvaluationApiTests {
         as(json(post(EVALUATIONS + evaluation + "/submit"), "{\"version\": 1}"), grace)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Before it can be submitted, the evaluation needs a score for "
-                        + "every competency (1 missing), a recommendation, general feedback. Save them first."));
+                        + "every competency, from at least one scored question where it has questions (1 missing), "
+                        + "a recommendation, general feedback. Save them first."));
         assertThat(jdbcTemplate.queryForObject("select status from evaluation where id = ?", String.class,
                 evaluation)).isEqualTo("DRAFT");
     }
@@ -408,7 +409,7 @@ class EvaluationApiTests {
                 .andExpect(jsonPath("$.status").value("SUBMITTED"))
                 .andExpect(jsonPath("$.submittedAt").isNotEmpty())
                 .andExpect(jsonPath("$.recommendation").value("YES"))
-                .andExpect(jsonPath("$.scores[*].score").value(contains(4, 3)))
+                .andExpect(jsonPath("$.scores[*].score").value(contains(4.0, 3.0)))
                 .andExpect(jsonPath("$.version").value(2));
 
         save(evaluation, grace, complete(2))

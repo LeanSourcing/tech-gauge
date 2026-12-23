@@ -7,7 +7,8 @@ import java.util.stream.Collectors;
 
 /**
  * One question of the interview with the interviewer's mark (score and note null, {@code notAsked} false when none).
- * Never part of the scoring. {@link #toString()} leaves the note out, so that it never reaches a log.
+ * The scores give the competencies' scores (D1). {@link #toString()} leaves the note out, so that it never reaches
+ * a log.
  */
 record QuestionAssessmentResponse(Long questionId, Integer score, boolean notAsked, String note) {
 

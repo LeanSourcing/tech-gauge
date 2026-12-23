@@ -24,6 +24,6 @@ record CompetencyResultResponse(
         Boolean thresholdMet,
         List<Long> interviewersBelowMinimum) {
 
-    record InterviewerScoreResponse(Long interviewerId, int score) {
+    record InterviewerScoreResponse(Long interviewerId, BigDecimal score) {
     }
 }

@@ -485,7 +485,9 @@ One interviewer's assessment of an interview.
 
 The score and evidence of one competency of the interview, as the interview copied it.
 
-`evaluation_id`, `interview_id`, `competency_id`, `score` (1-5), `evidence` (2000, "evidence and observations").
+`evaluation_id`, `interview_id`, `competency_id`, `score` (1-5, `numeric(3,2)` since migration 019), `evidence` (2000, "evidence and observations").
+
+Since Step 41 (D1-D8), the score of a competency with questions in the interview is the mean of the interviewer's scored questions of it (`evaluation_question`), with two decimals, calculated by the service on every save of a draft and again on submitting, and stored; a competency without questions keeps the whole score entered by hand. Submitted evaluations keep the scores stored at submission. Migration 019 changed the column from `int` to `numeric(3,2)`, keeping whole scores (4 became 4.00); its rollback refuses to run while a score has decimals.
 
 - Primary key (evaluation, competency).
 - Foreign key (evaluation, interview) to `evaluation`, and (interview, competency) to `interview_competency`: a score belongs to a competency of its evaluation's interview, and scoring uses the copied weights and thresholds.
@@ -500,7 +502,7 @@ Calculated scores (per interviewer, per competency, overall, thresholds) are cal
 
 ### 10.4 EVALUATION_QUESTION
 
-The interviewer's optional mark of one question of the interview, as the interview copied it (migration 017, Step 39, EVA-09): a score against the question's rubric, a note, or that the question was not asked. Only a help for the interviewer and HR: it never feeds the scoring, which uses `evaluation_score`.
+The interviewer's optional mark of one question of the interview, as the interview copied it (migration 017, Step 39, EVA-09): a score against the question's rubric, a note, or that the question was not asked. Since Step 41 (D1), the scores of a competency's questions give its score in `evaluation_score`; a question not asked counts towards none. Until then, marks were only a help and never scored.
 
 `evaluation_id`, `interview_id`, `question_id`, `score` (1-5), `not_asked` (boolean, default false), `note` (2000).
 

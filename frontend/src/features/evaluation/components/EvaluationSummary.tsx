@@ -4,7 +4,7 @@ import { DateTime } from '../../../shared/components/DateTime'
 import { SelectField, TextAreaField } from '../../../shared/components/FormField'
 import { LiveStatus } from '../../../shared/components/LiveStatus'
 import styles from '../../../shared/styles/pages.module.css'
-import { LIMITS, RECOMMENDATION_LABELS, RECOMMENDATIONS, scoreLabel, type Recommendation, type Score } from '../types'
+import { competencyScoreLabel, LIMITS, RECOMMENDATION_LABELS, RECOMMENDATIONS, type Recommendation } from '../types'
 import { EvaluationContent } from './EvaluationContent'
 import { QuestionNotes } from './QuestionNotes'
 import { useEvaluation } from './useEvaluation'
@@ -42,7 +42,7 @@ export function EvaluationSummary() {
           strengths={evaluation.strengths}
           weaknesses={evaluation.weaknesses}
         />
-        <QuestionNotes questions={questions} marks={evaluation.questions} caption="Your question notes (not part of the scoring)" />
+        <QuestionNotes questions={questions} marks={evaluation.questions} caption="Your question notes" />
       </>
     )
   }
@@ -66,7 +66,7 @@ export function EvaluationSummary() {
                 <th scope="row">
                   <Link to={stepHref(competency.competencyId)}>{competency.name}</Link>
                 </th>
-                <td>{score !== null ? scoreLabel(score as Score) : <span className={styles.muted}>No score yet</span>}</td>
+                <td>{score !== null ? competencyScoreLabel(score, competency.calculated) : <span className={styles.muted}>No score yet</span>}</td>
               </tr>
             )
           })}

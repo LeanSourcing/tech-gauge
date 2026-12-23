@@ -8,6 +8,7 @@ import { LIMITS, type Evaluation, type UpdateEvaluationRequest } from '../types'
  * An in-memory backend for the interviewer's own evaluations with the backend's rules (E2, E3, E5), on top of the
  * workspace test backend: the logged-in user's evaluations only, of assigned and visible interviews (404 otherwise),
  * started only once the interview is in progress or completed, saved whole with the version, final once submitted.
+ * The score of a competency with questions is the mean of its scored questions, with two decimals (D1-D3).
  */
 
 const ME = 1
@@ -115,6 +116,7 @@ export function evaluationBackend(
       return jsonResponse(200, evaluation)
     }
     const body = request.body as Partial<UpdateEvaluationRequest>
+    const calculated = (competencyId: number) => workspace.questions.some((question) => question.competencyId === competencyId)
     if (body.version !== evaluation.version) {
       return staleVersionResponse()
     }
@@ -122,9 +124,11 @@ export function evaluationBackend(
       return problemResponse(409, 'A submitted evaluation cannot be changed.')
     }
     if (one[2] !== undefined) {
+      const unmarked = evaluation.questions.filter((question) => question.score === null && !question.notAsked).length
       const unscored = evaluation.scores.filter((score) => score.score === null).length
       const missing = [
-        ...(unscored > 0 ? [`a score for every competency (${unscored} missing)`] : []),
+        ...(unmarked > 0 ? [`a score or "Not asked" for every question (${unmarked} missing)`] : []),
+        ...(unscored > 0 ? [`a score for every competency, from at least one scored question where it has questions (${unscored} missing)`] : []),
         ...(evaluation.recommendation === null ? ['a recommendation'] : []),
         ...(evaluation.generalFeedback === null ? ['general feedback'] : []),
       ]
@@ -142,6 +146,9 @@ export function evaluationBackend(
       ...(body.scores ?? []).flatMap((score, index) => [
         ...((score.evidence?.length ?? 0) > LIMITS.evidence ? [{ field: `scores[${index}].evidence`, message: 'size must be between 0 and 2000' }] : []),
         ...(score.score !== null && (score.score < 1 || score.score > 5) ? [{ field: `scores[${index}].score`, message: 'must be between 1 and 5' }] : []),
+        ...(score.score !== null && calculated(score.competencyId)
+          ? [{ field: `scores[${index}].score`, message: "must be empty: it is calculated from the scores of the competency's questions" }]
+          : []),
       ]),
       ...(body.questions ?? []).flatMap((question, index) => [
         ...((question.note?.length ?? 0) > LIMITS.note ? [{ field: `questions[${index}].note`, message: 'size must be between 0 and 2000' }] : []),
@@ -153,6 +160,12 @@ export function evaluationBackend(
     }
     const sent = new Map((body.scores ?? []).map((score) => [score.competencyId, score]))
     const marks = new Map((body.questions ?? []).map((question) => [question.questionId, question]))
+    function meanOf(competencyId: number): number | null {
+      const scores = workspace!.questions
+        .filter((question) => question.competencyId === competencyId)
+        .flatMap((question) => marks.get(question.questionId)?.score ?? [])
+      return scores.length === 0 ? null : Math.round((scores.reduce((sum, score) => sum + score, 0) / scores.length) * 100) / 100
+    }
     const content = {
       recommendation: body.recommendation ?? null,
       generalFeedback: text(body.generalFeedback),
@@ -160,7 +173,7 @@ export function evaluationBackend(
       weaknesses: text(body.weaknesses),
       scores: workspace.competencies.map(({ competencyId }) => ({
         competencyId,
-        score: sent.get(competencyId)?.score ?? null,
+        score: calculated(competencyId) ? meanOf(competencyId) : (sent.get(competencyId)?.score ?? null),
         evidence: text(sent.get(competencyId)?.evidence),
       })),
       // Omitted questions are cleared (EVA-09)

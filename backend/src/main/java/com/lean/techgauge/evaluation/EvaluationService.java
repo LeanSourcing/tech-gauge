@@ -6,11 +6,14 @@ import com.lean.techgauge.common.InvalidFieldException.Violation;
 import com.lean.techgauge.common.ResourceNotFoundException;
 import com.lean.techgauge.interview.AssignedInterviewReference;
 import com.lean.techgauge.interview.InterviewLookup;
+import com.lean.techgauge.interview.InterviewQuestionReference;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -26,8 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Rules: only an interviewer assigned to the interview evaluates it, once, and sees only their own evaluation.
  * Evaluations are started, changed and submitted while the interview is in progress or completed; an interview the
  * interviewer may not see (a draft, a cancelled one, one they are not assigned to) is reported as not found, with its
- * evaluation. A draft may be incomplete. Submitting needs a score for every competency of the interview, a
- * recommendation and general feedback, and makes the evaluation final: it can no longer be changed. Every change
+ * evaluation. A draft may be incomplete. The score of a competency with questions in the interview is calculated on
+ * every save from the interviewer's scores of those questions (D1-D3); only a competency without questions is scored
+ * by hand (D6). Submitting needs a score or "Not asked" for every question, a score for every competency, a
+ * recommendation and general feedback (D5), and makes the evaluation final: it can no longer be changed. Every change
  * checks and increments the evaluation's version. The interview is locked while an evaluation changes, so that it is
  * not cancelled in between. Submitting never changes the interview's status.
  */
@@ -82,11 +87,13 @@ class EvaluationService {
         List<EvaluationScoreRequest> items = request.scores() == null ? List.of() : request.scores();
         List<QuestionAssessmentRequest> marks = request.questions() == null ? List.of() : request.questions();
         validate(interview, items, marks);
-        List<EvaluationScore> scores = items.stream()
-                .map(item -> new EvaluationScore(interview.id(), item.competencyId(), item.score(),
-                        normalize(item.evidence())))
-                .filter(EvaluationScore::hasContent)
-                .toList();
+        List<EvaluationScore> scores = scores(interview,
+                items.stream().map(item -> new EvaluationScore(interview.id(), item.competencyId(),
+                        item.score() == null ? null : BigDecimal.valueOf(item.score()), normalize(item.evidence())))
+                        .toList(),
+                marks.stream().filter(mark -> mark.score() != null)
+                        .collect(Collectors.toMap(QuestionAssessmentRequest::questionId,
+                                QuestionAssessmentRequest::score)));
         List<QuestionAssessment> questions = marks.stream()
                 .map(item -> new QuestionAssessment(interview.id(), item.questionId(), item.score(),
                         item.isNotAsked(), normalize(item.note())))
@@ -102,6 +109,13 @@ class EvaluationService {
     public EvaluationResponse submit(Long userId, Long id, SubmitEvaluationRequest request) {
         Evaluation evaluation = findOwn(userId, id);
         AssignedInterviewReference interview = lockChangeable(evaluation, userId, request.version());
+        // Calculated again from the stored marks: a draft saved before the scores were calculated (Step 41) may still
+        // hold a score entered by hand for a competency with questions, and an unchanged draft is not saved first
+        evaluation.update(evaluation.getRecommendation(), evaluation.getGeneralFeedback(), evaluation.getStrengths(),
+                evaluation.getWeaknesses(), scores(interview, evaluation.getScores(), evaluation.getQuestions().stream()
+                        .filter(question -> question.getScore() != null)
+                        .collect(Collectors.toMap(QuestionAssessment::getQuestionId, QuestionAssessment::getScore))),
+                evaluation.getQuestions());
         requireComplete(evaluation, interview);
         evaluation.submit(Instant.now());
         Evaluation saved = repository.saveAndFlush(evaluation);
@@ -130,18 +144,63 @@ class EvaluationService {
         return interview;
     }
 
+    /**
+     * The competency scores to store, in the interview's order: calculated from the scored questions of a competency
+     * that has questions, as entered for one without; the evidence as entered. Questions of a competency the interview
+     * does not list count towards none (D4).
+     *
+     * @param entered the scores and evidence entered, at most one per competency
+     * @param questionScores the scores of the scored questions, by question
+     */
+    private static List<EvaluationScore> scores(AssignedInterviewReference interview,
+            List<EvaluationScore> entered, Map<Long, Integer> questionScores) {
+        Map<Long, EvaluationScore> byCompetency = entered.stream()
+                .collect(Collectors.toMap(EvaluationScore::getCompetencyId, Function.identity()));
+        Set<Long> withQuestions = competenciesWithQuestions(interview);
+        List<EvaluationScore> scores = new ArrayList<>();
+        for (Long competencyId : interview.competencyIds()) {
+            EvaluationScore item = byCompetency.get(competencyId);
+            BigDecimal score;
+            if (withQuestions.contains(competencyId)) {
+                score = EvaluationScoring.competencyScore(interview.questions().stream()
+                        .filter(question -> question.competencyId().equals(competencyId))
+                        .map(question -> questionScores.get(question.questionId()))
+                        .filter(Objects::nonNull)
+                        .toList());
+            } else {
+                score = item == null ? null : item.getScore();
+            }
+            EvaluationScore stored = new EvaluationScore(interview.id(), competencyId, score,
+                    item == null ? null : item.getEvidence());
+            if (stored.hasContent()) {
+                scores.add(stored);
+            }
+        }
+        return scores;
+    }
+
+    private static Set<Long> competenciesWithQuestions(AssignedInterviewReference interview) {
+        return interview.questions().stream().map(InterviewQuestionReference::competencyId)
+                .collect(Collectors.toSet());
+    }
+
     private static void validate(AssignedInterviewReference interview, List<EvaluationScoreRequest> items,
             List<QuestionAssessmentRequest> marks) {
         Set<Long> competencies = Set.copyOf(interview.competencyIds());
+        Set<Long> withQuestions = competenciesWithQuestions(interview);
         Set<Long> seen = new HashSet<>();
         List<Violation> violations = new ArrayList<>();
         for (int index = 0; index < items.size(); index++) {
-            Long competencyId = items.get(index).competencyId();
+            EvaluationScoreRequest item = items.get(index);
+            Long competencyId = item.competencyId();
             String field = "scores[%d].competencyId".formatted(index);
             if (!seen.add(competencyId)) {
                 violations.add(new Violation(field, "is listed more than once"));
             } else if (!competencies.contains(competencyId)) {
                 violations.add(new Violation(field, "does not refer to a competency of the interview"));
+            } else if (item.score() != null && withQuestions.contains(competencyId)) {
+                violations.add(new Violation("scores[%d].score".formatted(index),
+                        "must be empty: it is calculated from the scores of the competency's questions"));
             }
         }
         Set<Long> questions = Set.copyOf(interview.questionIds());
@@ -165,14 +224,23 @@ class EvaluationService {
     }
 
     private static void requireComplete(Evaluation evaluation, AssignedInterviewReference interview) {
+        Set<Long> marked = evaluation.getQuestions().stream()
+                .filter(question -> question.getScore() != null || question.isNotAsked())
+                .map(QuestionAssessment::getQuestionId)
+                .collect(Collectors.toSet());
+        long unmarked = interview.questionIds().stream().filter(id -> !marked.contains(id)).count();
         Set<Long> scored = evaluation.getScores().stream()
                 .filter(score -> score.getScore() != null)
                 .map(EvaluationScore::getCompetencyId)
                 .collect(Collectors.toSet());
         long unscored = interview.competencyIds().stream().filter(id -> !scored.contains(id)).count();
         List<String> missing = new ArrayList<>();
+        if (unmarked > 0) {
+            missing.add("a score or \"Not asked\" for every question (%d missing)".formatted(unmarked));
+        }
         if (unscored > 0) {
-            missing.add("a score for every competency (%d missing)".formatted(unscored));
+            missing.add(("a score for every competency, from at least one scored question where it has questions "
+                    + "(%d missing)").formatted(unscored));
         }
         if (evaluation.getRecommendation() == null) {
             missing.add("a recommendation");

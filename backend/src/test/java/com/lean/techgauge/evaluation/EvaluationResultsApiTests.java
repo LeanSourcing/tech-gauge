@@ -93,7 +93,7 @@ class EvaluationResultsApiTests {
                 .andExpect(jsonPath("$.evaluations[1].recommendation").value("NO"))
                 .andExpect(jsonPath("$.evaluations[0].generalFeedback").value("Grace's feedback."))
                 .andExpect(jsonPath("$.evaluations[0].strengths").value("Grace's strengths."))
-                .andExpect(jsonPath("$.evaluations[0].scores[*].score").value(contains(4, 2)))
+                .andExpect(jsonPath("$.evaluations[0].scores[*].score").value(contains(4.0, 2.0)))
                 .andExpect(jsonPath("$.evaluations[0].scores[0].evidence").value("Grace's evidence."))
                 .andExpect(jsonPath("$.evaluations[0].overallScore").value(3.2))
                 .andExpect(jsonPath("$.evaluations[1].overallScore").value(2.8))
@@ -103,7 +103,7 @@ class EvaluationResultsApiTests {
                 .andExpect(jsonPath("$.competencies[0].minimumScore").value(3))
                 .andExpect(jsonPath("$.competencies[0].scores[*].interviewerId").value(contains(
                         grace.intValue(), barbara.intValue())))
-                .andExpect(jsonPath("$.competencies[0].scores[*].score").value(contains(4, 2)))
+                .andExpect(jsonPath("$.competencies[0].scores[*].score").value(contains(4.0, 2.0)))
                 .andExpect(jsonPath("$.competencies[0].combinedScore").value(3.0))
                 .andExpect(jsonPath("$.competencies[0].interviewersDisagree").value(true))
                 .andExpect(jsonPath("$.competencies[0].thresholdMet").value(true))
@@ -201,7 +201,7 @@ class EvaluationResultsApiTests {
 
         results(interview)
                 .andExpect(jsonPath("$.evaluations", hasSize(2)))
-                .andExpect(jsonPath("$.competencies[0].scores[*].score").value(contains(4, 2)))
+                .andExpect(jsonPath("$.competencies[0].scores[*].score").value(contains(4.0, 2.0)))
                 .andExpect(jsonPath("$.overallScore").value(3.0));
         results(other)
                 .andExpect(jsonPath("$.complete").value(true))

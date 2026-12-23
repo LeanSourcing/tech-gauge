@@ -98,8 +98,23 @@ final class EvaluationTestData {
         return id;
     }
 
-    /** An interview in the given status with the setup's two competencies (Java first) and the interviewers. */
+    /**
+     * An interview in the given status with the setup's two competencies (Java first) and the interviewers, without
+     * questions: its competencies are scored by hand (D6).
+     */
     Long interview(Setup setup, String status, List<Long> interviewers) {
+        return interview(setup, status, interviewers, false);
+    }
+
+    /**
+     * Like {@link #interview(Setup, String, List)}, with a question of each competency (the design question first):
+     * its competency scores are calculated from the questions' scores (D1).
+     */
+    Long interviewWithQuestions(Setup setup, String status, List<Long> interviewers) {
+        return interview(setup, status, interviewers, true);
+    }
+
+    private Long interview(Setup setup, String status, List<Long> interviewers, boolean withQuestions) {
         Long id = jdbcTemplate.queryForObject("""
                 insert into interview (candidate_id, candidate_application_id, engineering_role_id,
                     interview_template_id, template_name, template_version, scheduled_at, duration_minutes, status,
@@ -114,22 +129,38 @@ final class EvaluationTestData {
                        (?, ?, 'System Design', 'ARCHITECTURE', 40, false, null, 1)
                 """, id, setup.java(), id, setup.design());
         // The design question first: a template may order its questions differently from its competencies
+        if (withQuestions) {
+            jdbcTemplate.update("""
+                    insert into interview_question (interview_id, question_id, question_version_id,
+                        question_version_number, competency_id, title, question_type, difficulty,
+                        estimated_duration_minutes, question_text, expected_answer, rubric_score_1, rubric_score_2,
+                        rubric_score_3, rubric_score_4, rubric_score_5, display_order)
+                    select ?, v.question_id, v.id, 1, q.competency_id, q.title, q.question_type, q.difficulty, 15,
+                        v.question_text, v.expected_answer, 'One', 'Two', 'Three', 'Four', 'Five',
+                        case when q.id = ? then 0 else 1 end
+                    from question q join question_version v on v.question_id = q.id
+                    where q.id in (?, ?)
+                    """, id, setup.designQuestion(), setup.javaQuestion(), setup.designQuestion());
+        }
+        for (Long interviewer : interviewers) {
+            jdbcTemplate.update("insert into interview_interviewer (interview_id, user_id) values (?, ?)", id,
+                    interviewer);
+        }
+        return id;
+    }
+
+    /** Copies a question of one of the interview's competencies into the interview, at the given place. */
+    void addQuestion(Long interview, Long question, int displayOrder) {
         jdbcTemplate.update("""
                 insert into interview_question (interview_id, question_id, question_version_id,
                     question_version_number, competency_id, title, question_type, difficulty,
                     estimated_duration_minutes, question_text, expected_answer, rubric_score_1, rubric_score_2,
                     rubric_score_3, rubric_score_4, rubric_score_5, display_order)
                 select ?, v.question_id, v.id, 1, q.competency_id, q.title, q.question_type, q.difficulty, 15,
-                    v.question_text, v.expected_answer, 'One', 'Two', 'Three', 'Four', 'Five',
-                    case when q.id = ? then 0 else 1 end
+                    v.question_text, v.expected_answer, 'One', 'Two', 'Three', 'Four', 'Five', ?
                 from question q join question_version v on v.question_id = q.id
-                where q.id in (?, ?)
-                """, id, setup.designQuestion(), setup.javaQuestion(), setup.designQuestion());
-        for (Long interviewer : interviewers) {
-            jdbcTemplate.update("insert into interview_interviewer (interview_id, user_id) values (?, ?)", id,
-                    interviewer);
-        }
-        return id;
+                where q.id = ?
+                """, interview, displayOrder, question);
     }
 
     void setInterviewStatus(Long interview, String status) {

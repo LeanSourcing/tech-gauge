@@ -58,10 +58,7 @@ class QuestionMarkSeedPreconditionTests {
     @BeforeEach
     void rollBackTheQuestionMarkSeed() throws Exception {
         // Rolls back changeset 018, run or skipped, with the changesets applied after it
-        int fromTheSeed = jdbcTemplate.queryForObject("""
-                select count(*) from databasechangelog
-                where orderexecuted >= (select orderexecuted from databasechangelog where id = ?)
-                """, Integer.class, SEED);
+        int fromTheSeed = fromTheSeed();
         if (fromTheSeed > 0) {
             run(new CommandScope(RollbackCountCommandStep.COMMAND_NAME)
                     .addArgumentValue(RollbackCountCommandStep.COUNT_ARG, fromTheSeed));
@@ -127,8 +124,9 @@ class QuestionMarkSeedPreconditionTests {
         update();
         assertThat(marks()).isEqualTo(7);
 
+        // With the changesets after it, such as 019
         run(new CommandScope(RollbackCountCommandStep.COMMAND_NAME)
-                .addArgumentValue(RollbackCountCommandStep.COUNT_ARG, 1));
+                .addArgumentValue(RollbackCountCommandStep.COUNT_ARG, fromTheSeed()));
 
         assertThat(seedChangeSet()).isNull();
         assertThat(marks()).isZero();
@@ -148,6 +146,14 @@ class QuestionMarkSeedPreconditionTests {
                     .addArgumentValue(UpdateCommandStep.CONTEXTS_ARG, CONTEXTS)
                     .execute();
         }
+    }
+
+    /** How many changesets are applied from the seed on, the seed included: 0 when it is not applied. */
+    private int fromTheSeed() {
+        return jdbcTemplate.queryForObject("""
+                select count(*) from databasechangelog
+                where orderexecuted >= (select orderexecuted from databasechangelog where id = ?)
+                """, Integer.class, SEED);
     }
 
     /** How the seed changeset was applied, or null when it is not. */

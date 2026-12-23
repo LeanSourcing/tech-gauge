@@ -1,12 +1,12 @@
 import { RadioGroupField, TextAreaField } from '../../../shared/components/FormField'
 import styles from '../../../shared/styles/pages.module.css'
 import evaluationStyles from '../evaluation.module.css'
-import { LIMITS, SCORES, scoreLabel, type EvaluatedQuestion, type QuestionMarkDraft, type Score } from '../types'
+import { competencyScoreLabel, LIMITS, SCORES, scoreLabel, type EvaluatedQuestion, type QuestionMarkDraft } from '../types'
 import { useEvaluation } from './useEvaluation'
 
 /**
- * The marks of the competency's questions, as a reminder next to its score (R5): "2. Garbage collection: 4". Nothing
- * is calculated from them.
+ * The marks of the competency's questions, as a reminder next to its score (R5): "2. Garbage collection: 4". The
+ * backend calculates the score from them (D3).
  */
 function MarksReminder({ questions, marks }: { questions: readonly EvaluatedQuestion[]; marks: readonly QuestionMarkDraft[] }) {
   const marked = questions.flatMap((question) => {
@@ -16,7 +16,7 @@ function MarksReminder({ questions, marks }: { questions: readonly EvaluatedQues
   if (marked.length === 0) {
     return null
   }
-  return <p className={styles.muted}>Your question marks: {marked.join(' · ')}. They are not part of the scoring.</p>
+  return <p className={styles.muted}>Your question marks: {marked.join(' · ')}.</p>
 }
 
 const SCORE_OPTIONS = [{ value: '', label: 'No score yet' }, ...SCORES.map((score) => ({ value: String(score), label: scoreLabel(score) }))]
@@ -26,7 +26,8 @@ const SCORE_OPTIONS = [{ value: '', label: 'No score yet' }, ...SCORES.map((scor
  * rubrics (W1): editable in a draft, read-only once submitted, absent before the evaluation starts.
  */
 export function CompetencyScore({ competencyId, name }: { competencyId: number; name: string }) {
-  const { state, questions } = useEvaluation()
+  const { state, questions, competencies } = useEvaluation()
+  const calculated = competencies.find((competency) => competency.competencyId === competencyId)?.calculated ?? false
   const headingId = `score-${competencyId}`
   const own = questions.filter((question) => question.competencyId === competencyId)
   if (state.kind === 'waiting' || state.kind === 'notStarted') {
@@ -45,7 +46,7 @@ export function CompetencyScore({ competencyId, name }: { competencyId: number; 
         <h3 id={headingId}>Your score for {name}</h3>
         <dl className={styles.details}>
           <dt>Score</dt>
-          <dd>{score?.score ? scoreLabel(score.score as Score) : '–'}</dd>
+          <dd>{score?.score ? competencyScoreLabel(score.score, calculated) : '–'}</dd>
           <dt>Evidence</dt>
           <dd className={styles.multiline}>{score?.evidence ?? <span className={styles.muted}>None</span>}</dd>
         </dl>
@@ -70,15 +71,23 @@ export function CompetencyScore({ competencyId, name }: { competencyId: number; 
     <section aria-labelledby={headingId} className={evaluationStyles.score}>
       <h3 id={headingId}>Your score for {name}</h3>
       <MarksReminder questions={own} marks={form.draft.questions} />
-      <RadioGroupField
-        label={`Score for ${name}`}
-        hint="The rubrics of the questions above describe each level."
-        name={`score-${competencyId}`}
-        options={SCORE_OPTIONS}
-        value={score.score === null ? '' : String(score.score)}
-        onChange={(value) => update({ score: value === '' ? null : Number(value) })}
-        error={form.errors[`scores.${competencyId}.score`]}
-      />
+      {score.calculated ? (
+        // Calculated by the backend on every save (D3): the value as last saved
+        <p>
+          Score, the mean of your question scores when your draft was last saved:{' '}
+          <strong>{score.score === null ? 'none yet' : competencyScoreLabel(score.score, true)}</strong>
+        </p>
+      ) : (
+        <RadioGroupField
+          label={`Score for ${name}`}
+          hint="This competency has no questions in the interview: score it yourself."
+          name={`score-${competencyId}`}
+          options={SCORE_OPTIONS}
+          value={score.score === null ? '' : String(score.score)}
+          onChange={(value) => update({ score: value === '' ? null : Number(value) })}
+          error={form.errors[`scores.${competencyId}.score`]}
+        />
+      )}
       <TextAreaField
         label={`Evidence for ${name}`}
         hint={`What the candidate said or did. Up to ${LIMITS.evidence} characters.`}

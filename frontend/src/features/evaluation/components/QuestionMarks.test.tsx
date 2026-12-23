@@ -75,16 +75,17 @@ describe('marking the questions', () => {
       '5 – Excellent / expert level',
     ])
     expect(within(markGroup(2)).getByRole('radio', { name: 'No mark' })).toBeChecked()
-    expect(within(box(2)).getByText(/not part of the scoring/)).toBeInTheDocument()
+    expect(within(box(2)).getByText(/give its score: their mean, when your draft is saved/)).toBeInTheDocument()
     await user.click(within(markGroup(2)).getByRole('radio', { name: scoreLabel(4) }))
     await user.type(within(box(2)).getByRole('textbox', { name: 'Note on question 2' }), '  Explained G1 regions.  ')
     await user.click(within(markGroup(3)).getByRole('radio', { name: 'Not asked' }))
     expect(within(saveBar()).getByText('Unsaved changes')).toBeInTheDocument()
 
-    // A reminder next to the competency's score; nothing is calculated from it
+    // A reminder next to the competency's score, which the backend calculates when the draft is saved
     const own = screen.getByRole('region', { name: 'Your score for Java and JVM' })
-    expect(own).toHaveTextContent('Your question marks: 2. Garbage collection: 4 · 3. Streams: not asked. They are not part of the scoring.')
-    expect(within(own).getByRole('radio', { name: 'No score yet' })).toBeChecked()
+    expect(own).toHaveTextContent('Your question marks: 2. Garbage collection: 4 · 3. Streams: not asked.')
+    expect(own).toHaveTextContent('Score, the mean of your question scores when your draft was last saved: none yet')
+    expect(within(own).queryByRole('radio')).toBeNull()
 
     await user.click(screen.getByRole('link', { name: 'Next: System Design' }))
     await waitFor(() => expect(puts(requests)).toHaveLength(1))
@@ -94,11 +95,40 @@ describe('marking the questions', () => {
       { questionId: STREAMS, score: null, notAsked: true, note: null },
     ])
     await waitFor(() => expect(evaluations.get(9001)?.version).toBe(2))
-    // The competency's score is still unscored: the marks never set it
+    // No competency score is sent for a competency with questions (D10): the backend calculates it, "Not asked" left out
     expect((puts(requests)[0].body as { scores: { score: number | null }[] }).scores.every((score) => score.score === null)).toBe(true)
+    await user.click(screen.getByRole('link', { name: 'Previous: Java and JVM' }))
+    expect(await screen.findByRole('region', { name: 'Your score for Java and JVM' })).toHaveTextContent(
+      'Score, the mean of your question scores when your draft was last saved: 4.00',
+    )
   })
 
-  test('"Not asked" removes the score, and a score removes "Not asked"', async () => {
+  test('shows the calculated score with two decimals, and sends a score only for a competency without questions', async () => {
+    const { requests } = evaluationBackend({ evaluations: { [STARTED]: (workspace) => draft(workspace) } })
+    const { user } = renderApp(`/my-interviews/${STARTED}?step=${JAVA}`)
+
+    await javaStep()
+    await user.click(within(markGroup(2)).getByRole('radio', { name: scoreLabel(4) }))
+    await user.click(within(markGroup(3)).getByRole('radio', { name: scoreLabel(3) }))
+    await user.click(screen.getByRole('link', { name: 'Next: System Design' }))
+    await user.click(screen.getByRole('link', { name: 'Next: Leadership' }))
+    // Leadership has no questions: scored by hand
+    await user.click(within(await screen.findByRole('group', { name: 'Score for Leadership' })).getByRole('radio', { name: scoreLabel(2) }))
+    await user.click(screen.getByRole('link', { name: 'Next: Summary' }))
+
+    await waitFor(() => expect(puts(requests)).toHaveLength(2))
+    expect((puts(requests)[1].body as { scores: unknown }).scores).toEqual([
+      { competencyId: JAVA, score: null, evidence: null },
+      { competencyId: 194, score: null, evidence: null },
+      { competencyId: 195, score: 2, evidence: null },
+    ])
+    // (4 + 3) / 2, as the backend calculated it
+    const scores = await screen.findByRole('table', { name: 'Your scores' })
+    await waitFor(() => expect(within(scores).getAllByRole('row')[1]).toHaveTextContent('Java and JVM3.50'))
+    expect(within(scores).getAllByRole('row')[3]).toHaveTextContent(`Leadership${scoreLabel(2)}`)
+  })
+
+    test('"Not asked" removes the score, and a score removes "Not asked"', async () => {
     const { requests } = evaluationBackend({ evaluations: { [STARTED]: (workspace) => draft(workspace) } })
     const { user } = renderApp(`/my-interviews/${STARTED}?step=${JAVA}`)
 
@@ -240,7 +270,7 @@ describe('after the submission', () => {
     expect(within(gc).queryByRole('textbox')).toBeNull()
 
     await user.click(screen.getByRole('link', { name: /Summary/ }))
-    const notes = await screen.findByRole('table', { name: 'Your question notes (not part of the scoring)' })
+    const notes = await screen.findByRole('table', { name: 'Your question notes' })
     // Only the marked questions, in the interview's order
     expect(within(notes).getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual([
       `2. Garbage collection${scoreLabel(4)}Explained G1 regions.`,

@@ -274,7 +274,7 @@ function EvaluationDetails({ evaluation, competencies, questions }: EvaluationDe
       <QuestionNotes
         questions={questions}
         marks={evaluation.questions}
-        caption={`Question notes of ${name(evaluation.interviewer)} (not part of the scoring)`}
+        caption={`Question notes of ${name(evaluation.interviewer)}`}
       />
     </article>
   )

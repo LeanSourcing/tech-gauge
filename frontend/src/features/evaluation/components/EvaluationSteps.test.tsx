@@ -13,19 +13,30 @@ import { emptyEvaluation, evaluationBackend } from './evaluationTestBackend'
 const JAVA = 193
 const DESIGN = 194
 const LEADERSHIP = 195
+// The questions in the interview's order: 1. URL shortener (System Design), 2. Garbage collection and 3. Streams (Java)
+const URL_SHORTENER = 251
+const GC = 241
+const STREAMS = 243
 
-/** A draft with Java scored and a start of the feedback, as the seeded one of Priya Nair (EVA V1). */
+/**
+ * A draft with the garbage collection question scored 4, so Java 4 as the backend calculated it, and a start of the
+ * feedback, as the seeded one of Priya Nair (EVA V1).
+ */
 function draft(workspace: InterviewWorkspace): Evaluation {
   const empty = emptyEvaluation(workspace)
   return {
     ...empty,
     generalFeedback: 'Good start on the JVM questions.',
     scores: empty.scores.map((score) => (score.competencyId === JAVA ? { ...score, score: 4, evidence: 'Explained G1 regions.' } : score)),
+    questions: empty.questions.map((question) => (question.questionId === GC ? { ...question, score: 4 } : question)),
     version: 1,
   }
 }
 
-/** A draft with everything that a submission needs. */
+/**
+ * A draft with everything that a submission needs: every question scored (URL shortener 4, both Java questions 3), so
+ * Java 3 and System Design 4 as calculated, and Leadership, without questions, scored 3 by hand.
+ */
 function complete(workspace: InterviewWorkspace): Evaluation {
   const empty = emptyEvaluation(workspace)
   return {
@@ -35,6 +46,7 @@ function complete(workspace: InterviewWorkspace): Evaluation {
     strengths: 'Clear explanations.',
     weaknesses: null,
     scores: empty.scores.map((score, index) => ({ ...score, score: 3 + (index % 2), evidence: index === 0 ? 'Explained G1 regions.' : null })),
+    questions: empty.questions.map((question) => ({ ...question, score: question.questionId === URL_SHORTENER ? 4 : 3 })),
     version: 2,
   }
 }
@@ -82,10 +94,15 @@ function scoreGroup(name: string) {
   return screen.getByRole('group', { name: `Score for ${name}` })
 }
 
-/** Waits for the workspace and the draft: the step's score can be changed. */
+/** The mark of a question, by its number in the interview. */
+function markGroup(number: number) {
+  return screen.getByRole('group', { name: `Mark for question ${number}` })
+}
+
+/** Waits for the workspace and the draft: the step's evidence can be changed. */
 async function draftStep(name: string) {
   await stepHeading(name)
-  return screen.findByRole('group', { name: `Score for ${name}` })
+  return screen.findByRole('textbox', { name: `Evidence for ${name}` })
 }
 
 describe('before the evaluation', () => {
@@ -127,7 +144,15 @@ describe('before the evaluation', () => {
     expect(saveBar()).toBeInTheDocument()
 
     await user.click(stepLink(/Java and JVM/))
-    expect(within(scoreGroup('Java and JVM')).getAllByRole('radio').map((radio) => radio.parentElement?.textContent?.trim())).toEqual([
+    // Java has questions: its score is calculated from them (D1)
+    expect(screen.getByRole('region', { name: 'Your score for Java and JVM' })).toHaveTextContent(
+      'Score, the mean of your question scores when your draft was last saved: none yet',
+    )
+    expect(screen.queryByRole('group', { name: 'Score for Java and JVM' })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Evidence for Java and JVM' })).toHaveAttribute('maxlength', '2000')
+    // Leadership has none: scored by hand (D6)
+    await user.click(stepLink(/Leadership/))
+    expect(within(scoreGroup('Leadership')).getAllByRole('radio').map((radio) => radio.parentElement?.textContent?.trim())).toEqual([
       'No score yet',
       '1 – Insufficient knowledge',
       '2 – Below expected level',
@@ -135,8 +160,7 @@ describe('before the evaluation', () => {
       '4 – Above expected level',
       '5 – Excellent / expert level',
     ])
-    expect(within(scoreGroup('Java and JVM')).getByRole('radio', { name: 'No score yet' })).toBeChecked()
-    expect(screen.getByRole('textbox', { name: 'Evidence for Java and JVM' })).toHaveAttribute('maxlength', '2000')
+    expect(within(scoreGroup('Leadership')).getByRole('radio', { name: 'No score yet' })).toBeChecked()
   })
 
   test('shows the draft started meanwhile in another tab instead of a second one', async () => {
@@ -211,9 +235,11 @@ describe('saving the draft', () => {
     const { user } = renderApp(`/my-interviews/${STARTED}?step=${JAVA}`)
 
     await draftStep('Java and JVM')
-    expect(within(scoreGroup('Java and JVM')).getByRole('radio', { name: scoreLabel(4) })).toBeChecked()
+    // Calculated, so with two decimals rather than a meaning
+    expect(screen.getByRole('region', { name: 'Your score for Java and JVM' })).toHaveTextContent('last saved: 4.00')
+    expect(within(markGroup(2)).getByRole('radio', { name: scoreLabel(4) })).toBeChecked()
     expect(screen.getByRole('textbox', { name: 'Evidence for Java and JVM' })).toHaveValue('Explained G1 regions.')
-    await user.click(within(scoreGroup('Java and JVM')).getByRole('radio', { name: 'No score yet' }))
+    await user.click(within(markGroup(2)).getByRole('radio', { name: 'No mark' }))
     expect(within(saveBar()).getByText('Unsaved changes')).toBeInTheDocument()
     expect(beforeUnload()).toBe(true)
 
@@ -235,12 +261,16 @@ describe('saving the draft', () => {
     })
     expect(stepLinks()[1]).toBe('2 Java and JVM: no score yet')
 
-    // Saving within a step, on request
-    await user.click(within(scoreGroup('System Design')).getByRole('radio', { name: scoreLabel(2) }))
+    // Saving within a step, on request; the backend calculates System Design from its question
+    await user.click(within(markGroup(1)).getByRole('radio', { name: scoreLabel(2) }))
     await user.type(screen.getByRole('textbox', { name: 'Evidence for System Design' }), '  No caching.  ')
     await user.click(within(saveBar()).getByRole('button', { name: 'Save draft' }))
     await waitFor(() => expect(puts(requests)).toHaveLength(2))
-    expect(puts(requests)[1].body).toMatchObject({ scores: [{}, { competencyId: DESIGN, score: 2, evidence: 'No caching.' }, {}], version: 2 })
+    expect(puts(requests)[1].body).toMatchObject({
+      scores: [{}, { competencyId: DESIGN, score: null, evidence: 'No caching.' }, {}],
+      questions: [{ questionId: URL_SHORTENER, score: 2 }],
+      version: 2,
+    })
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Evidence for System Design' })).toHaveValue('No caching.'))
     expect(evaluations.get(9001)?.version).toBe(3)
     expect(stepLinks()[2]).toBe('3 System Design: score 2')
@@ -261,12 +291,13 @@ describe('saving the draft', () => {
     const { user } = renderApp(`/my-interviews/${STARTED}?step=${JAVA}`)
 
     await draftStep('Java and JVM')
-    await user.click(within(scoreGroup('Java and JVM')).getByRole('radio', { name: scoreLabel(2) }))
+    await user.click(within(markGroup(3)).getByRole('radio', { name: scoreLabel(2) }))
     await user.click(screen.getByRole('link', { name: 'Next: System Design' }))
 
     await waitFor(() => expect(puts(requests)).toHaveLength(1))
     expect((puts(requests)[0].body as { questions: unknown }).questions).toEqual([
       { questionId: 251, score: 4, notAsked: false, note: 'Covered caching.' },
+      { questionId: STREAMS, score: 2, notAsked: false, note: null },
     ])
     await waitFor(() => expect(evaluations.get(9001)?.version).toBe(2))
     expect(evaluations.get(9001)?.questions[0]).toEqual({ questionId: 251, score: 4, notAsked: false, note: 'Covered caching.' })
@@ -302,7 +333,7 @@ describe('saving the draft', () => {
     const { user } = renderApp(`/my-interviews/${STARTED}?step=${JAVA}`)
 
     await draftStep('Java and JVM')
-    await user.click(within(scoreGroup('Java and JVM')).getByRole('radio', { name: scoreLabel(5) }))
+    await user.click(within(markGroup(2)).getByRole('radio', { name: scoreLabel(5) }))
     await user.click(screen.getByRole('link', { name: 'Next: System Design' }))
     await waitFor(() => expect(within(saveBar()).getByRole('status')).toHaveTextContent('Saving…'))
     // The fields stay editable while the save runs
@@ -317,7 +348,11 @@ describe('saving the draft', () => {
     expect(evidence).toHaveValue('Typed while saving.')
     await user.click(stepLink(/Leadership/))
     await waitFor(() => expect(puts(requests)).toHaveLength(2))
-    expect(puts(requests)[1].body).toMatchObject({ scores: [{ score: 5 }, { evidence: 'Typed while saving.' }, {}], version: 2 })
+    expect(puts(requests)[1].body).toMatchObject({
+      scores: [{}, { evidence: 'Typed while saving.' }, {}],
+      questions: [{ questionId: GC, score: 5 }],
+      version: 2,
+    })
   })
 
   test('saves once more after a running save when the step changes again meanwhile', async () => {
@@ -336,9 +371,9 @@ describe('saving the draft', () => {
     const { user } = renderApp(`/my-interviews/${STARTED}?step=${JAVA}`)
 
     await draftStep('Java and JVM')
-    await user.click(within(scoreGroup('Java and JVM')).getByRole('radio', { name: scoreLabel(5) }))
+    await user.click(within(markGroup(2)).getByRole('radio', { name: scoreLabel(5) }))
     await user.click(screen.getByRole('link', { name: 'Next: System Design' }))
-    await user.click(within(scoreGroup('System Design')).getByRole('radio', { name: scoreLabel(3) }))
+    await user.click(within(markGroup(1)).getByRole('radio', { name: scoreLabel(3) }))
     await user.click(screen.getByRole('link', { name: 'Next: Leadership' }))
     // One at a time: the second waits for the first
     expect(puts(requests)).toHaveLength(1)
@@ -346,7 +381,7 @@ describe('saving the draft', () => {
 
     await waitFor(() => expect(puts(requests)).toHaveLength(2))
     expect(puts(requests).map((request) => (request.body as { version: number }).version)).toEqual([1, 2])
-    expect(puts(requests)[1].body).toMatchObject({ scores: [{ score: 5 }, { score: 3 }, {}] })
+    expect(puts(requests)[1].body).toMatchObject({ questions: [{ questionId: URL_SHORTENER, score: 3 }, { questionId: GC, score: 5 }] })
     await waitFor(() => expect(within(saveBar()).queryByText('Unsaved changes')).not.toBeInTheDocument())
   })
 
@@ -357,14 +392,14 @@ describe('saving the draft', () => {
 
     await draftStep('Java and JVM')
     await user.click(screen.getByRole('link', { name: 'Next: System Design' }))
-    await user.click(within(scoreGroup('System Design')).getByRole('radio', { name: scoreLabel(3) }))
+    await user.click(within(markGroup(1)).getByRole('radio', { name: scoreLabel(3) }))
     navigate(-1)
 
     // The heading can be there before the effect that focuses it has run: wait for the focus
     const heading = await stepHeading('Java and JVM')
     await waitFor(() => expect(heading).toHaveFocus())
     await waitFor(() => expect(puts(requests)).toHaveLength(1))
-    expect(puts(requests)[0].body).toMatchObject({ scores: [{}, { score: 3 }, {}] })
+    expect(puts(requests)[0].body).toMatchObject({ questions: [{ questionId: URL_SHORTENER, score: 3 }, { questionId: GC, score: 4 }] })
   })
 
   test('shows a failed background save with links to the steps whose fields it marks, and does not send it again unchanged', async () => {
@@ -409,7 +444,7 @@ describe('saving the draft', () => {
     await draftStep('Java and JVM')
     const current = evaluations.get(9001) as Evaluation
     evaluations.set(9001, { ...current, generalFeedback: 'Saved in another tab.', version: 2 })
-    await user.click(within(scoreGroup('Java and JVM')).getByRole('radio', { name: scoreLabel(2) }))
+    await user.click(within(markGroup(2)).getByRole('radio', { name: scoreLabel(2) }))
     await user.click(screen.getByRole('link', { name: 'Next: System Design' }))
 
     expect(await within(saveBar()).findByRole('alert')).toHaveTextContent('Someone else changed this item while you were editing it.')
@@ -433,7 +468,7 @@ describe('saving the draft', () => {
     // Started here as the backend's first new evaluation
     const current = evaluations.get(9101) as Evaluation
     evaluations.set(9101, { ...current, generalFeedback: 'Saved in another tab.', version: 1 })
-    await user.click(within(scoreGroup('Java and JVM')).getByRole('radio', { name: scoreLabel(3) }))
+    await user.click(within(await screen.findByRole('group', { name: 'Mark for question 2' })).getByRole('radio', { name: scoreLabel(3) }))
     await user.click(screen.getByRole('link', { name: 'Next: System Design' }))
     await user.click(await within(saveBar()).findByRole('button', { name: 'Load the latest version' }))
 
@@ -468,7 +503,7 @@ describe('the summary and submitting', () => {
 
     const scores = await screen.findByRole('table', { name: 'Your scores' })
     expect(within(scores).getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual([
-      'Java and JVM4 – Above expected level',
+      'Java and JVM4.00',
       'System DesignNo score yet',
       'LeadershipNo score yet',
     ])
@@ -528,7 +563,7 @@ describe('the summary and submitting', () => {
 
     await user.click(stepLink(/Java and JVM/))
     const own = screen.getByRole('region', { name: 'Your score for Java and JVM' })
-    expect(within(own).getByText('Score').nextElementSibling).toHaveTextContent(scoreLabel(3))
+    expect(within(own).getByText('Score').nextElementSibling).toHaveTextContent(/^3\.00$/)
     expect(within(own).queryByRole('radio')).toBeNull()
   })
 
@@ -548,7 +583,7 @@ describe('the summary and submitting', () => {
     const { user } = renderApp(`/my-interviews/${STARTED}?step=${JAVA}`)
 
     await draftStep('Java and JVM')
-    await user.click(within(scoreGroup('Java and JVM')).getByRole('radio', { name: scoreLabel(5) }))
+    await user.click(within(markGroup(2)).getByRole('radio', { name: scoreLabel(5) }))
     await user.click(stepLink(/Summary/))
     await user.type(await screen.findByRole('textbox', { name: 'Weaknesses' }), 'Scaling.')
     await user.click(screen.getByRole('button', { name: 'Submit evaluation' }))
@@ -559,7 +594,7 @@ describe('the summary and submitting', () => {
     expect(await screen.findByText(/A submitted evaluation is final and cannot be changed\./)).toBeInTheDocument()
     expect(calls().slice(1)).toEqual(['PUT /api/v1/evaluations/9001', 'PUT /api/v1/evaluations/9001', 'POST /api/v1/evaluations/9001/submit'])
     expect(puts(requests).map((request) => (request.body as { version: number }).version)).toEqual([2, 3])
-    expect(puts(requests)[1].body).toMatchObject({ weaknesses: 'Scaling.', scores: [{ score: 5 }, {}, {}] })
+    expect(puts(requests)[1].body).toMatchObject({ weaknesses: 'Scaling.', questions: [{ score: 4 }, { questionId: GC, score: 5 }, { score: 3 }] })
     expect(requests[requests.length - 1].body).toEqual({ version: 4 })
   })
 

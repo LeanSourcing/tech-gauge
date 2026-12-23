@@ -80,6 +80,7 @@ export function InterviewWorkspacePage() {
             competencyId: competency.competencyId,
             name: competency.name,
             summary: competencySummary(competency),
+            calculated: workspace.questions.some((question) => question.competencyId === competency.competencyId),
           }))}
           questions={workspace.questions.map((question, index) => ({
             questionId: question.questionId,

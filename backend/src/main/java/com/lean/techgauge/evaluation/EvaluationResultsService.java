@@ -91,7 +91,7 @@ class EvaluationResultsService {
                 progress == EvaluationProgress.SUBMITTED ? evaluation.getSubmittedAt() : null);
     }
 
-    private static Map<Long, Integer> scores(Evaluation evaluation) {
+    private static Map<Long, BigDecimal> scores(Evaluation evaluation) {
         return evaluation.getScores().stream()
                 .collect(Collectors.toMap(EvaluationScore::getCompetencyId, EvaluationScore::getScore));
     }

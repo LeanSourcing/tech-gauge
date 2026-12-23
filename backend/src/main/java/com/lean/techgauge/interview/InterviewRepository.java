@@ -62,6 +62,15 @@ interface InterviewRepository extends JpaRepository<Interview, Long> {
             """)
     List<Long> findQuestionIds(@Param("id") Long id);
 
+    /** The interview's questions with their competencies, in their order, without their content. */
+    @Query("""
+            select new com.lean.techgauge.interview.InterviewQuestionReference(q.questionId, q.competencyId)
+            from Interview i join i.questions q
+            where i.id = :id
+            order by q.displayOrder
+            """)
+    List<InterviewQuestionReference> findQuestionReferences(@Param("id") Long id);
+
     /**
      * Like {@link #findAssignedById}, and locks the interview for share: changing its status or interviewers updates
      * its row, so such a change waits until the caller's transaction ends.

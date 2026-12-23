@@ -576,10 +576,10 @@ class DevelopmentSeedTests {
                 order by e.id
                 """, String.class)).containsExactly(
                         "Maria Jensen | Marin | SUBMITTED | 2 | YES | "
-                                + "Java and JVM=5, Spring Framework=3, Database Design=4",
+                                + "Java and JVM=5.00, Spring Framework=3.00, Database Design=4.00",
                         "Maria Jensen | Berg | SUBMITTED | 2 | NO | "
-                                + "Java and JVM=3, Spring Framework=2, Database Design=4",
-                        "Emma Clarke | Nair | DRAFT | 1 | - | Java and JVM=4");
+                                + "Java and JVM=3.00, Spring Framework=2.00, Database Design=4.00",
+                        "Emma Clarke | Nair | DRAFT | 1 | - | Java and JVM=4.00");
     }
 
     @Test
@@ -635,7 +635,7 @@ class DevelopmentSeedTests {
                         .with(user(String.valueOf(userId("priya.nair@example.com"))).roles("INTERVIEWER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DRAFT"))
-                .andExpect(jsonPath("$.scores[*].score").value(contains(4, null, null)));
+                .andExpect(jsonPath("$.scores[*].score").value(contains(4.0, null, null)));
     }
 
     @Test

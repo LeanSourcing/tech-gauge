@@ -6,8 +6,9 @@ import java.util.Objects;
 
 /**
  * The interviewer's optional mark of one question of the interview: a score against its rubric, a note, or that it
- * was not asked (Q1). Stored only when something is entered; never part of the scoring (Q5). The interview ID is
- * repeated so that the database ensures the question belongs to the evaluation's interview.
+ * was not asked (Q1). Stored only when something is entered. The scores of a competency's questions give the
+ * competency's score (D1, replacing Q5); a question not asked counts towards none. The interview ID is repeated
+ * so that the database ensures the question belongs to the evaluation's interview.
  */
 @Embeddable
 class QuestionAssessment {

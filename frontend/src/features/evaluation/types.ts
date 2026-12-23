@@ -21,7 +21,7 @@ export interface EvaluationScore {
   evidence: string | null
 }
 
-/** The interviewer's optional mark of a question (EVA-09): never part of the scoring. */
+/** The interviewer's mark of a question (EVA-09): the scores of a competency's questions give its score (D1). */
 export interface QuestionAssessment {
   questionId: number
   score: number | null
@@ -64,6 +64,8 @@ export interface EvaluatedCompetency {
   competencyId: number
   name: string
   summary?: string
+  /** Whether the interview has questions of the competency: its score is then calculated from their scores (D1, D6). */
+  calculated: boolean
 }
 
 /** The lengths allowed by the backend (migration 015). */
@@ -79,8 +81,9 @@ export interface EvaluationDraft {
   generalFeedback: string
   strengths: string
   weaknesses: string
-  scores: { competencyId: number; score: number | null; evidence: string }[]
-  /** One mark per question of the interview, in its order (R3); never part of the scoring. */
+  /** The score of a calculated competency is the backend's calculation as last saved, and is never sent (D10). */
+  scores: { competencyId: number; score: number | null; evidence: string; calculated: boolean }[]
+  /** One mark per question of the interview, in its order (R3); their scores give the competency scores (D1). */
   questions: QuestionMarkDraft[]
 }
 
@@ -108,8 +111,9 @@ export function draftOf(evaluation: Evaluation, competencies: readonly Evaluated
     generalFeedback: evaluation.generalFeedback ?? '',
     strengths: evaluation.strengths ?? '',
     weaknesses: evaluation.weaknesses ?? '',
-    scores: competencies.map(({ competencyId }) => ({
+    scores: competencies.map(({ competencyId, calculated }) => ({
       competencyId,
+      calculated,
       score: saved.get(competencyId)?.score ?? null,
       evidence: saved.get(competencyId)?.evidence ?? '',
     })),
@@ -129,7 +133,11 @@ export function requestOf(draft: EvaluationDraft, version: number): UpdateEvalua
     generalFeedback: text(draft.generalFeedback),
     strengths: text(draft.strengths),
     weaknesses: text(draft.weaknesses),
-    scores: draft.scores.map(({ competencyId, score, evidence }) => ({ competencyId, score, evidence: text(evidence) })),
+    scores: draft.scores.map(({ competencyId, score, evidence, calculated }) => ({
+      competencyId,
+      score: calculated ? null : score,
+      evidence: text(evidence),
+    })),
     // Only the marked ones, as the backend keeps them
     questions: draft.questions.filter(isMarked).map(({ questionId, score, notAsked, note }) => ({ questionId, score, notAsked, note: text(note) })),
     version,
@@ -207,6 +215,14 @@ export const SCORE_MEANINGS: Record<Score, string> = {
 /** A score as a label, such as "3 – Meets expected level". */
 export function scoreLabel(score: Score): string {
   return `${score} – ${SCORE_MEANINGS[score]}`
+}
+
+/**
+ * A competency score in words: a calculated one always with its two decimals (3.50, 4.00), as the mean of question
+ * scores has no single meaning; one entered by hand with its meaning.
+ */
+export function competencyScoreLabel(score: number, calculated: boolean): string {
+  return calculated || !Number.isInteger(score) ? score.toFixed(2) : scoreLabel(score as Score)
 }
 
 /** A question's mark in words, or null when it has none: "Not asked" or the score with its meaning. */

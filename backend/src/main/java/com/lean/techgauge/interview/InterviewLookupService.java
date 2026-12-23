@@ -24,7 +24,7 @@ class InterviewLookupService implements InterviewLookup {
     public Optional<AssignedInterviewReference> findAssigned(Long interviewId, Long userId) {
         return repository.findAssignedById(interviewId, userId, InterviewStatus.VISIBLE_TO_INTERVIEWERS)
                 .map(interview -> AssignedInterviewReference.from(interview,
-                        repository.findQuestionIds(interviewId)));
+                        repository.findQuestionReferences(interviewId)));
     }
 
     @Override
@@ -32,6 +32,6 @@ class InterviewLookupService implements InterviewLookup {
     public Optional<AssignedInterviewReference> lockAssigned(Long interviewId, Long userId) {
         return repository.findAssignedForShareById(interviewId, userId, InterviewStatus.VISIBLE_TO_INTERVIEWERS)
                 .map(interview -> AssignedInterviewReference.from(interview,
-                        repository.findQuestionIds(interviewId)));
+                        repository.findQuestionReferences(interviewId)));
     }
 }

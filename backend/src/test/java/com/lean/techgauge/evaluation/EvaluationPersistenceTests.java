@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lean.techgauge.TestcontainersConfiguration;
 import jakarta.persistence.EntityManagerFactory;
+import java.math.BigDecimal;
 import java.util.List;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -44,7 +45,7 @@ class EvaluationPersistenceTests {
     void setUp() {
         data = new EvaluationTestData(jdbcTemplate);
         setup = data.standard();
-        interview = data.interview(setup, "IN_PROGRESS", List.of(setup.grace(), setup.barbara()));
+        interview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(setup.grace(), setup.barbara()));
     }
 
     @AfterEach
@@ -89,14 +90,30 @@ class EvaluationPersistenceTests {
         assertThat(jdbcTemplate.queryForObject("select count(*) from evaluation", Integer.class)).isOne();
     }
 
+    @Test
+    void storesScoresWithTwoDecimals() {
+        Long evaluation = insertEvaluation(setup.grace(), "DRAFT", null, null, false);
+
+        insertScore(evaluation, interview, setup.java(), new BigDecimal("3.67"), null);
+
+        assertThat(jdbcTemplate.queryForObject("select score from evaluation_score where evaluation_id = ?",
+                BigDecimal.class, evaluation)).isEqualTo(new BigDecimal("3.67"));
+        assertThat(jdbcTemplate.queryForObject("""
+                select numeric_precision || ',' || numeric_scale from information_schema.columns
+                where table_name = 'evaluation_score' and column_name = 'score'
+                """, String.class)).isEqualTo("3,2");
+    }
+
     @ParameterizedTest
     @CsvSource({
             "0, ,       ck_evaluation_score_score",
+            "0.99, ,    ck_evaluation_score_score",
+            "5.01, ,    ck_evaluation_score_score",
             "6, ,       ck_evaluation_score_score",
             " , ' ',    ck_evaluation_score_evidence",
             " , ,       ck_evaluation_score_content"
     })
-    void databaseRejectsInvalidScores(Integer score, String evidence, String expectedError) {
+    void databaseRejectsInvalidScores(BigDecimal score, String evidence, String expectedError) {
         Long evaluation = insertEvaluation(setup.grace(), "DRAFT", null, null, false);
 
         assertThatThrownBy(() -> insertScore(evaluation, interview, setup.java(), score, evidence))
@@ -107,7 +124,7 @@ class EvaluationPersistenceTests {
     @Test
     void databaseScoresOnlyTheCompetenciesOfTheEvaluationsInterview() {
         Long evaluation = insertEvaluation(setup.grace(), "DRAFT", null, null, false);
-        Long otherInterview = data.interview(setup, "IN_PROGRESS", List.of(setup.grace()));
+        Long otherInterview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(setup.grace()));
         Long leadership = data.competency("Leadership", "LEADERSHIP");
 
         assertThatThrownBy(() -> insertScore(evaluation, interview, leadership, 3, null))
@@ -152,7 +169,7 @@ class EvaluationPersistenceTests {
     @Test
     void databaseMarksOnlyTheQuestionsOfTheEvaluationsInterview() {
         Long evaluation = insertEvaluation(setup.grace(), "DRAFT", null, null, false);
-        Long otherInterview = data.interview(setup, "IN_PROGRESS", List.of(setup.grace()));
+        Long otherInterview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(setup.grace()));
         Long otherQuestion = data.question("Not in the interview", setup.java());
 
         assertThatThrownBy(() -> insertQuestion(evaluation, interview, otherQuestion, 3, false, null))
@@ -183,13 +200,12 @@ class EvaluationPersistenceTests {
         Statistics statistics = statistics();
 
         service.update(setup.grace(), id, new UpdateEvaluationRequest(Recommendation.YES, "Good.", null, null,
-                List.of(new EvaluationScoreRequest(setup.java(), 4, "Evidence."),
-                        new EvaluationScoreRequest(setup.design(), 3, null)),
+                List.of(new EvaluationScoreRequest(setup.java(), null, "Evidence.")),
                 List.of(new QuestionAssessmentRequest(setup.javaQuestion(), 4, null, "Note."),
-                        new QuestionAssessmentRequest(setup.designQuestion(), null, true, null)),
+                        new QuestionAssessmentRequest(setup.designQuestion(), 3, null, null)),
                 0L));
 
-        // The evaluation and its scores, the locked interview with its competencies and question IDs, the question
+        // The evaluation and its scores, the locked interview with its competencies and questions, the question
         // marks, the update, the deletes and the inserts of the scores and the marks (one batch each): 11
         assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(11);
 
@@ -212,13 +228,14 @@ class EvaluationPersistenceTests {
     void readsTheResultsWithABoundedNumberOfQueries() {
         Long alan = data.user("Alan", "Turing", "INTERVIEWER");
         Long ada = data.user("Ada", "Byron", "INTERVIEWER");
-        Long many = data.interview(setup, "IN_PROGRESS", List.of(setup.grace(), setup.barbara(), alan, ada));
+        Long many = data.interviewWithQuestions(setup, "IN_PROGRESS",
+                List.of(setup.grace(), setup.barbara(), alan, ada));
         for (Long interviewer : List.of(setup.grace(), setup.barbara(), alan, ada)) {
             Long id = service.start(interviewer, many).id();
             service.update(interviewer, id, new UpdateEvaluationRequest(Recommendation.YES, "Good.", null, null,
-                    List.of(new EvaluationScoreRequest(setup.java(), 4, "Evidence."),
-                            new EvaluationScoreRequest(setup.design(), 3, null)),
-                    List.of(new QuestionAssessmentRequest(setup.javaQuestion(), 4, null, "Note.")),
+                    List.of(new EvaluationScoreRequest(setup.java(), null, "Evidence.")),
+                    List.of(new QuestionAssessmentRequest(setup.javaQuestion(), 4, null, "Note."),
+                            new QuestionAssessmentRequest(setup.designQuestion(), 3, null, null)),
                     0L));
             if (!interviewer.equals(ada)) {
                 service.submit(interviewer, id, new SubmitEvaluationRequest(1L));
@@ -230,7 +247,7 @@ class EvaluationPersistenceTests {
 
         assertThat(results.evaluations()).hasSize(3);
         assertThat(results.evaluations()).allSatisfy(evaluation -> assertThat(evaluation.questions())
-                .extracting(QuestionAssessmentResponse::score).containsExactly(null, 4));
+                .extracting(QuestionAssessmentResponse::score).containsExactly(3, 4));
         assertThat(results.interviewers()).hasSize(4);
         // The interview, its interviewers, competencies and question IDs, the evaluations with their scores, the
         // question marks of all evaluations at once, the users
@@ -261,7 +278,7 @@ class EvaluationPersistenceTests {
                 """, evaluation, markedInterview, question, score, notAsked, note);
     }
 
-    private void insertScore(Long evaluation, Long scoredInterview, Long competency, Integer score,
+    private void insertScore(Long evaluation, Long scoredInterview, Long competency, Number score,
             String evidence) {
         jdbcTemplate.update("""
                 insert into evaluation_score (evaluation_id, interview_id, competency_id, score, evidence)

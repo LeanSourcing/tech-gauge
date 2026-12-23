@@ -35,8 +35,9 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * The interviewer's optional marks of the interview's questions (EVA-09, Q1-Q5): saved with the draft, returned to
- * the interviewer and to HR, never part of the scoring.
+ * The interviewer's marks of the interview's questions (EVA-09, Q1-Q4): saved with the draft, returned to the
+ * interviewer and to HR. How their scores give the competency scores (D1-D6) is in
+ * {@link CompetencyScoreCalculationApiTests}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -72,7 +73,7 @@ class EvaluationQuestionApiTests {
 
     @Test
     void startsWithEveryQuestionOfTheInterviewUnmarkedInItsOrder() throws Exception {
-        Long interview = data.interview(setup, "IN_PROGRESS", List.of(grace));
+        Long interview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(grace));
 
         as(post(INTERVIEWS + interview + "/evaluations"), grace)
                 .andExpect(status().isCreated())
@@ -86,7 +87,7 @@ class EvaluationQuestionApiTests {
 
     @Test
     void savesTheMarksWithTheDraftAndDropsEmptyOnes() throws Exception {
-        Long interview = data.interview(setup, "IN_PROGRESS", List.of(grace));
+        Long interview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(grace));
         Long evaluation = start(interview, grace);
 
         save(evaluation, grace, """
@@ -121,7 +122,7 @@ class EvaluationQuestionApiTests {
 
     @Test
     void keepsTheVersionWhenTheSameMarksAreSavedAgain() throws Exception {
-        Long interview = data.interview(setup, "IN_PROGRESS", List.of(grace));
+        Long interview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(grace));
         Long evaluation = start(interview, grace);
         save(evaluation, grace, marks(0)).andExpect(status().isOk());
 
@@ -151,7 +152,7 @@ class EvaluationQuestionApiTests {
             "{\"note\": \"\\u0007\"}                 | questions[0].note"
     })
     void rejectsInvalidMarks(String item, String field) throws Exception {
-        Long interview = data.interview(setup, "IN_PROGRESS", List.of(grace));
+        Long interview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(grace));
         Long evaluation = start(interview, grace);
         String withQuestion = item.replace("{", "{\"questionId\": %d, ".formatted(setup.javaQuestion()));
 
@@ -164,7 +165,7 @@ class EvaluationQuestionApiTests {
 
     @Test
     void namesTheRuleForAScoreOfAQuestionThatWasNotAsked() throws Exception {
-        Long interview = data.interview(setup, "IN_PROGRESS", List.of(grace));
+        Long interview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(grace));
         Long evaluation = start(interview, grace);
 
         save(evaluation, grace, """
@@ -176,7 +177,7 @@ class EvaluationQuestionApiTests {
 
     @Test
     void rejectsQuestionsThatAreNotTheInterviewsOrListedTwice() throws Exception {
-        Long interview = data.interview(setup, "IN_PROGRESS", List.of(grace));
+        Long interview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(grace));
         Long evaluation = start(interview, grace);
         Long other = data.question("Not in the interview", setup.java());
 
@@ -197,7 +198,7 @@ class EvaluationQuestionApiTests {
 
     @Test
     void rejectsTooManyMarksAndTooLongNotes() throws Exception {
-        Long interview = data.interview(setup, "IN_PROGRESS", List.of(grace));
+        Long interview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(grace));
         Long evaluation = start(interview, grace);
         String many = IntStream.range(0, EvaluationRules.MAX_QUESTIONS + 1)
                 .mapToObj(index -> "{\"questionId\": %d}".formatted(1000 + index))
@@ -218,14 +219,17 @@ class EvaluationQuestionApiTests {
     }
 
     @Test
-    void submitsWithoutAnyMarkAndKeepsTheMarksOfASubmittedEvaluation() throws Exception {
-        Long interview = data.interview(setup, "IN_PROGRESS", List.of(grace, barbara));
+    void submitsOnlyWithEveryQuestionMarkedAndKeepsTheMarksOfASubmittedEvaluation() throws Exception {
+        Long interview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(grace, barbara));
         Long withoutMarks = start(interview, barbara);
         save(withoutMarks, barbara, complete(0, "")).andExpect(status().isOk());
-        submit(withoutMarks, barbara, 1).andExpect(status().isOk());
+        submit(withoutMarks, barbara, 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString(
+                        "a score or \"Not asked\" for every question (2 missing)")));
 
         Long evaluation = start(interview, grace);
-        save(evaluation, grace, complete(0, marksJson())).andExpect(status().isOk());
+        save(evaluation, grace, complete(0, scoredJson())).andExpect(status().isOk());
         submit(evaluation, grace, 1)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.questions[0].note").value("Covered caching."));
@@ -234,14 +238,14 @@ class EvaluationQuestionApiTests {
         as(get(EVALUATIONS + evaluation), grace)
                 .andExpect(jsonPath("$.status").value("SUBMITTED"))
                 .andExpect(jsonPath("$.questions[0].score").value(4))
-                .andExpect(jsonPath("$.questions[1].notAsked").value(true));
+                .andExpect(jsonPath("$.questions[1].score").value(3));
     }
 
     @Test
     void showsHrTheMarksOfSubmittedEvaluationsOnly() throws Exception {
-        Long interview = data.interview(setup, "IN_PROGRESS", List.of(grace, barbara));
+        Long interview = data.interviewWithQuestions(setup, "IN_PROGRESS", List.of(grace, barbara));
         Long submitted = start(interview, grace);
-        save(submitted, grace, complete(0, marksJson())).andExpect(status().isOk());
+        save(submitted, grace, complete(0, scoredJson())).andExpect(status().isOk());
         submit(submitted, grace, 1).andExpect(status().isOk());
         Long draft = start(interview, barbara);
         save(draft, barbara, """
@@ -254,31 +258,8 @@ class EvaluationQuestionApiTests {
                         setup.designQuestion().intValue(), setup.javaQuestion().intValue())))
                 .andExpect(jsonPath("$.evaluations[0].questions[0].score").value(4))
                 .andExpect(jsonPath("$.evaluations[0].questions[0].note").value("Covered caching."))
-                .andExpect(jsonPath("$.evaluations[0].questions[1].notAsked").value(true))
+                .andExpect(jsonPath("$.evaluations[0].questions[1].score").value(3))
                 .andExpect(content().string(not(containsString("Draft note of Barbara."))));
-    }
-
-    @Test
-    void neverScoresTheQuestionMarks() throws Exception {
-        Long interview = data.interview(setup, "IN_PROGRESS", List.of(grace));
-        Long evaluation = start(interview, grace);
-        save(evaluation, grace, complete(0, "")).andExpect(status().isOk());
-        submit(evaluation, grace, 1).andExpect(status().isOk());
-        String before = results(interview).andReturn().getResponse().getContentAsString();
-
-        // Very different marks, entered directly, since a submitted evaluation cannot change
-        jdbcTemplate.update("""
-                insert into evaluation_question (evaluation_id, interview_id, question_id, score, not_asked, note)
-                values (?, ?, ?, 1, false, null), (?, ?, ?, 1, false, null)
-                """, evaluation, interview, setup.javaQuestion(), evaluation, interview, setup.designQuestion());
-        String after = results(interview).andReturn().getResponse().getContentAsString();
-
-        for (String path : List.of("$.overallScore", "$.mandatoryThresholdsMet", "$.competencies",
-                "$.evaluations[0].overallScore", "$.evaluations[0].scores")) {
-            assertThat(JsonPath.parse(after).read(path, Object.class).toString())
-                    .as(path).isEqualTo(JsonPath.parse(before).read(path, Object.class).toString());
-        }
-        assertThat(JsonPath.parse(after).read("$.evaluations[0].questions[0].score", Integer.class)).isOne();
     }
 
     private Long start(Long interview, Long user) throws Exception {
@@ -300,14 +281,21 @@ class EvaluationQuestionApiTests {
         return "{" + marksJson() + "\"version\": " + version + "}";
     }
 
-    /** Everything a submission needs (Java 4, System Design 3, YES), with the given question marks. */
+    /** The design question scored 4 with a note, the Java question 3: every question marked. */
+    private String scoredJson() {
+        return """
+                "questions": [{"questionId": %d, "score": 4, "note": "Covered caching."},
+                    {"questionId": %d, "score": 3}],
+                """.formatted(setup.designQuestion(), setup.javaQuestion());
+    }
+
+    /** A recommendation and general feedback, with the given question marks, which give the competency scores. */
     private String complete(long version, String questions) {
         return """
                 {"recommendation": "YES", "generalFeedback": "Explained the trade-offs.",
-                    "scores": [{"competencyId": %d, "score": 4}, {"competencyId": %d, "score": 3}],
                     %s
                     "version": %d}
-                """.formatted(setup.java(), setup.design(), questions, version);
+                """.formatted(questions, version);
     }
 
     private ResultActions save(Long evaluation, Long user, String body) throws Exception {

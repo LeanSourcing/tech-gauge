@@ -2,11 +2,14 @@ package com.lean.techgauge.evaluation;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import java.math.BigDecimal;
 import java.util.Objects;
 
 /**
- * The score and evidence of one of the interview's competencies. Stored only when one of them is entered; the
- * interview ID is repeated so that the database ensures the competency belongs to the evaluation's interview.
+ * The score and evidence of one of the interview's competencies. Stored only when one of them is there; the
+ * interview ID is repeated so that the database ensures the competency belongs to the evaluation's interview. The
+ * score has two decimals: calculated from the competency's scored questions (D1), or entered as a whole score for a
+ * competency without questions (D6).
  */
 @Embeddable
 class EvaluationScore {
@@ -17,17 +20,19 @@ class EvaluationScore {
     @Column(nullable = false)
     private Long competencyId;
 
-    private Integer score;
+    private BigDecimal score;
 
     private String evidence;
 
     protected EvaluationScore() {
     }
 
-    EvaluationScore(Long interviewId, Long competencyId, Integer score, String evidence) {
+    EvaluationScore(Long interviewId, Long competencyId, BigDecimal score, String evidence) {
         this.interviewId = interviewId;
         this.competencyId = competencyId;
-        this.score = score;
+        // Two decimals, as the column stores them, so that a score compares equal to its stored value. Without a
+        // rounding mode on purpose: a score with more decimals is a bug and fails here rather than being rounded
+        this.score = score == null ? null : score.setScale(EvaluationScoring.SCALE);
         this.evidence = evidence;
     }
 
@@ -52,7 +57,7 @@ class EvaluationScore {
         return competencyId;
     }
 
-    Integer getScore() {
+    BigDecimal getScore() {
         return score;
     }
 

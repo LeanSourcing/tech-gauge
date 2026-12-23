@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * A submitted evaluation in full, with the interviewer's own overall score. {@code scores} follows the interview's
- * competency order and {@code questions} its question order; the questions' marks are never part of a score.
+ * competency order and {@code questions} its question order; the competency scores are those stored at submission.
  * {@link #toString()} leaves the texts out, so that they never reach a log.
  */
 record SubmittedEvaluationResponse(

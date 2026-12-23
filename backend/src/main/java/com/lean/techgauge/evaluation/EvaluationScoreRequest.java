@@ -8,8 +8,10 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * The score and evidence of one of the interview's competencies; either can be left out in a draft. Blank evidence
- * is stored as none. {@link #toString()} leaves the evidence out, so that it never reaches a log.
+ * The score and evidence of one of the interview's competencies; either can be left out in a draft. A score is
+ * entered only for a competency without questions in the interview; the others are calculated from their
+ * questions. Blank evidence is stored as none. {@link #toString()} leaves the evidence out, so that it never reaches
+ * a log.
  */
 record EvaluationScoreRequest(
         @NotNull
