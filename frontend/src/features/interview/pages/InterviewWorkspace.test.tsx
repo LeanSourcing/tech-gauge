@@ -214,14 +214,19 @@ describe('interview workspace', () => {
     expect(within(screen.getByRole('navigation', { name: 'Interview steps' })).getAllByRole('link').map((link) => link.textContent)).toContain('5 Other questions')
   })
 
-  test('shows the full content of each question', async () => {
+  test('shows the full content of each question, with the rubric and the practical scenario collapsed until opened', async () => {
     backend()
-    renderApp(`/my-interviews/${UPCOMING}?step=194`)
+    const { user } = renderApp(`/my-interviews/${UPCOMING}?step=194`)
 
     const question = await screen.findByRole('region', { name: '1. Design a URL shortener' })
     expect(within(question).getByText('System design · Expert · 25 minutes (estimated 30) · version 1')).toBeInTheDocument()
     expect(within(question).getByText(/It handles 10,000 writes a second\./)).toBeInTheDocument()
     expect(within(question).getByText('Hashing or a counter, a key-value store, caching of hot keys.')).toBeInTheDocument()
+    const toggle = within(question).getByText('Rubric (scores 1 to 5)')
+    const details = toggle.closest('details')!
+    expect(details).not.toHaveAttribute('open')
+    await user.click(toggle)
+    expect(details).toHaveAttribute('open')
     const rubric = within(question).getByRole('table', { name: /^Rubric of Design a URL shortener/ })
     expect(within(rubric).getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual([
       '1No design.',
@@ -230,7 +235,11 @@ describe('interview workspace', () => {
       '4Scaling and caching.',
       '5Trade-offs explained.',
     ])
-    expect(within(question).getByText('Traffic doubles on Black Friday.')).toBeInTheDocument()
+    const scenario = within(question).getByText('Practical scenario').closest('details')!
+    expect(scenario).not.toHaveAttribute('open')
+    await user.click(within(question).getByText('Practical scenario'))
+    expect(scenario).toHaveAttribute('open')
+    expect(within(scenario).getByText('Traffic doubles on Black Friday.')).toBeInTheDocument()
     expect(within(question).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['How do you expire links?', 'How do you count clicks?'])
   })
 
@@ -240,7 +249,11 @@ describe('interview workspace', () => {
 
     const gc = await screen.findByRole('region', { name: '2. Garbage collection' })
     expect(within(gc).getByText('Theoretical · Advanced · 10 minutes · version 2')).toBeInTheDocument()
-    expect(within(gc).getAllByText('None.')).toHaveLength(2)
+    // One line for the missing scenario, nothing to open: only the rubric collapses
+    expect(within(gc).getByText('Practical scenario: none.')).toBeInTheDocument()
+    expect(gc.querySelectorAll('details')).toHaveLength(1)
+    // The missing follow-ups
+    expect(within(gc).getByText('None.')).toBeInTheDocument()
   })
 
   test.each([

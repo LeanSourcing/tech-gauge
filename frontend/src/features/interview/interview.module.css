@@ -73,3 +73,17 @@
   gap: var(--space-4);
   margin-block: var(--space-6);
 }
+
+/* A question's rubric or practical scenario, collapsed until opened: its toggle reads like the other headings. */
+.collapsible {
+  margin-block: 1rem;
+}
+
+.collapsible > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.collapsible[open] > summary {
+  margin-block-end: 0.5rem;
+}
