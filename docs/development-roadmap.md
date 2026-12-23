@@ -742,7 +742,7 @@ Update this section as development progresses.
 | Question marks, backend (Step 39: EVA-09; migration 017, changeset 018) | Done (`78776f5`); 938 backend and 500 frontend tests passing; checked live on 2026-12-23 (24 of 24) |
 | Question marks, screens (Step 40: EVA-10; frontend only) | Done (`2452aa3`); 510 frontend tests passing; checked live on 2026-12-23 (22 of 22) |
 | Competency scores from the question scores, backend (Step 41: EVA-11; migration 019) | Done (`5aabeee`); 963 backend tests passing; checked live on 2026-12-23 (16 of 16) |
-| Competency scores from the question scores, screens (Step 42: EVA-12; frontend only) | Implemented and reviewed (approved with comments, fixed); 519 frontend tests; commit and live check pending |
+| Competency scores from the question scores, screens (Step 42: EVA-12; frontend only) | Done (`3744e48`); 519 frontend tests; checked live on 2026-12-23 (22 of 22) |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.
