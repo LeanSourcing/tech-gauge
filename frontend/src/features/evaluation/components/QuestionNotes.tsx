@@ -9,8 +9,8 @@ interface QuestionNotesProps {
 }
 
 /**
- * The question marks of a submitted evaluation (R7): only the marked questions, in the interview's order, never part
- * of the scoring. HR's view and the interviewer's own summary after the submission.
+ * The question scores of a submitted evaluation (R7, K9): only the marked questions, in the interview's order. Their
+ * scores gave the competency scores (D1). HR's view and the interviewer's own summary after the submission.
  */
 export function QuestionNotes({ questions, marks, caption }: QuestionNotesProps) {
   const byQuestion = new Map(marks.map((mark) => [mark.questionId, mark]))
@@ -19,7 +19,7 @@ export function QuestionNotes({ questions, marks, caption }: QuestionNotesProps)
     return mark && (markLabel(mark) !== null || mark.note !== null) ? [{ question, mark }] : []
   })
   if (rows.length === 0) {
-    return <p className={styles.muted}>No question notes.</p>
+    return <p className={styles.muted}>No question scores.</p>
   }
   return (
     <table>
@@ -27,7 +27,7 @@ export function QuestionNotes({ questions, marks, caption }: QuestionNotesProps)
       <thead>
         <tr>
           <th scope="col">Question</th>
-          <th scope="col">Mark</th>
+          <th scope="col">Score</th>
           <th scope="col">Note</th>
         </tr>
       </thead>

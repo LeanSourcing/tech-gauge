@@ -154,24 +154,49 @@ export function sameContent(first: EvaluationDraft, second: EvaluationDraft): bo
   return JSON.stringify(requestOf(first, 0)) === JSON.stringify(requestOf(second, 0))
 }
 
-/** Something a draft still needs before it can be submitted; `competencyId` when it belongs to a competency. */
+/** Something a draft still needs before it can be submitted, with the step that shows it, when there is one. */
 export interface MissingItem {
   label: string
-  competencyId: number | null
+  step: number | 'others' | null
+}
+
+function questionsLabel(count: number, of: string): string {
+  return `a score or "Not asked" for ${count === 1 ? '1 question' : `${count} questions`} ${of}`
 }
 
 /**
- * What the draft still needs before it can be submitted, as the backend checks it (E3): a score for every competency,
- * a recommendation and general feedback. Only a help for the interviewer; the backend decides.
+ * What the draft still needs before it can be submitted, as the backend checks it (D5): every question scored or not
+ * asked, a scored question for every competency with questions and a score for every competency without, a
+ * recommendation and general feedback. It follows the draft's own marks, not the score calculated at the last save
+ * (K6). Only a help for the interviewer; the backend decides.
  */
-export function missingForSubmission(draft: EvaluationDraft, competencies: readonly EvaluatedCompetency[]): MissingItem[] {
-  const unscored = competencies.filter(
-    ({ competencyId }) => draft.scores.find((score) => score.competencyId === competencyId)?.score == null,
-  )
+export function missingForSubmission(
+  draft: EvaluationDraft,
+  competencies: readonly EvaluatedCompetency[],
+  questions: readonly EvaluatedQuestion[],
+): MissingItem[] {
+  const marks = new Map(draft.questions.map((mark) => [mark.questionId, mark]))
+  const unmarked = (question: EvaluatedQuestion) => {
+    const mark = marks.get(question.questionId)
+    return !mark || (mark.score === null && !mark.notAsked)
+  }
+  const items: MissingItem[] = competencies.flatMap(({ competencyId, name }): MissingItem[] => {
+    const own = questions.filter((question) => question.competencyId === competencyId)
+    if (own.length === 0) {
+      return draft.scores.find((score) => score.competencyId === competencyId)?.score == null ? [{ label: `a score for ${name}`, step: competencyId }] : []
+    }
+    const open = own.filter(unmarked).length
+    if (open > 0) {
+      return [{ label: questionsLabel(open, `of ${name}`), step: competencyId }]
+    }
+    return own.some((question) => marks.get(question.questionId)?.score != null) ? [] : [{ label: `a scored question for ${name}`, step: competencyId }]
+  })
+  const others = questions.filter((question) => !competencies.some(({ competencyId }) => competencyId === question.competencyId) && unmarked(question))
   return [
-    ...unscored.map(({ competencyId, name }) => ({ label: `a score for ${name}`, competencyId })),
-    ...(draft.recommendation === '' ? [{ label: 'a recommendation', competencyId: null }] : []),
-    ...(text(draft.generalFeedback) === null ? [{ label: 'general feedback', competencyId: null }] : []),
+    ...items,
+    ...(others.length > 0 ? [{ label: questionsLabel(others.length, 'among the other questions'), step: 'others' as const }] : []),
+    ...(draft.recommendation === '' ? [{ label: 'a recommendation', step: null }] : []),
+    ...(text(draft.generalFeedback) === null ? [{ label: 'general feedback', step: null }] : []),
   ]
 }
 

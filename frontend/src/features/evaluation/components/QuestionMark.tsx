@@ -8,7 +8,7 @@ const NOT_ASKED = 'not-asked'
 
 /** One choice, so that "Not asked" never comes with a score (R2). */
 const MARK_OPTIONS = [
-  { value: '', label: 'No mark' },
+  { value: '', label: 'Not scored yet' },
   { value: NOT_ASKED, label: 'Not asked' },
   ...SCORES.map((score) => ({ value: String(score), label: scoreLabel(score) })),
 ]
@@ -18,14 +18,14 @@ function choiceOf(mark: QuestionMarkDraft): string {
 }
 
 /**
- * The interviewer's optional mark of one question, under its rubric (R1): a score against the rubric, "Not asked" and
- * a note. Never part of the scoring. Editable in a draft, read-only once submitted, absent before the evaluation
- * starts (R6).
+ * The interviewer's score of one question, under its rubric (R1, K1): a score against the rubric or "Not asked", and an
+ * optional note. The scores of a competency's questions give its score (D1). Editable in a draft, read-only once
+ * submitted (K2), absent before the evaluation starts (R6).
  */
 export function QuestionMark({ question }: { question: EvaluatedQuestion }) {
   const { state } = useEvaluation()
   const headingId = `mark-${question.questionId}`
-  const heading = <h4 id={headingId}>Your notes on question {question.number}</h4>
+  const heading = <h4 id={headingId}>Your score for question {question.number}</h4>
   if (state.kind === 'submitted') {
     const mark = state.evaluation.questions.find((item) => item.questionId === question.questionId)
     const label = mark ? markLabel(mark) : null
@@ -33,7 +33,7 @@ export function QuestionMark({ question }: { question: EvaluatedQuestion }) {
       <section aria-labelledby={headingId} className={evaluationStyles.mark}>
         {heading}
         <dl className={styles.details}>
-          <dt>Mark</dt>
+          <dt>Score</dt>
           <dd>{label ?? <span className={styles.muted}>None</span>}</dd>
           <dt>Note</dt>
           <dd className={styles.multiline}>{mark?.note ?? <span className={styles.muted}>None</span>}</dd>
@@ -58,9 +58,12 @@ export function QuestionMark({ question }: { question: EvaluatedQuestion }) {
   return (
     <section aria-labelledby={headingId} className={evaluationStyles.mark}>
       {heading}
-      <p className={styles.muted}>The scores of a competency's questions give its score: their mean, when your draft is saved.</p>
+      <p className={styles.muted}>
+        Score it against the rubric above, or choose Not asked. The scores of a competency's questions give its score: their
+        mean.
+      </p>
       <RadioGroupField
-        label={`Mark for question ${question.number}`}
+        label={`Score for question ${question.number}`}
         name={`mark-${question.questionId}`}
         options={MARK_OPTIONS}
         value={choiceOf(mark)}

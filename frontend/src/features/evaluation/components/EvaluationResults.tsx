@@ -200,7 +200,7 @@ function CompetencyTable({ results }: { results: Results }) {
               <td>{competency.weight}%</td>
               <td>{minimum(competency)}</td>
               {evaluators.map((evaluator) => (
-                <td key={evaluator.id}>{competency.scores.find((score) => score.interviewerId === evaluator.id)?.score ?? '–'}</td>
+                <td key={evaluator.id}>{individualScore(competency, evaluator.id)}</td>
               ))}
               <td>{competency.combinedScore !== null ? formatScore(competency.combinedScore) : '–'}</td>
               <td>
@@ -240,6 +240,12 @@ function CompetencyTable({ results }: { results: Results }) {
   )
 }
 
+/** One interviewer's score of a competency, with two decimals like the combined ones (K8), or a dash. */
+function individualScore(competency: CompetencyResult, interviewerId: number): string {
+  const score = competency.scores.find((item) => item.interviewerId === interviewerId)?.score
+  return score === undefined ? '–' : formatScore(score)
+}
+
 function minimum(competency: CompetencyResult): string {
   if (!competency.mandatory) {
     return 'Not mandatory'
@@ -274,7 +280,7 @@ function EvaluationDetails({ evaluation, competencies, questions }: EvaluationDe
       <QuestionNotes
         questions={questions}
         marks={evaluation.questions}
-        caption={`Question notes of ${name(evaluation.interviewer)}`}
+        caption={`Question scores of ${name(evaluation.interviewer)}`}
       />
     </article>
   )

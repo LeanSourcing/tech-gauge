@@ -137,24 +137,24 @@ describe('HR evaluation results', () => {
     expect(within(region).getByText('Recommendations').nextElementSibling).toHaveTextContent('Jonas Berg: NoSofia Marin: Yes')
     expect(region).toHaveTextContent('They inform the hiring decision; people make it.')
 
-    // The individual scores next to the combined ones
+    // The individual scores next to the combined ones, all with two decimals (K8)
     expect(rowTexts(within(region).getByRole('table', { name: 'Scores by competency' }))).toEqual([
       ['Competency', 'Weight', 'Minimum score', 'Jonas Berg', 'Sofia Marin', 'Combined', 'Threshold', 'Notes'],
-      ['Java and JVM', '40%', '3 (mandatory)', '3', '5', '4.00', 'Met', 'Interviewers disagree'],
-      ['Spring Framework', '35%', '3 (mandatory)', '2', '3', '2.50', 'Not met', 'Below minimum: Jonas Berg'],
-      ['Database Design', '25%', 'Not mandatory', '4', '4', '4.00', '–', '–'],
+      ['Java and JVM', '40%', '3 (mandatory)', '3.00', '5.00', '4.00', 'Met', 'Interviewers disagree'],
+      ['Spring Framework', '35%', '3 (mandatory)', '2.00', '3.00', '2.50', 'Not met', 'Below minimum: Jonas Berg'],
+      ['Database Design', '25%', 'Not mandatory', '4.00', '4.00', '4.00', '–', '–'],
     ])
     expect(region).toHaveTextContent('Scores: 1 insufficient knowledge · 2 below expected level · 3 meets expected level')
 
     // Every submitted evaluation in full
     const berg = within(region).getByRole('article', { name: 'Jonas Berg' })
     expect(berg).toHaveTextContent('Recommendation: No · Own overall score: 2.90 of 5')
-    expect(rowTexts(within(berg).getByRole('table'))[2]).toEqual(['Spring Framework', '2', 'Could not explain transaction propagation.'])
+    expect(rowTexts(within(berg).getByRole('table'))[2]).toEqual(['Spring Framework', '2.00', 'Could not explain transaction propagation.'])
     expect(within(berg).getByText('Weaknesses').nextElementSibling).toHaveTextContent('Transactions and Spring Boot configuration.')
     expect(within(berg).getByText('Strengths').nextElementSibling).toHaveTextContent('None')
     const marin = within(region).getByRole('article', { name: 'Sofia Marin' })
     expect(marin).toHaveTextContent('Recommendation: Yes · Own overall score: 4.05 of 5')
-    expect(rowTexts(within(marin).getByRole('table'))[3]).toEqual(['Database Design', '4', 'None'])
+    expect(rowTexts(within(marin).getByRole('table'))[3]).toEqual(['Database Design', '4.00', 'None'])
   })
 
   test("shows each evaluation's question notes, marked questions only (EVA-10)", async () => {
@@ -179,16 +179,16 @@ describe('HR evaluation results', () => {
 
     const region = await evaluations()
     const berg = await within(region).findByRole('article', { name: 'Jonas Berg' })
-    const notes = within(berg).getByRole('table', { name: 'Question notes of Jonas Berg' })
+    const notes = within(berg).getByRole('table', { name: 'Question scores of Jonas Berg' })
     // Numbered in the interview's order; titles from the interview's questions, never their content
     expect(rowTexts(notes)).toEqual([
-      ['Question', 'Mark', 'Note'],
+      ['Question', 'Score', 'Note'],
       ['1. Garbage collection', '3 – Meets expected level', 'Knew the generations, not the regions.'],
       ['2. Design a URL shortener', 'Not asked', '–'],
     ])
     const marin = within(region).getByRole('article', { name: 'Sofia Marin' })
-    expect(within(marin).queryByRole('table', { name: /^Question notes/ })).not.toBeInTheDocument()
-    expect(marin).toHaveTextContent('No question notes.')
+    expect(within(marin).queryByRole('table', { name: /^Question scores/ })).not.toBeInTheDocument()
+    expect(marin).toHaveTextContent('No question scores.')
     // The results as the backend sent them
     expect(within(region).getByText('Overall score').nextElementSibling).toHaveTextContent('3.48 of 5')
     // The same numbers as the page's questions
@@ -228,7 +228,7 @@ describe('HR evaluation results', () => {
     expect(within(region).getAllByRole('article').map((article) => article.getAttribute('aria-labelledby'))).toEqual(['evaluation-20'])
     const table = within(region).getByRole('table', { name: 'Scores by competency' })
     expect(rowTexts(table)[0]).toEqual(['Competency', 'Weight', 'Minimum score', 'Priya Nair', 'Combined', 'Threshold', 'Notes'])
-    expect(rowTexts(table)[1]).toEqual(['Java and JVM', '100%', 'Mandatory, no minimum', '4', '4.00', '–', '–'])
+    expect(rowTexts(table)[1]).toEqual(['Java and JVM', '100%', 'Mandatory, no minimum', '4.00', '4.00', '–', '–'])
     expect(region).not.toHaveTextContent('Jonas Berg:N')
     // The backend counts it as met, but nothing was checked
     expect(within(region).getByText('Mandatory thresholds').nextElementSibling).toHaveTextContent(/^No minimum set$/)
@@ -244,7 +244,7 @@ describe('HR evaluation results', () => {
     const region = await evaluations()
     expect(await within(region).findByText('The interview was cancelled. The evaluations submitted before are kept.')).toBeInTheDocument()
     expect(rowTexts(within(region).getByRole('table', { name: 'Scores by competency' }))[2]).toEqual([
-      'Spring Framework', '35%', '3 (mandatory)', '2', '4', '3.00', 'Met', 'Below minimum: Jonas Berg',
+      'Spring Framework', '35%', '3 (mandatory)', '2.00', '4.00', '3.00', 'Met', 'Below minimum: Jonas Berg',
     ])
     expect(within(region).getByText('Mandatory thresholds').nextElementSibling).toHaveTextContent(/^Met$/)
   })

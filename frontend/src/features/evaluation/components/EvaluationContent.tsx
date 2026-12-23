@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import styles from '../../../shared/styles/pages.module.css'
-import { RECOMMENDATION_LABELS, type EvaluatedCompetency, type EvaluationScore, type Recommendation } from '../types'
+import { formatScore, RECOMMENDATION_LABELS, type EvaluatedCompetency, type EvaluationScore, type Recommendation } from '../types'
 
 interface EvaluationContentProps {
   /** The interview's competencies, in its order; the scores are looked up by competency. */
@@ -45,7 +45,8 @@ export function EvaluationContent({ competencies, scores, caption, captionHidden
             return (
               <tr key={competency.competencyId}>
                 <th scope="row">{competency.name}</th>
-                <td>{score?.score ?? '–'}</td>
+                {/* Every score with two decimals, as calculated scores have them, whether calculated or not (K7, K8) */}
+                <td>{score?.score != null ? formatScore(score.score) : '–'}</td>
                 <td className={styles.multiline}>{score?.evidence ?? <span className={styles.muted}>None</span>}</td>
               </tr>
             )

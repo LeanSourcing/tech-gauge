@@ -42,7 +42,7 @@ export function EvaluationSummary() {
           strengths={evaluation.strengths}
           weaknesses={evaluation.weaknesses}
         />
-        <QuestionNotes questions={questions} marks={evaluation.questions} caption="Your question notes" />
+        <QuestionNotes questions={questions} marks={evaluation.questions} caption="Your question scores" />
       </>
     )
   }
@@ -125,7 +125,7 @@ export function EvaluationSummary() {
             <ul>
               {form.missing.map((item) => (
                 <li key={item.label}>
-                  {item.competencyId !== null ? <Link to={stepHref(item.competencyId)}>{item.label}</Link> : item.label}
+                  {item.step !== null ? <Link to={stepHref(item.step)}>{item.label}</Link> : item.label}
                 </li>
               ))}
             </ul>

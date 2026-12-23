@@ -96,7 +96,7 @@ function scoreGroup(name: string) {
 
 /** The mark of a question, by its number in the interview. */
 function markGroup(number: number) {
-  return screen.getByRole('group', { name: `Mark for question ${number}` })
+  return screen.getByRole('group', { name: `Score for question ${number}` })
 }
 
 /** Waits for the workspace and the draft: the step's evidence can be changed. */
@@ -136,8 +136,9 @@ describe('before the evaluation', () => {
     await waitFor(() => expect(screen.getByRole('region', { name: 'Your evaluation' })).toHaveTextContent('Your evaluation has started.'))
     expect(stepLinks()).toEqual([
       '1 Overview',
-      '2 Java and JVM: no score yet',
-      '3 System Design: no score yet',
+      // How many questions are marked where there are questions (K5); Leadership has none
+      '2 Java and JVM: 0 of 2 marked',
+      '3 System Design: 0 of 1 marked',
       '4 Leadership: no score yet',
       '5 Summary: 5 items missing',
     ])
@@ -146,7 +147,7 @@ describe('before the evaluation', () => {
     await user.click(stepLink(/Java and JVM/))
     // Java has questions: its score is calculated from them (D1)
     expect(screen.getByRole('region', { name: 'Your score for Java and JVM' })).toHaveTextContent(
-      'Score, the mean of your question scores when your draft was last saved: none yet',
+      'Score: none yet. It is the mean of the scored questions above.',
     )
     expect(screen.queryByRole('group', { name: 'Score for Java and JVM' })).not.toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Evidence for Java and JVM' })).toHaveAttribute('maxlength', '2000')
@@ -236,10 +237,10 @@ describe('saving the draft', () => {
 
     await draftStep('Java and JVM')
     // Calculated, so with two decimals rather than a meaning
-    expect(screen.getByRole('region', { name: 'Your score for Java and JVM' })).toHaveTextContent('last saved: 4.00')
+    expect(screen.getByRole('region', { name: 'Your score for Java and JVM' })).toHaveTextContent('Score: 4.00, the mean of 1 scored question.')
     expect(within(markGroup(2)).getByRole('radio', { name: scoreLabel(4) })).toBeChecked()
     expect(screen.getByRole('textbox', { name: 'Evidence for Java and JVM' })).toHaveValue('Explained G1 regions.')
-    await user.click(within(markGroup(2)).getByRole('radio', { name: 'No mark' }))
+    await user.click(within(markGroup(2)).getByRole('radio', { name: 'Not scored yet' }))
     expect(within(saveBar()).getByText('Unsaved changes')).toBeInTheDocument()
     expect(beforeUnload()).toBe(true)
 
@@ -259,7 +260,7 @@ describe('saving the draft', () => {
       questions: [],
       version: 1,
     })
-    expect(stepLinks()[1]).toBe('2 Java and JVM: no score yet')
+    expect(stepLinks()[1]).toBe('2 Java and JVM: 0 of 2 marked')
 
     // Saving within a step, on request; the backend calculates System Design from its question
     await user.click(within(markGroup(1)).getByRole('radio', { name: scoreLabel(2) }))
@@ -273,7 +274,7 @@ describe('saving the draft', () => {
     })
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Evidence for System Design' })).toHaveValue('No caching.'))
     expect(evaluations.get(9001)?.version).toBe(3)
-    expect(stepLinks()[2]).toBe('3 System Design: score 2')
+    expect(stepLinks()[2]).toBe('3 System Design: 1 of 1 marked, score 2.00')
     expect(beforeUnload()).toBe(false)
   })
 
@@ -346,6 +347,8 @@ describe('saving the draft', () => {
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(within(saveBar()).getByRole('status')).toHaveTextContent(/^$/)
     expect(evidence).toHaveValue('Typed while saving.')
+    // The typing stays unsaved, next to the score the backend calculated from the saved mark
+    expect(stepLinks()[1]).toBe('2 Java and JVM: 1 of 2 marked, score 5.00')
     await user.click(stepLink(/Leadership/))
     await waitFor(() => expect(puts(requests)).toHaveLength(2))
     expect(puts(requests)[1].body).toMatchObject({
@@ -452,7 +455,7 @@ describe('saving the draft', () => {
     expect(puts(requests)).toHaveLength(1)
     await user.click(within(saveBar()).getByRole('button', { name: 'Load the latest version' }))
 
-    await waitFor(() => expect(stepLinks()[1]).toBe('2 Java and JVM: score 4'))
+    await waitFor(() => expect(stepLinks()[1]).toBe('2 Java and JVM: 1 of 2 marked, score 4.00'))
     await user.click(stepLink(/Summary/))
     expect(screen.getByRole('textbox', { name: 'General feedback' })).toHaveValue('Saved in another tab.')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -468,7 +471,7 @@ describe('saving the draft', () => {
     // Started here as the backend's first new evaluation
     const current = evaluations.get(9101) as Evaluation
     evaluations.set(9101, { ...current, generalFeedback: 'Saved in another tab.', version: 1 })
-    await user.click(within(await screen.findByRole('group', { name: 'Mark for question 2' })).getByRole('radio', { name: scoreLabel(3) }))
+    await user.click(within(await screen.findByRole('group', { name: 'Score for question 2' })).getByRole('radio', { name: scoreLabel(3) }))
     await user.click(screen.getByRole('link', { name: 'Next: System Design' }))
     await user.click(await within(saveBar()).findByRole('button', { name: 'Load the latest version' }))
 
@@ -508,15 +511,22 @@ describe('the summary and submitting', () => {
       'LeadershipNo score yet',
     ])
     expect(within(scores).getByRole('link', { name: 'System Design' })).toHaveAttribute('href', `/my-interviews/${STARTED}?step=${DESIGN}`)
-    expect(stepLinks()[4]).toBe('5 Summary: 3 items missing')
+    expect(stepLinks()[4]).toBe('5 Summary: 4 items missing')
     await user.click(screen.getByRole('button', { name: 'Submit evaluation' }))
 
+    // The unmarked questions by competency, as the backend checks them (K6)
     const alert = await screen.findByRole('alert')
-    expect(within(alert).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['a score for System Design', 'a score for Leadership', 'a recommendation'])
+    expect(within(alert).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'a score or "Not asked" for 1 question of Java and JVM',
+      'a score or "Not asked" for 1 question of System Design',
+      'a score for Leadership',
+      'a recommendation',
+    ])
+    expect(within(alert).getByRole('link', { name: /of Java and JVM/ })).toHaveAttribute('href', `/my-interviews/${STARTED}?step=${JAVA}`)
     expect(within(alert).getByRole('link', { name: 'a score for Leadership' })).toHaveAttribute('href', `/my-interviews/${STARTED}?step=${LEADERSHIP}`)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Recommendation' }), 'Yes')
-    expect(within(alert).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(alert).getAllByRole('listitem')).toHaveLength(3)
     expect(requests.filter((request) => request.method !== 'GET')).toHaveLength(0)
   })
 
@@ -548,15 +558,21 @@ describe('the summary and submitting', () => {
     expect(calls().slice(1)).toEqual(['PUT /api/v1/evaluations/9001', 'POST /api/v1/evaluations/9001/submit'])
     expect(requests[2].body).toEqual({ version: 3 })
     expect(within(scores).getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual([
-      'Java and JVM3Explained G1 regions.',
-      'System Design4None',
-      'Leadership3None',
+      'Java and JVM3.00Explained G1 regions.',
+      'System Design4.00None',
+      'Leadership3.00None',
     ])
     expect(screen.getByText('Weaknesses').nextElementSibling).toHaveTextContent('Scaling.')
     expect(screen.getByText(/A submitted evaluation is final and cannot be changed\./)).toBeInTheDocument()
     expect(await stepHeading('Summary')).toHaveFocus()
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Evaluation submitted.'))
-    expect(stepLinks()).toEqual(['1 Overview', '2 Java and JVM: score 3', '3 System Design: score 4', '4 Leadership: score 3', '5 Summary: submitted'])
+    expect(stepLinks()).toEqual([
+      '1 Overview',
+      '2 Java and JVM: 2 of 2 marked, score 3.00',
+      '3 System Design: 1 of 1 marked, score 4.00',
+      '4 Leadership: score 3',
+      '5 Summary: submitted',
+    ])
     expect(screen.queryByRole('region', { name: 'Saving your evaluation' })).not.toBeInTheDocument()
     expect(within(screen.getByRole('main')).queryByRole('button')).toBeNull()
     expect(beforeUnload()).toBe(false)

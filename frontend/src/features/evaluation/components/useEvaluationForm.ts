@@ -9,9 +9,20 @@ import {
   requestOf,
   sameContent,
   type EvaluatedCompetency,
+  type EvaluatedQuestion,
   type Evaluation,
   type EvaluationDraft,
 } from '../types'
+
+/** The draft with the calculated competency scores of a saved evaluation (D3); the other content stays as it is. */
+function withCalculatedScores(draft: EvaluationDraft, saved: Evaluation): EvaluationDraft {
+  return {
+    ...draft,
+    scores: draft.scores.map((score) =>
+      score.calculated ? { ...score, score: saved.scores.find((item) => item.competencyId === score.competencyId)?.score ?? null } : score,
+    ),
+  }
+}
 
 /**
  * The state of the interviewer's draft (F4, F5, W2-W5): the content being edited, saving it whole (on request or in
@@ -22,7 +33,12 @@ import {
  * editable while a save runs: when it returns, the draft becomes the saved content only if nothing was typed meanwhile;
  * otherwise the newer typing stays, still unsaved, against the new version.
  */
-export function useEvaluationForm(initial: Evaluation, competencies: readonly EvaluatedCompetency[], onSubmitted: (evaluation: Evaluation) => void) {
+export function useEvaluationForm(
+  initial: Evaluation,
+  competencies: readonly EvaluatedCompetency[],
+  questions: readonly EvaluatedQuestion[],
+  onSubmitted: (evaluation: Evaluation) => void,
+) {
   const [saved, setSavedState] = useState(initial)
   const [draft, setDraftState] = useState(() => draftOf(initial, competencies))
   // The latest values for saves that start after an await, when the render that started them is outdated
@@ -41,7 +57,7 @@ export function useEvaluationForm(initial: Evaluation, competencies: readonly Ev
   const [submitting, setSubmitting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const changed = !sameContent(draft, draftOf(saved, competencies))
-  const missing = checked ? missingForSubmission(draft, competencies) : []
+  const missing = checked ? missingForSubmission(draft, competencies, questions) : []
   useUnsavedChangesWarning(changed || saving)
 
   function setDraft(next: EvaluationDraft) {
@@ -100,6 +116,9 @@ export function useEvaluationForm(initial: Evaluation, competencies: readonly Ev
         if (sameContent(draftRef.current, sent)) {
           // As stored, for example with surrounding spaces removed
           setDraft(draftOf(result, competencies))
+        } else {
+          // Typed meanwhile: that typing stays, with the scores the backend calculated (never sent, so still unsaved)
+          setDraft(withCalculatedScores(draftRef.current, result))
         }
         return result
       } catch (error) {
@@ -167,7 +186,7 @@ export function useEvaluationForm(initial: Evaluation, competencies: readonly Ev
     clearErrors()
     setNotice(null)
     setChecked(true)
-    setConfirming(missingForSubmission(draftRef.current, competencies).length === 0)
+    setConfirming(missingForSubmission(draftRef.current, competencies, questions).length === 0)
   }
 
   async function submit() {

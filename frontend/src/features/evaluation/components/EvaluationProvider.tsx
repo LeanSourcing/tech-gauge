@@ -115,6 +115,6 @@ interface DraftProps {
  * tree changes there, never while typing); the step that the action leaves the interviewer on takes the focus.
  */
 function Draft({ evaluation, competencies, questions, stepHref, reload, started, onSubmitted, children }: DraftProps) {
-  const form = useEvaluationForm(evaluation, competencies, onSubmitted)
+  const form = useEvaluationForm(evaluation, competencies, questions, onSubmitted)
   return <EvaluationContext value={{ state: { kind: 'draft', form, reload, started }, competencies, questions, stepHref }}>{children}</EvaluationContext>
 }
