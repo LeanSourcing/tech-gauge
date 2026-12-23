@@ -264,7 +264,7 @@ describe('editing a candidate', () => {
     await user.type(screen.getByLabelText('Full name'), ' Hansen')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The candidate has been saved.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The candidate has been saved.'))
     expect(requests('PUT')[0].body).toEqual({
       fullName: 'Maria Jensen Hansen',
       email: 'maria.jensen@example.com',

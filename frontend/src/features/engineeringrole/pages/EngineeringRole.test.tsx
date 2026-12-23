@@ -179,7 +179,7 @@ describe('engineering role details', () => {
     renderApp(`/engineering-roles/${ROLE}`)
     await user.click(await screen.findByRole('button', { name: 'Activate' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The engineering role has been activated.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The engineering role has been activated.'))
     expect(screen.getByRole('button', { name: 'Deactivate' })).toBeInTheDocument()
     expect(requests('PATCH')[0].body).toEqual({ active: true, version: 0 })
   })
@@ -294,7 +294,7 @@ describe('creating and editing a role', () => {
     expect(level).toHaveAccessibleDescription(/The current level is inactive/)
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The engineering role has been saved.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The engineering role has been saved.'))
     expect(requests('PUT')[0].body).toMatchObject({ seniorityLevelId: SENIOR.id, version: 0 })
   })
 })

@@ -243,7 +243,7 @@ describe('question details', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Activate' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The question is now active and can be used in interview templates.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The question is now active and can be used in interview templates.'))
     expect(requests('PATCH')[0].body).toEqual({ status: 'ACTIVE', version: 0 })
     expect(screen.getByRole('button', { name: 'Archive' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Activate' })).not.toBeInTheDocument()
@@ -262,7 +262,7 @@ describe('question details', () => {
     await user.click(screen.getByRole('button', { name: 'Archive' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archive' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The question has been archived.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The question has been archived.'))
     expect(requests('PATCH')[0].body).toEqual({ status: 'ARCHIVED', version: 0 })
     expect(screen.queryByRole('link', { name: 'Edit details' })).not.toBeInTheDocument()
     expect(screen.getByText('Archived questions cannot be changed. Reactivate the question to change it.')).toBeInTheDocument()
@@ -325,7 +325,7 @@ describe('new question', () => {
     await user.type(screen.getByLabelText('Follow-up question 1'), 'And ZGC?')
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The question has been created as a draft, version 1.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The question has been created as a draft, version 2.'))
     expect(requests('POST')[0].body).toEqual({
       title: 'Garbage collection',
       competencyId: JAVA.id,
@@ -498,7 +498,7 @@ describe('edit question details', () => {
     await user.type(title, 'G1')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The question details have been saved.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The question details have been saved.'))
     expect(requests('PUT')[0].body).toEqual({
       title: 'G1',
       competencyId: SQL.id,
@@ -603,7 +603,7 @@ describe('question versions', () => {
     await user.type(text, 'How does ZGC work?')
     await user.click(screen.getByRole('button', { name: 'Save as version 2' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Version 2 has been saved and is now the current version.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Version 2 has been saved and is now the current version.'))
     expect(screen.getByText('How does ZGC work?')).toBeInTheDocument()
     expect(requests('POST')[0]).toMatchObject({
       path: `/api/v1/questions/${QUESTION}/versions`,

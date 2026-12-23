@@ -12,7 +12,8 @@ export interface WorkspaceStep {
 
 /**
  * The steps of the workspace as a navigation list (W7): every step can be opened in any order, the current one is
- * marked, and each one says how far it is.
+ * marked, and each one says how far it is. Shown as tabs on top of the step's panel, the current one joined to it; the
+ * status is on its own line, read as "2 Java and JVM: 1 of 2 marked".
  */
 export function WorkspaceStepper({ steps, current }: { steps: readonly WorkspaceStep[]; current: string }) {
   return (
@@ -21,8 +22,16 @@ export function WorkspaceStepper({ steps, current }: { steps: readonly Workspace
         {steps.map((step, index) => (
           <li key={step.id}>
             <Link to={stepSearch(step.id)} aria-current={step.id === current ? 'step' : undefined}>
-              <span className={interviewStyles.stepNumber}>{index + 1}</span> {step.title}
-              {step.status && <span className={interviewStyles.stepStatus}>: {step.status}</span>}
+              <span className={interviewStyles.stepNumber}>{index + 1}</span>{' '}
+              <span className={interviewStyles.stepText}>
+                <span className={interviewStyles.stepTitle}>{step.title}</span>
+                {step.status && (
+                  <span className={interviewStyles.stepStatus}>
+                    <span className="visually-hidden">: </span>
+                    {step.status}
+                  </span>
+                )}
+              </span>
             </Link>
           </li>
         ))}

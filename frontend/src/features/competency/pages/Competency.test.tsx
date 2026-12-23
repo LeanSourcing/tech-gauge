@@ -233,7 +233,7 @@ describe('editing a competency', () => {
     await user.type(screen.getByLabelText(/^Evaluation criteria/), 'New criteria')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The competency has been saved.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The competency has been saved.'))
     expect(screen.getByText('Architecture')).toBeInTheDocument()
     expect(requests('PUT')[0].body).toEqual({
       name: 'Java and JVM',

@@ -1,32 +1,39 @@
-/* The evaluation's status on the workspace's overview. */
+/* The evaluation's status on the workspace's overview: light grey like the score boxes, on the white step panel. */
 .status {
   max-width: 52rem;
   margin-block: var(--space-6);
   padding: var(--space-4) var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
 }
 
-/* The interviewer's optional mark of a question, under its rubric. */
+/* The interviewer's score of a question, under its rubric: light grey, set apart from the white step panel. */
 .mark {
   max-width: 52rem;
   margin-block: var(--space-2) var(--space-6);
   padding: var(--space-3) var(--space-4);
-  border-inline-start: 4px solid var(--color-border);
-  background: var(--color-surface);
+  border-inline-start: 4px solid var(--color-border-strong);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+  background: var(--color-surface-muted);
 }
 
 .mark h4 {
   margin-block-start: 0;
 }
 
-/* The interviewer's score for a competency, at the end of its step. */
+/* The interviewer's score for a competency, at the end of its step: a light grey box like the questions' scores. */
 .score {
   max-width: 52rem;
   margin-block: var(--space-8) var(--space-4);
-  padding-block-start: var(--space-4);
-  border-block-start: 2px solid var(--color-border);
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+}
+
+.score h3 {
+  margin-block-start: 0;
 }
 
 /* Keeps a field that takes the focus above the save bar when the page scrolls to it (WCAG 2.4.11). */

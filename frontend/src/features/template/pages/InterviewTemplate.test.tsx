@@ -338,7 +338,7 @@ describe('interview template details', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Activate' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The interview template is now active and can be used for interviews.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The interview template is now active and can be used for interviews.'))
     expect(requests('PATCH')[0].body).toEqual({ status: 'ACTIVE', version: 1 })
     expect(screen.getByText('Active', { selector: 'dd *' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Activate' })).not.toBeInTheDocument()
@@ -370,13 +370,13 @@ describe('interview template details', () => {
     await user.click(screen.getByRole('button', { name: 'Archive' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archive' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The interview template has been archived.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The interview template has been archived.'))
     expect(requests('PATCH')[0].body).toEqual({ status: 'ARCHIVED', version: 3 })
     expect(screen.getByText('Archived templates cannot be changed. Reactivate the template to change it.')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit details' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Reactivate' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('The interview template is now active')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The interview template is now active'))
     expect(requests('PATCH')[1].body).toEqual({ status: 'ACTIVE', version: 4 })
     expect(screen.getByRole('link', { name: 'Edit details' })).toBeInTheDocument()
   })
@@ -418,7 +418,7 @@ describe('interview template details', () => {
     await user.click(await screen.findByRole('button', { name: 'Archive' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archive' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The interview template has been archived.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The interview template has been archived.'))
     expect(requests('PATCH')[0].body).toEqual({ status: 'ARCHIVED', version: 1 })
     expect(screen.queryByText(/can be activated when these are resolved/)).not.toBeInTheDocument()
   })
@@ -554,7 +554,7 @@ describe('editing an interview template', () => {
     await user.type(screen.getByLabelText(/^Interview duration/), '60')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The interview template has been saved.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The interview template has been saved.'))
     expect(requests('PUT')[0].body).toEqual({
       name: 'Technical Screening',
       description: 'Initial technical assessment',
@@ -599,7 +599,7 @@ describe('editing an interview template', () => {
     await user.type(screen.getByLabelText(/^Name/), ' v2')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The interview template has been saved.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The interview template has been saved.'))
     expect(requests('PUT')[0].body).toMatchObject({ name: 'Technical Screening v2', engineeringRoleId: RETIRED.id, durationMinutes: 30 })
   })
 

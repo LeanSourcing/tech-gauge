@@ -85,7 +85,7 @@ describe('creating a seniority level', () => {
     await user.type(screen.getByLabelText(/^Display order/), '5')
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The seniority level has been created.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The seniority level has been created.'))
     await waitFor(() => expect(locations.at(-1)?.state).toBeNull())
     expect(locations.at(-1)?.pathname).toBe('/seniority-levels/999')
     expect(screen.getByRole('status')).toHaveTextContent('The seniority level has been created.')

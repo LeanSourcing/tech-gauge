@@ -58,7 +58,7 @@ describe('adding an application', () => {
     await user.type(screen.getByLabelText('Recruitment reference (optional)'), ' REQ-2026-052 ')
     await user.click(screen.getByRole('button', { name: 'Add application' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The application has been added.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The application has been added.'))
     expect(requests('POST')[0].body).toEqual({ engineeringRoleId: ARCHITECT.id, recruitmentReference: 'REQ-2026-052', appliedOn: today(), version: 2 })
     expect(rowOf('Software Architect')).toHaveTextContent('REQ-2026-052')
     expect(rowOf('Software Architect')).toHaveTextContent('New')
@@ -139,7 +139,7 @@ describe('editing an application', () => {
     await user.clear(screen.getByLabelText('Recruitment reference (optional)'))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The application has been saved.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The application has been saved.'))
     expect(requests('PUT')[0].body).toEqual({ engineeringRoleId: ARCHITECT.id, recruitmentReference: null, appliedOn: '2026-12-18', version: 2 })
     expect(rowOf('Software Architect')).toHaveTextContent('Software Architect–')
   })
@@ -156,7 +156,7 @@ describe('editing an application', () => {
     fireEvent.change(screen.getByLabelText('Applied on'), { target: { value: '2026-12-08' } })
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The application has been saved.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The application has been saved.'))
     expect(requests('PUT')[0].body).toEqual({ engineeringRoleId: DEVELOPER.id, recruitmentReference: 'REQ-2026-041', appliedOn: '2026-12-08', version: 2 })
   })
 
@@ -185,7 +185,7 @@ describe('editing an application', () => {
     await user.type(screen.getByLabelText('Recruitment reference (optional)'), '-B')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The application has been saved.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The application has been saved.'))
     expect(requests('PUT')[0].body).toMatchObject({ appliedOn: tomorrow })
   })
 
@@ -241,7 +241,7 @@ describe('changing the status of an application', () => {
 
     await user.click(screen.getByRole('button', { name: 'Change status of Senior Software Developer' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The application for Senior Software Developer is now on hold.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The application for Senior Software Developer is now on hold.'))
     expect(requests('PATCH')[0].body).toEqual({ status: 'ON_HOLD', version: 2 })
     expect(within(rowOf('Senior Software Developer')).getByText('On hold')).toBeInTheDocument()
     const next = within(rowOf('Senior Software Developer')).getByLabelText('New status for Senior Software Developer')
@@ -249,7 +249,7 @@ describe('changing the status of an application', () => {
 
     // The next change sends the new version
     await user.click(screen.getByRole('button', { name: 'Change status of Senior Software Developer' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('is now in process.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('is now in process.'))
     expect(requests('PATCH')[1].body).toEqual({ status: 'IN_PROCESS', version: 3 })
   })
 
@@ -268,7 +268,7 @@ describe('changing the status of an application', () => {
     await user.click(screen.getByRole('button', { name: 'Change status of Senior Software Developer' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mark as hired' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('The application for Senior Software Developer is now hired.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The application for Senior Software Developer is now hired.'))
     expect(requests('PATCH')[0].body).toEqual({ status: 'HIRED', version: 2 })
     expect(within(rowOf('Senior Software Developer')).getByText('Closed')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /^Edit the application/ })).not.toBeInTheDocument()
