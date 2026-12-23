@@ -325,7 +325,7 @@ describe('new question', () => {
     await user.type(screen.getByLabelText('Follow-up question 1'), 'And ZGC?')
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The question has been created as a draft, version 2.'))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The question has been created as a draft, version 1.'))
     expect(requests('POST')[0].body).toEqual({
       title: 'Garbage collection',
       competencyId: JAVA.id,
