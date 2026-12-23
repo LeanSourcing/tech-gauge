@@ -628,12 +628,12 @@ Step 40 (question marks, screens, EVA-10): decisions R1-R10 approved by the deve
 | EVA-02 | Migration 015: `evaluation`, `evaluation_score` with FKs, checks, indexes and rollback; `InterviewLookup` | Critical | 🟢 Done (Step 33, `6b93b1e`) | EVA-01 |
 | EVA-03 | Interviewer's evaluation backend: start, mine, get, save draft, submit (E2, E3, E5, E6, E8, E9), with tests (E10) | Critical | 🟢 Done (Step 33, `6b93b1e`) | EVA-02 |
 | EVA-04 | HR backend: evaluation status per interviewer, submitted evaluations, scoring and thresholds (E4, E7) | Critical | 🟢 Done (Step 34, `b04fa86`) | EVA-03 |
-| EVA-05 | Development seed: evaluations for the seeded interviews | Medium | Done (Step 35, `ad440bf`, review fixes `6378221`, checked live) | EVA-04 |
-| EVA-06 | Interviewer screen: the evaluation form next to the workspace | Critical | Done (Step 36, `172b71a`, checked live) | EVA-03 |
-| EVA-07 | HR screen: results on the interview's details | Critical | Done (Step 37, `4a8cb82`, checked live) | EVA-04 |
-| EVA-08 | Interviewer's workspace as steps: the scores next to the questions, saving on a change of step (W1-W10) | High | Done (Step 38, `a99c85d`, checked live) | EVA-06 |
-| EVA-09 | Question marks, backend: migration 017, the API, HR's response, seed 018 (Q1-Q5, Q8-Q10) | Medium | Done (Step 39, `78776f5`, checked live) | EVA-04 |
-| EVA-10 | Question marks, screens: the interviewer's notes under each question, HR's "Question notes" (Q6, Q7) | Medium | Done (Step 40, `2452aa3`, checked live) | EVA-08, EVA-09 |
+| EVA-05 | Development seed: evaluations for the seeded interviews | Medium | 🟢 Done (Step 35, `ad440bf`, review fixes `6378221`, checked live) | EVA-04 |
+| EVA-06 | Interviewer screen: the evaluation form next to the workspace | Critical | 🟢 Done (Step 36, `172b71a`, checked live) | EVA-03 |
+| EVA-07 | HR screen: results on the interview's details | Critical | 🟢 Done (Step 37, `4a8cb82`, checked live) | EVA-04 |
+| EVA-08 | Interviewer's workspace as steps: the scores next to the questions, saving on a change of step (W1-W10) | High | 🟢 Done (Step 38, `a99c85d`, checked live) | EVA-06 |
+| EVA-09 | Question marks, backend: migration 017, the API, HR's response, seed 018 (Q1-Q5, Q8-Q10) | Medium | 🟢 Done (Step 39, `78776f5`, checked live) | EVA-04 |
+| EVA-10 | Question marks, screens: the interviewer's notes under each question, HR's "Question notes" (Q6, Q7) | Medium | 🟢 Done (Step 40, `2452aa3`, checked live) | EVA-08, EVA-09 |
 
 ### Later chapters (not started)
 
