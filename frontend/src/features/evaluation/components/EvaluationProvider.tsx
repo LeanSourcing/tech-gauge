@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ApiError, errorMessage } from '../../../shared/api/problem'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { getMyEvaluation, startEvaluation } from '../api'
-import type { EvaluatedCompetency, Evaluation } from '../types'
+import type { EvaluatedCompetency, EvaluatedQuestion, Evaluation } from '../types'
 import { EvaluationContext, type EvaluationState, type StepHref } from './useEvaluation'
 import { useEvaluationForm } from './useEvaluationForm'
 
@@ -10,6 +10,7 @@ interface EvaluationProviderProps {
   interviewId: number
   status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED'
   competencies: readonly EvaluatedCompetency[]
+  questions: readonly EvaluatedQuestion[]
   stepHref: StepHref
   children: ReactNode
 }
@@ -18,18 +19,18 @@ interface EvaluationProviderProps {
  * Loads the interviewer's own evaluation of the interview and gives it to every step of the workspace: starting it, the
  * draft with its saves, and the submitted evaluation (EVA-06, W8). Nothing is loaded before the interview starts.
  */
-export function EvaluationProvider({ interviewId, status, competencies, stepHref, children }: EvaluationProviderProps) {
+export function EvaluationProvider({ interviewId, status, competencies, questions, stepHref, children }: EvaluationProviderProps) {
   if (status === 'SCHEDULED') {
-    return <EvaluationContext value={{ state: { kind: 'waiting' }, competencies, stepHref }}>{children}</EvaluationContext>
+    return <EvaluationContext value={{ state: { kind: 'waiting' }, competencies, questions, stepHref }}>{children}</EvaluationContext>
   }
   return (
-    <OwnEvaluation interviewId={interviewId} competencies={competencies} stepHref={stepHref}>
+    <OwnEvaluation interviewId={interviewId} competencies={competencies} questions={questions} stepHref={stepHref}>
       {children}
     </OwnEvaluation>
   )
 }
 
-function OwnEvaluation({ interviewId, competencies, stepHref, children }: Omit<EvaluationProviderProps, 'status'>) {
+function OwnEvaluation({ interviewId, competencies, questions, stepHref, children }: Omit<EvaluationProviderProps, 'status'>) {
   const loaded = useAsync((signal) => getMyEvaluation(interviewId, signal), interviewId)
   // Set by starting and submitting, until the evaluation is loaded again
   const [changed, setChanged] = useState<Evaluation | null>(null)
@@ -74,6 +75,7 @@ function OwnEvaluation({ interviewId, competencies, stepHref, children }: Omit<E
         key={`${evaluation.id}:${loads}`}
         evaluation={evaluation}
         competencies={competencies}
+        questions={questions}
         stepHref={stepHref}
         reload={reload}
         started={started}
@@ -94,12 +96,13 @@ function OwnEvaluation({ interviewId, competencies, stepHref, children }: Omit<E
         : evaluation === null
           ? { kind: 'notStarted', start: () => void start(), starting, startError }
           : { kind: 'submitted', evaluation, notice }
-  return <EvaluationContext value={{ state, competencies, stepHref }}>{children}</EvaluationContext>
+  return <EvaluationContext value={{ state, competencies, questions, stepHref }}>{children}</EvaluationContext>
 }
 
 interface DraftProps {
   evaluation: Evaluation
   competencies: readonly EvaluatedCompetency[]
+  questions: readonly EvaluatedQuestion[]
   stepHref: StepHref
   reload: () => void
   started: boolean
@@ -111,7 +114,7 @@ interface DraftProps {
  * The draft's state. Its children are mounted again when the evaluation starts, is loaded again or is submitted (the
  * tree changes there, never while typing); the step that the action leaves the interviewer on takes the focus.
  */
-function Draft({ evaluation, competencies, stepHref, reload, started, onSubmitted, children }: DraftProps) {
+function Draft({ evaluation, competencies, questions, stepHref, reload, started, onSubmitted, children }: DraftProps) {
   const form = useEvaluationForm(evaluation, competencies, onSubmitted)
-  return <EvaluationContext value={{ state: { kind: 'draft', form, reload, started }, competencies, stepHref }}>{children}</EvaluationContext>
+  return <EvaluationContext value={{ state: { kind: 'draft', form, reload, started }, competencies, questions, stepHref }}>{children}</EvaluationContext>
 }

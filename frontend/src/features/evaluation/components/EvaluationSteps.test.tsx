@@ -360,7 +360,9 @@ describe('saving the draft', () => {
     await user.click(within(scoreGroup('System Design')).getByRole('radio', { name: scoreLabel(3) }))
     navigate(-1)
 
-    expect(await stepHeading('Java and JVM')).toHaveFocus()
+    // The heading can be there before the effect that focuses it has run: wait for the focus
+    const heading = await stepHeading('Java and JVM')
+    await waitFor(() => expect(heading).toHaveFocus())
     await waitFor(() => expect(puts(requests)).toHaveLength(1))
     expect(puts(requests)[0].body).toMatchObject({ scores: [{}, { score: 3 }, {}] })
   })

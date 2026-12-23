@@ -6,6 +6,7 @@ import { LiveStatus } from '../../../shared/components/LiveStatus'
 import styles from '../../../shared/styles/pages.module.css'
 import { LIMITS, RECOMMENDATION_LABELS, RECOMMENDATIONS, scoreLabel, type Recommendation, type Score } from '../types'
 import { EvaluationContent } from './EvaluationContent'
+import { QuestionNotes } from './QuestionNotes'
 import { useEvaluation } from './useEvaluation'
 
 /**
@@ -14,7 +15,7 @@ import { useEvaluation } from './useEvaluation'
  * read-only.
  */
 export function EvaluationSummary() {
-  const { state, competencies, stepHref } = useEvaluation()
+  const { state, competencies, questions, stepHref } = useEvaluation()
   if (state.kind === 'waiting' || state.kind === 'notStarted' || state.kind === 'loading' || state.kind === 'error') {
     return (
       <p className={styles.muted}>
@@ -41,6 +42,7 @@ export function EvaluationSummary() {
           strengths={evaluation.strengths}
           weaknesses={evaluation.weaknesses}
         />
+        <QuestionNotes questions={questions} marks={evaluation.questions} caption="Your question notes (not part of the scoring)" />
       </>
     )
   }

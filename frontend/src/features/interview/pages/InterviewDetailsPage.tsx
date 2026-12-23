@@ -188,7 +188,7 @@ export function InterviewDetailsPage() {
               </ul>
             </div>
           )}
-          <EvaluationResults interviewId={data.id} status={data.status} />
+          <EvaluationResults interviewId={data.id} status={data.status} questions={data.questions} />
           <Competencies interview={data} />
           <Questions interview={data} />
           <ConfirmDialog
@@ -268,9 +268,12 @@ function Questions({ interview }: { interview: Interview }) {
             </tr>
           </thead>
           <tbody>
-            {interview.questions.map((question) => (
+            {interview.questions.map((question, index) => (
               <tr key={question.questionId}>
-                <th scope="row">{question.title}</th>
+                {/* Numbered as in the workspace and the question notes */}
+                <th scope="row">
+                  {index + 1}. {question.title}
+                </th>
                 <td>{competencies.get(question.competencyId) ?? '–'}</td>
                 <td>{TYPE_LABELS[question.type]}</td>
                 <td>{DIFFICULTY_LABELS[question.difficulty]}</td>

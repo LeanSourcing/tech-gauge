@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { Fragment, useEffect, useEffectEvent, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '../../../shared/api/problem'
 import { DateTime } from '../../../shared/components/DateTime'
@@ -13,6 +13,7 @@ import { CompetencyScore } from '../../evaluation/components/CompetencyScore'
 import { EvaluationProvider } from '../../evaluation/components/EvaluationProvider'
 import { EvaluationStatus } from '../../evaluation/components/EvaluationStatus'
 import { EvaluationSummary } from '../../evaluation/components/EvaluationSummary'
+import { QuestionMark } from '../../evaluation/components/QuestionMark'
 import { SaveBar } from '../../evaluation/components/SaveBar'
 import { useEvaluation, type EvaluationState, type StepHref } from '../../evaluation/components/useEvaluation'
 import { missingForSubmission, type EvaluatedCompetency } from '../../evaluation/types'
@@ -79,6 +80,12 @@ export function InterviewWorkspacePage() {
             competencyId: competency.competencyId,
             name: competency.name,
             summary: competencySummary(competency),
+          }))}
+          questions={workspace.questions.map((question, index) => ({
+            questionId: question.questionId,
+            number: index + 1,
+            title: question.title,
+            competencyId: question.competencyId,
           }))}
           stepHref={stepHref}
         >
@@ -194,7 +201,16 @@ function Questions({ questions, numbers, empty }: { questions: WorkspaceQuestion
   if (questions.length === 0) {
     return <p className={styles.muted}>{empty}</p>
   }
-  return questions.map((question) => <WorkspaceQuestionView key={question.questionId} question={question} number={numbers.get(question.questionId) ?? 0} />)
+  // The mark next to the question rather than inside it: the question's content does not render again while typing (R1)
+  return questions.map((question) => {
+    const number = numbers.get(question.questionId) ?? 0
+    return (
+      <Fragment key={question.questionId}>
+        <WorkspaceQuestionView question={question} number={number} />
+        <QuestionMark question={{ questionId: question.questionId, number, title: question.title, competencyId: question.competencyId }} />
+      </Fragment>
+    )
+  })
 }
 
 function Overview({ workspace }: { workspace: InterviewWorkspace }) {

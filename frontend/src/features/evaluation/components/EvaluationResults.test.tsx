@@ -157,6 +157,45 @@ describe('HR evaluation results', () => {
     expect(rowTexts(within(marin).getByRole('table'))[3]).toEqual(['Database Design', '4', 'None'])
   })
 
+  test("shows each evaluation's question notes, marked questions only, apart from the scoring (EVA-10)", async () => {
+    resultsBackend((id) => {
+      const results = seeded(id)
+      const [berg, marin] = results.evaluations
+      return {
+        ...results,
+        evaluations: [
+          {
+            ...berg,
+            questions: [
+              { questionId: 241, score: 3, notAsked: false, note: 'Knew the generations, not the regions.' },
+              { questionId: 251, score: null, notAsked: true, note: null },
+            ],
+          },
+          { ...marin, questions: [{ questionId: 241, score: null, notAsked: false, note: null }] },
+        ],
+      }
+    })
+    renderApp(`/interviews/${COMPLETED}`)
+
+    const region = await evaluations()
+    const berg = await within(region).findByRole('article', { name: 'Jonas Berg' })
+    const notes = within(berg).getByRole('table', { name: 'Question notes of Jonas Berg (not part of the scoring)' })
+    // Numbered in the interview's order; titles from the interview's questions, never their content
+    expect(rowTexts(notes)).toEqual([
+      ['Question', 'Mark', 'Note'],
+      ['1. Garbage collection', '3 – Meets expected level', 'Knew the generations, not the regions.'],
+      ['2. Design a URL shortener', 'Not asked', '–'],
+    ])
+    const marin = within(region).getByRole('article', { name: 'Sofia Marin' })
+    expect(within(marin).queryByRole('table', { name: /^Question notes/ })).not.toBeInTheDocument()
+    expect(marin).toHaveTextContent('No question notes.')
+    // The marks change no result
+    expect(within(region).getByText('Overall score').nextElementSibling).toHaveTextContent('3.48 of 5')
+    // The same numbers as the page's questions
+    const questions = screen.getByRole('table', { name: 'Questions of the interview, in interview order' })
+    expect(within(questions).getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['1. Garbage collection', '2. Design a URL shortener'])
+  })
+
   test('marks partial results as provisional and never shows a draft', async () => {
     resultsBackend((id) => ({
       interviewId: id,
@@ -309,10 +348,10 @@ describe('HR evaluation results', () => {
       answer = resolve
     })
     resultsBackend((id) => (id === COMPLETED ? seeded(id) : later))
-    const { rerender } = render(<ResultsSection interviewId={COMPLETED} status="COMPLETED" />)
+    const { rerender } = render(<ResultsSection interviewId={COMPLETED} status="COMPLETED" questions={[]} />)
 
     expect(await screen.findByText('3.48 of 5')).toBeInTheDocument()
-    rerender(<ResultsSection interviewId={IN_PROGRESS} status="COMPLETED" />)
+    rerender(<ResultsSection interviewId={IN_PROGRESS} status="COMPLETED" questions={[]} />)
 
     expect(await screen.findByText(/^Loading the evaluations/)).toBeInTheDocument()
     expect(screen.queryByText('3.48 of 5')).not.toBeInTheDocument()

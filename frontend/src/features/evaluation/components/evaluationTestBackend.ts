@@ -143,6 +143,10 @@ export function evaluationBackend(
         ...((score.evidence?.length ?? 0) > LIMITS.evidence ? [{ field: `scores[${index}].evidence`, message: 'size must be between 0 and 2000' }] : []),
         ...(score.score !== null && (score.score < 1 || score.score > 5) ? [{ field: `scores[${index}].score`, message: 'must be between 1 and 5' }] : []),
       ]),
+      ...(body.questions ?? []).flatMap((question, index) => [
+        ...((question.note?.length ?? 0) > LIMITS.note ? [{ field: `questions[${index}].note`, message: 'size must be between 0 and 2000' }] : []),
+        ...(question.notAsked && question.score !== null ? [{ field: `questions[${index}].score`, message: 'must be empty for a question that was not asked' }] : []),
+      ]),
     ]
     if (errors.length > 0) {
       return problemResponse(400, 'Invalid request.', errors)

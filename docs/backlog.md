@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-23, against commit `a99c85d`.
+**Last synchronized:** 2026-12-23, against commit `78776f5`.
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -21,7 +21,7 @@ Priority values: Critical, High, Medium, Low.
 | 5 | TPL | Planned on 2026-12-20; backend done as Step 19 (`6531858`); seed done as Step 20 (`806b02d`); screens done as Step 21 (`2ab26a6`); editors done as Step 22 (`4cc0f0e`). Phase 5 Done. |
 | 6 | CAN | Planned on 2026-12-21 (C1-C9); backend done as Step 23 (`2e72ce6`); seed done as Step 24 (`55b45be`); candidate screens done as Step 25 (`9e98694`); application screens done as Step 26 (`6de5dac`). Phase 6 Done; CAN-D deferred (Q-09). |
 | 7 | INT | Planned on 2026-12-21 (I1-I10); backend for HR done (Step 27, `c0b7bdc`, checked live); interviewer backend done (Step 28, `c61f8e9`, checked live); seed done (Step 29, `23e343d`, checked in the developer's database); HR list, details and status screens done (Step 30, `2ac2763`, checked live); HR forms done (Step 31, `5ed3eea`, checked live); interviewer screens done (Step 32, `d924c47`, checked live). Phase 7 Done. |
-| 8 | EVA | Planned on 2026-12-22 (E1-E11, Steps 33-37); interviewer's evaluation backend done (Step 33, `6b93b1e`, checked live); HR's evaluations and scoring done (Step 34, `b04fa86`, checked live); evaluation seed done (Step 35, `ad440bf` and `6378221`, checked live); interviewer's evaluation form done (Step 36, `172b71a`, checked live); HR's results screen done (Step 37, `4a8cb82`, checked live). Phase 8 Done. Follow-up: the workspace as steps with inline scores done (Step 38, `a99c85d`, checked live); question marks, backend implemented and reviewed (Step 39, EVA-09), not yet committed. |
+| 8 | EVA | Planned on 2026-12-22 (E1-E11, Steps 33-37); interviewer's evaluation backend done (Step 33, `6b93b1e`, checked live); HR's evaluations and scoring done (Step 34, `b04fa86`, checked live); evaluation seed done (Step 35, `ad440bf` and `6378221`, checked live); interviewer's evaluation form done (Step 36, `172b71a`, checked live); HR's results screen done (Step 37, `4a8cb82`, checked live). Phase 8 Done. Follow-up: the workspace as steps with inline scores done (Step 38, `a99c85d`, checked live); question marks, backend done (Step 39, `78776f5`, checked live); their screens implemented and reviewed (Step 40, EVA-10), not yet committed. |
 | 9-11 | RPT, AUD, AI | Not started. |
 
 The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. The latest `gradlew clean build` passed 485 of 485 tests. Build and review evidence was supplied by the coordinator; the planner did not run builds.
@@ -609,6 +609,19 @@ Step 39 (question marks, backend, EVA-09): decisions Q1-Q10 approved by the deve
 - Q9 Tests: the API (saving, dropping, clearing, the version, every validation, submitted marks unchanged, HR's view without draft marks, no effect on the scoring), the database checks and foreign keys, bounded queries, the seed and its preconditions; failure checks.
 - Q10 Live check after the commit: through Vite with temporary users (marks saved, a stale version, the validation, submission, HR's view, the results unchanged) and changeset 018 applied.
 
+Step 40 (question marks, screens, EVA-10): decisions R1-R10 approved by the developer on 2026-12-23 ("approve all as recommended, implement step 40"). They refine Q6 and Q7: "Not asked" is a choice of the mark rather than a checkbox (R2). Frontend only; the API of Step 39 is unchanged.
+
+- R1 Under each question of a step, after its rubric, "Your notes on question N" (a region with the mark and the note), next to `WorkspaceQuestionView` rather than inside it, so that the interview feature stays free of evaluation code and the memoized question content does not render again while typing. "Other questions" have it too.
+- R2 One radio group: "No mark", "Not asked", 1-5 with their meanings. Choosing "Not asked" removes the score, so the backend's rule cannot be broken from the screen; no disabled state and no new component. An optional note (2000), also with "Not asked".
+- R3 The draft holds one mark per question in the interview's order (replacing Step 39's pass-through); only marked questions are sent, the note stripped. Saved with the rest: on a change of step and with "Save draft"; the unsaved-changes warning, the queued saves and the stale version as before.
+- R4 A refused mark (`questions[i].score`, `.notAsked`, `.note`; `i` counts the marked questions as sent) shows next to that question's field; the save bar links to the question's step: its competency's, or "Other questions".
+- R5 Under "Your score for X", "Your question marks: 2. Garbage collection: 4 · 3. Streams: not asked. They are not part of the scoring." Nothing is calculated; the step statuses and the missing items are unchanged and marks are never required.
+- R6 Before the start no box under the questions. After the submission each question shows its mark and note read-only, and the summary lists "Your question notes (not part of the scoring)".
+- R7 HR: in each submitted evaluation, "Question notes of <name> (not part of the scoring)": question (number and title from the interview the details page already loads), mark, note; only marked questions; "No question notes." otherwise. Draft marks are never in HR's response.
+- R8 Accessibility: each box a region named with the question's number, the mark a named radio group with its own name, "Not asked" in words, the table with a caption and headers.
+- R9 Code: `features/evaluation`: `components/QuestionMark.tsx`, `components/QuestionNotes.tsx`; `types.ts` (`QuestionMarkDraft`, `EvaluatedQuestion`, `isMarked`, `markLabel`, `questionOfField`, `formField` for marks, `LIMITS.note`); `CompetencyScore` (the reminder), `SaveBar` (the step of a field), `useEvaluation` and `EvaluationProvider` (the questions, the `others` step address), `EvaluationSummary`, `EvaluationResults`. `features/interview`: `InterviewWorkspacePage` renders the box after each question and gives the provider the questions; `InterviewDetailsPage` gives the results the question titles. No backend change, no new dependency.
+- R10 Tests: `QuestionMarks.test.tsx` (marking, "Not asked" against a score, sending only marks, clearing, refused marks next to their question with the save bar's links including "Other questions", the reminder, read-only after the submission, nothing before the start); `EvaluationResults.test.tsx` (HR's notes, marked questions only, "No question notes", results unchanged). Live check after the commit through Vite; the screens in the browser by the developer.
+
 | ID | Title | Priority | Status | Dependencies |
 |---|---|---|---|---|
 | EVA-01 | Phase 8 design decisions E1-E11 | Critical | 🟢 Done (approved 2026-12-22) | INT |
@@ -619,8 +632,8 @@ Step 39 (question marks, backend, EVA-09): decisions Q1-Q10 approved by the deve
 | EVA-06 | Interviewer screen: the evaluation form next to the workspace | Critical | Done (Step 36, `172b71a`, checked live) | EVA-03 |
 | EVA-07 | HR screen: results on the interview's details | Critical | Done (Step 37, `4a8cb82`, checked live) | EVA-04 |
 | EVA-08 | Interviewer's workspace as steps: the scores next to the questions, saving on a change of step (W1-W10) | High | Done (Step 38, `a99c85d`, checked live) | EVA-06 |
-| EVA-09 | Question marks, backend: migration 017, the API, HR's response, seed 018 (Q1-Q5, Q8-Q10) | Medium | Implemented and reviewed (Step 39), not yet committed | EVA-04 |
-| EVA-10 | Question marks, screens: the interviewer's notes under each question, HR's "Question notes" (Q6, Q7) | Medium | To do (Step 40) | EVA-08, EVA-09 |
+| EVA-09 | Question marks, backend: migration 017, the API, HR's response, seed 018 (Q1-Q5, Q8-Q10) | Medium | Done (Step 39, `78776f5`, checked live) | EVA-04 |
+| EVA-10 | Question marks, screens: the interviewer's notes under each question, HR's "Question notes" (Q6, Q7) | Medium | Implemented and reviewed (Step 40), not yet committed | EVA-08, EVA-09 |
 
 ### Later chapters (not started)
 
@@ -1193,7 +1206,7 @@ Ticket breakdown happens when the chapter is the next to start.
     - Access: the other interviewer gets 404 for the evaluation; HR sees one submitted and one not started. The seeded evaluations unchanged.
     - Not checked here: the screen itself in a browser, the sticky save bar's room above a focused field in particular (the developer can open Emma Clarke's interview in progress, or their own interview 34, under My interviews).
 
-- Step 39 (question marks, backend, EVA-09), implemented and reviewed on 2026-12-23, not yet committed.
+- Step 39 (question marks, backend, EVA-09), commit `78776f5` ("interviews", with the review fixes; the Step 38 done-notes are in `21d65b7`), committed by the developer on 2026-12-23.
   - Migration 017 (`evaluation_question`) and changeset 018 (local seed), both in the master changelog.
   - `evaluation`: `QuestionAssessment` (embeddable), `QuestionAssessmentRequest`, `QuestionAssessmentResponse`; `Evaluation` (the marks, part of the change check), `EvaluationService` (validation, the marks in the response), `EvaluationResultsService` (the marks of submitted evaluations), `UpdateEvaluationRequest`, `EvaluationResponse`, `SubmittedEvaluationResponse`, `EvaluationRules` (`NOTE_MAX_LENGTH`, `MAX_QUESTIONS`). `interview`: `AssignedInterviewReference` and `ScoredInterviewReference` with the question IDs, `InterviewRepository.findQuestionIds`, `InterviewLookupService`.
   - Frontend (Q6): `types.ts` keeps the marks in the draft and sends them back unchanged; the test backend returns and stores them. No screen change.
@@ -1209,6 +1222,26 @@ Ticket breakdown happens when the chapter is the next to start.
     - Left as they are: the similar validation of the score and mark requests (two small records); the extra query of question IDs in every interview lookup (IDs only, within the bounds).
     - The three test gaps named were already covered: HR's response is checked not to contain the draft's note; a blank note is stored as none and an otherwise empty mark dropped (`savesTheMarksWithTheDraftAndDropsEmptyOnes`); the frontend test checks that unmarked questions are left out and the marked one is sent.
   - Checks after the fixes: `gradlew build` passing, 938 backend tests; 500 frontend tests in the three time zones; `npm run build` passing; `npm run lint:docker` 0 warnings and 0 errors.
+  - Live check on 2026-12-23 after the restart (24 of 24 passing, through Vite at `http://localhost:5173` with temporary check users and an interview they were given; removed afterwards by the IDs the check created, so that the developer's interviews 34 and 39 and their evaluations stayed as they were):
+    - Migration 017 and changeset 018 executed in the developer's database: the table with its primary key, both foreign keys, the four checks and the index; 7 seeded marks; the seeded evaluations at their versions (2, 2, 1).
+    - HR's view of Maria Jensen's completed interview: Jonas Berg's marks 3, 2, 4 and Sofia Marin's N+1 question not asked; the results unchanged (3.48, Spring Framework not met, 2.90 and 4.05). Emma Clarke's interview: Priya Nair's draft marks not in HR's response.
+    - The interviewer's API: a start lists every question unmarked in the workspace's order; saving marks gives version 1 with the note stripped, a blank note as none and "Not asked" kept; sending the marks back unchanged, as the form does, keeps them; the same marks in another order keep the version; refused with 400 on the right field: a score with "Not asked", a question of another interview, a score of 6, a note over 2000 characters, a question listed twice; an old version gives the stale-version type; the refused saves changed nothing.
+    - Submitting keeps the marks, which can no longer change. HR sees the submitted marks in the interview's question order; another interviewer's draft marks are neither shown to HR nor change any result; the other interviewer gets 404 for the first one's evaluation. Vite serves the form types that keep the marks.
+    - One check was first counted as failed because of the check itself: PostgreSQL also lists each NOT NULL column in `pg_constraint`; with those left out, the constraints are exactly the seven expected.
+
+- Step 40 (question marks, screens, EVA-10), implemented and reviewed on 2026-12-23, not yet committed.
+  - `features/evaluation`: `components/QuestionMark.tsx` and `components/QuestionNotes.tsx` (new); `types.ts`, `CompetencyScore`, `SaveBar`, `useEvaluation`, `EvaluationProvider`, `EvaluationSummary`, `EvaluationResults`, styles; the test backend applies the backend's rules for marks. `features/interview`: `InterviewWorkspacePage`, `InterviewDetailsPage`.
+  - Tests: `QuestionMarks.test.tsx` 9 (new); `EvaluationResults.test.tsx` 15 (1 more).
+  - Found during the checks: `EvaluationSteps.test.tsx` ("saves when the browser goes back to the previous step") failed once in eight full runs (`TZ=America/New_York`) and could not be reproduced. Its Back is the router's `navigate(-1)`, outside React's test helpers, and it checked the focus as soon as the step's heading was there, possibly before the effect that focuses it had run; it now waits for the focus (test only). Eight full runs afterwards all passing.
+  - Failure checks (each restored and verified with `cmp`): "Not asked" keeping the score (1 failure), every question sent (6), question errors linked to the summary (2), unmarked rows listed for HR (2), the error index counted over every question (2), no reminder (1).
+  - Checks: 508 frontend tests passing (500 before), also with `TZ=America/New_York` and `TZ=Asia/Kolkata`; `npm run build` passing; `npm run lint:docker` 0 warnings and 0 errors. No backend change.
+  - Review (techgauge-reviewer): approved with comments, no high or medium findings. Fixed:
+    - HR's description of the results section had moved above the new props type in `EvaluationResults.tsx`; it is above the component again.
+    - The question notes number the questions ("2. Design a URL shortener"), but the questions table on HR's details page did not; its row headers are now numbered the same way.
+    - Missing tests added: a note on its own is sent as a mark and a note of spaces as none; a refused score shows next to its question's mark; the refused note's test also checks the 2000-character limit on the field and that the unmarked question between the marked ones has no error; HR's test checks the numbered questions table.
+  - Not changed: a mark for a question missing from the interview's list would not be shown to HR; the backend refuses such marks, so it cannot happen (the reviewer's preference, no fix needed). Two nits left as they are: `QuestionMark` receives the question's title and competency without using them (the type is shared with the provider), and every box of a step renders again per keystroke, acceptable for a step's few questions.
+  - Failure checks for the fixes (restored, `cmp`): a note of spaces counted as a mark (1 failure), a note alone not a mark (3), a refused score not shown (1), HR's questions unnumbered (1).
+  - After the fixes: 510 frontend tests passing in the three time zones; build and lint clean.
 
 ## 4. Current work
 
@@ -1259,4 +1292,4 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 
 ## 9. Recommended next ticket
 
-Phase 8 (EVA) is complete (Steps 33-37: `6b93b1e`, `b04fa86`, `ad440bf`/`6378221`, `172b71a`, `4a8cb82`, each checked live). Step 38 (EVA-08, the workspace as steps) is done (`a99c85d`, checked live); a look in the browser by the developer is still recommended, for the sticky save bar in particular. Step 39 (EVA-09, question marks in the backend) is implemented and reviewed, with the review fixes; it waits for the commit and a live check; Step 40 (EVA-10) adds the screens. After that, from Step 41: Phase 9, reporting (RPT), to be planned: the structured interview report for HR and hiring managers (`requirements.md` §4.10), the hiring manager's access, and recording the final human decision (deferred in S8). A browser check of the interview and evaluation screens (Steps 30-32, 36 and 37) by the developer is still recommended. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.
+Phase 8 (EVA) is complete (Steps 33-37: `6b93b1e`, `b04fa86`, `ad440bf`/`6378221`, `172b71a`, `4a8cb82`, each checked live). Step 38 (EVA-08, the workspace as steps) is done (`a99c85d`, checked live); a look in the browser by the developer is still recommended, for the sticky save bar in particular. Step 39 (EVA-09, question marks in the backend) is done (`78776f5`, checked live). Step 40 (EVA-10, the screens for the question marks) is implemented and reviewed; it waits for the commit and a live check. Then Phase 9 (reporting, RPT) from Step 41, to be planned. After that, from Step 41: Phase 9, reporting (RPT), to be planned: the structured interview report for HR and hiring managers (`requirements.md` §4.10), the hiring manager's access, and recording the final human decision (deferred in S8). A browser check of the interview and evaluation screens (Steps 30-32, 36 and 37) by the developer is still recommended. The decisions on Q-08 and Q-09 can be taken at any time; Q-09 (candidate retention) is needed before production use.

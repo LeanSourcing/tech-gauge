@@ -1,0 +1,47 @@
+import styles from '../../../shared/styles/pages.module.css'
+import { markLabel, type QuestionAssessment } from '../types'
+
+interface QuestionNotesProps {
+  /** The interview's questions in its order, numbered; the marks are looked up by question. */
+  questions: readonly { questionId: number; number: number; title: string }[]
+  marks: readonly QuestionAssessment[]
+  caption: string
+}
+
+/**
+ * The question marks of a submitted evaluation (R7): only the marked questions, in the interview's order, never part
+ * of the scoring. HR's view and the interviewer's own summary after the submission.
+ */
+export function QuestionNotes({ questions, marks, caption }: QuestionNotesProps) {
+  const byQuestion = new Map(marks.map((mark) => [mark.questionId, mark]))
+  const rows = questions.flatMap((question) => {
+    const mark = byQuestion.get(question.questionId)
+    return mark && (markLabel(mark) !== null || mark.note !== null) ? [{ question, mark }] : []
+  })
+  if (rows.length === 0) {
+    return <p className={styles.muted}>No question notes.</p>
+  }
+  return (
+    <table>
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Question</th>
+          <th scope="col">Mark</th>
+          <th scope="col">Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ question, mark }) => (
+          <tr key={question.questionId}>
+            <th scope="row">
+              {question.number}. {question.title}
+            </th>
+            <td>{markLabel(mark) ?? '–'}</td>
+            <td className={styles.multiline}>{mark.note ?? '–'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

@@ -67,7 +67,7 @@ export interface EvaluatedCompetency {
 }
 
 /** The lengths allowed by the backend (migration 015). */
-export const LIMITS = { generalFeedback: 4000, strengths: 2000, weaknesses: 2000, evidence: 2000 } as const
+export const LIMITS = { generalFeedback: 4000, strengths: 2000, weaknesses: 2000, evidence: 2000, note: 2000 } as const
 
 /** The score scale (`requirements.md` §4.8). */
 export const SCORES = [1, 2, 3, 4, 5] as const
@@ -80,8 +80,24 @@ export interface EvaluationDraft {
   strengths: string
   weaknesses: string
   scores: { competencyId: number; score: number | null; evidence: string }[]
-  /** The question marks as saved, sent back unchanged, so that saving the form keeps them (edited in Step 40). */
-  questions: QuestionAssessment[]
+  /** One mark per question of the interview, in its order (R3); never part of the scoring. */
+  questions: QuestionMarkDraft[]
+}
+
+/** A question's mark as the form edits it: "Not asked" excludes a score, which the form's single choice ensures. */
+export interface QuestionMarkDraft {
+  questionId: number
+  score: number | null
+  notAsked: boolean
+  note: string
+}
+
+/** A question of the workspace as the evaluation needs it: its place, title and competency. */
+export interface EvaluatedQuestion {
+  questionId: number
+  number: number
+  title: string
+  competencyId: number
 }
 
 /** The form's content for an evaluation, one score per competency in the given order. */
@@ -97,7 +113,7 @@ export function draftOf(evaluation: Evaluation, competencies: readonly Evaluated
       score: saved.get(competencyId)?.score ?? null,
       evidence: saved.get(competencyId)?.evidence ?? '',
     })),
-    questions: evaluation.questions,
+    questions: evaluation.questions.map(({ questionId, score, notAsked, note }) => ({ questionId, score, notAsked, note: note ?? '' })),
   }
 }
 
@@ -115,9 +131,14 @@ export function requestOf(draft: EvaluationDraft, version: number): UpdateEvalua
     weaknesses: text(draft.weaknesses),
     scores: draft.scores.map(({ competencyId, score, evidence }) => ({ competencyId, score, evidence: text(evidence) })),
     // Only the marked ones, as the backend keeps them
-    questions: draft.questions.filter((question) => question.score !== null || question.notAsked || question.note !== null),
+    questions: draft.questions.filter(isMarked).map(({ questionId, score, notAsked, note }) => ({ questionId, score, notAsked, note: text(note) })),
     version,
   }
+}
+
+/** Whether a question has a mark that is saved: a score, "Not asked" or a note. */
+export function isMarked(mark: QuestionMarkDraft): boolean {
+  return mark.score !== null || mark.notAsked || text(mark.note) !== null
 }
 
 /** Whether saving the draft would change the evaluation; differences in surrounding spaces do not count. */
@@ -146,9 +167,15 @@ export function missingForSubmission(draft: EvaluationDraft, competencies: reado
   ]
 }
 
-/** The competency of a form field such as `scores.193.evidence`, or null for the fields of the summary. */
+/** The competency of a form field such as `scores.193.evidence`, or null for other fields. */
 export function competencyOfField(field: string): number | null {
   const match = /^scores\.(\d+)\./.exec(field)
+  return match ? Number(match[1]) : null
+}
+
+/** The question of a form field such as `questions.241.note`, or null for other fields. */
+export function questionOfField(field: string): number | null {
+  const match = /^questions\.(\d+)\./.exec(field)
   return match ? Number(match[1]) : null
 }
 
@@ -158,6 +185,12 @@ export function formField(path: string, draft: EvaluationDraft): string | null {
   if (score) {
     const competency = draft.scores[Number(score[1])]
     return competency ? `scores.${competency.competencyId}.${score[2]}` : null
+  }
+  // Indexes count the marked questions only, as sent; the mark is one choice, where a refused score shows
+  const mark = /^questions\[(\d+)]\.(score|notAsked|note)$/.exec(path)
+  if (mark) {
+    const question = draft.questions.filter(isMarked)[Number(mark[1])]
+    return question ? `questions.${question.questionId}.${mark[2] === 'note' ? 'note' : 'mark'}` : null
   }
   return ['recommendation', 'generalFeedback', 'strengths', 'weaknesses'].includes(path) ? path : null
 }
@@ -174,6 +207,11 @@ export const SCORE_MEANINGS: Record<Score, string> = {
 /** A score as a label, such as "3 – Meets expected level". */
 export function scoreLabel(score: Score): string {
   return `${score} – ${SCORE_MEANINGS[score]}`
+}
+
+/** A question's mark in words, or null when it has none: "Not asked" or the score with its meaning. */
+export function markLabel(mark: { score: number | null; notAsked: boolean }): string | null {
+  return mark.notAsked ? 'Not asked' : mark.score !== null ? scoreLabel(mark.score as Score) : null
 }
 
 /** How far an assigned interviewer is, as HR sees it: never a draft's content. */

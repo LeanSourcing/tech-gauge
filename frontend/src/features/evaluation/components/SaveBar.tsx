@@ -3,8 +3,24 @@ import { ConflictMessage } from '../../../shared/components/ConflictMessage'
 import { LiveStatus } from '../../../shared/components/LiveStatus'
 import styles from '../../../shared/styles/pages.module.css'
 import evaluationStyles from '../evaluation.module.css'
-import { competencyOfField } from '../types'
+import { competencyOfField, questionOfField, type EvaluatedCompetency, type EvaluatedQuestion } from '../types'
 import { useEvaluation } from './useEvaluation'
+
+type Step = number | 'others' | 'summary'
+
+/** The step that shows a form field: its competency's, the other questions' (EVA-10) or the summary. */
+function stepOfField(field: string, competencies: readonly EvaluatedCompetency[], questions: readonly EvaluatedQuestion[]): Step {
+  const competency = competencyOfField(field)
+  if (competency !== null) {
+    return competency
+  }
+  const questionId = questionOfField(field)
+  if (questionId === null) {
+    return 'summary'
+  }
+  const question = questions.find((item) => item.questionId === questionId)
+  return question && competencies.some((item) => item.competencyId === question.competencyId) ? question.competencyId : 'others'
+}
 
 /**
  * The bar that stays at the bottom of every step while the evaluation is a draft (W4): whether there are unsaved
@@ -12,15 +28,17 @@ import { useEvaluation } from './useEvaluation'
  * "Save draft" for saving within a step. Submitting is in the summary.
  */
 export function SaveBar() {
-  const { state, competencies, stepHref } = useEvaluation()
+  const { state, competencies, questions, stepHref } = useEvaluation()
   if (state.kind !== 'draft') {
     return null
   }
   const { form } = state
-  const fields = Object.keys(form.errors)
-  const steps = [
-    ...competencies.filter((competency) => fields.some((field) => competencyOfField(field) === competency.competencyId)),
-    ...(fields.some((field) => competencyOfField(field) === null) ? [{ competencyId: null, name: 'Summary' }] : []),
+  const marked = new Set(Object.keys(form.errors).map((field) => stepOfField(field, competencies, questions)))
+  // In the order of the steps
+  const steps: { step: Step; name: string }[] = [
+    ...competencies.filter(({ competencyId }) => marked.has(competencyId)).map(({ competencyId, name }) => ({ step: competencyId, name })),
+    ...(marked.has('others') ? [{ step: 'others' as const, name: 'Other questions' }] : []),
+    ...(marked.has('summary') ? [{ step: 'summary' as const, name: 'Summary' }] : []),
   ]
   return (
     <div className={evaluationStyles.saveBar} role="region" aria-label="Saving your evaluation">
@@ -31,10 +49,10 @@ export function SaveBar() {
           {steps.length > 0 && (
             <p>
               Marked fields are in:{' '}
-              {steps.map((step, index) => (
-                <span key={step.competencyId ?? 'summary'}>
+              {steps.map(({ step, name }, index) => (
+                <span key={step}>
                   {index > 0 && ', '}
-                  <Link to={stepHref(step.competencyId ?? 'summary')}>{step.name}</Link>
+                  <Link to={stepHref(step)}>{name}</Link>
                 </span>
               ))}
             </p>

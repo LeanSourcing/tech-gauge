@@ -8,6 +8,19 @@
   background: var(--color-surface);
 }
 
+/* The interviewer's optional mark of a question, under its rubric. */
+.mark {
+  max-width: 52rem;
+  margin-block: var(--space-2) var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 4px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.mark h4 {
+  margin-block-start: 0;
+}
+
 /* The interviewer's score for a competency, at the end of its step. */
 .score {
   max-width: 52rem;

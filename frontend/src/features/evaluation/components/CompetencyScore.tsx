@@ -1,8 +1,23 @@
 import { RadioGroupField, TextAreaField } from '../../../shared/components/FormField'
 import styles from '../../../shared/styles/pages.module.css'
 import evaluationStyles from '../evaluation.module.css'
-import { LIMITS, SCORES, scoreLabel, type Score } from '../types'
+import { LIMITS, SCORES, scoreLabel, type EvaluatedQuestion, type QuestionMarkDraft, type Score } from '../types'
 import { useEvaluation } from './useEvaluation'
+
+/**
+ * The marks of the competency's questions, as a reminder next to its score (R5): "2. Garbage collection: 4". Nothing
+ * is calculated from them.
+ */
+function MarksReminder({ questions, marks }: { questions: readonly EvaluatedQuestion[]; marks: readonly QuestionMarkDraft[] }) {
+  const marked = questions.flatMap((question) => {
+    const mark = marks.find((item) => item.questionId === question.questionId)
+    return mark && (mark.notAsked || mark.score !== null) ? [`${question.number}. ${question.title}: ${mark.notAsked ? 'not asked' : mark.score}`] : []
+  })
+  if (marked.length === 0) {
+    return null
+  }
+  return <p className={styles.muted}>Your question marks: {marked.join(' · ')}. They are not part of the scoring.</p>
+}
 
 const SCORE_OPTIONS = [{ value: '', label: 'No score yet' }, ...SCORES.map((score) => ({ value: String(score), label: scoreLabel(score) }))]
 
@@ -11,8 +26,9 @@ const SCORE_OPTIONS = [{ value: '', label: 'No score yet' }, ...SCORES.map((scor
  * rubrics (W1): editable in a draft, read-only once submitted, absent before the evaluation starts.
  */
 export function CompetencyScore({ competencyId, name }: { competencyId: number; name: string }) {
-  const { state } = useEvaluation()
+  const { state, questions } = useEvaluation()
   const headingId = `score-${competencyId}`
+  const own = questions.filter((question) => question.competencyId === competencyId)
   if (state.kind === 'waiting' || state.kind === 'notStarted') {
     return (
       <p className={styles.muted}>
@@ -53,6 +69,7 @@ export function CompetencyScore({ competencyId, name }: { competencyId: number; 
   return (
     <section aria-labelledby={headingId} className={evaluationStyles.score}>
       <h3 id={headingId}>Your score for {name}</h3>
+      <MarksReminder questions={own} marks={form.draft.questions} />
       <RadioGroupField
         label={`Score for ${name}`}
         hint="The rubrics of the questions above describe each level."
