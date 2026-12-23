@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * A submitted evaluation in full, with the interviewer's own overall score. {@code scores} follows the interview's
- * competency order. {@link #toString()} leaves the texts out, so that they never reach a log.
+ * competency order and {@code questions} its question order; the questions' marks are never part of a score.
+ * {@link #toString()} leaves the texts out, so that they never reach a log.
  */
 record SubmittedEvaluationResponse(
         Long id,
@@ -16,6 +17,7 @@ record SubmittedEvaluationResponse(
         String strengths,
         String weaknesses,
         List<EvaluationScoreResponse> scores,
+        List<QuestionAssessmentResponse> questions,
         BigDecimal overallScore,
         Instant submittedAt) {
 

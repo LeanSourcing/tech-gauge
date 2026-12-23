@@ -31,3 +31,7 @@ databaseChangeLog:
       file: db/changelog/changes/015-create-evaluation-tables.yaml
   - include:
       file: db/changelog/changes/016-seed-evaluations.yaml
+  - include:
+      file: db/changelog/changes/017-create-evaluation-question-table.yaml
+  - include:
+      file: db/changelog/changes/018-seed-evaluation-questions.yaml

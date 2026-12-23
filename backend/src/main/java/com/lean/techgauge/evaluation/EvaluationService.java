@@ -80,14 +80,20 @@ class EvaluationService {
         Evaluation evaluation = findOwn(userId, id);
         AssignedInterviewReference interview = lockChangeable(evaluation, userId, request.version());
         List<EvaluationScoreRequest> items = request.scores() == null ? List.of() : request.scores();
-        validateScores(interview, items);
+        List<QuestionAssessmentRequest> marks = request.questions() == null ? List.of() : request.questions();
+        validate(interview, items, marks);
         List<EvaluationScore> scores = items.stream()
                 .map(item -> new EvaluationScore(interview.id(), item.competencyId(), item.score(),
                         normalize(item.evidence())))
                 .filter(EvaluationScore::hasContent)
                 .toList();
+        List<QuestionAssessment> questions = marks.stream()
+                .map(item -> new QuestionAssessment(interview.id(), item.questionId(), item.score(),
+                        item.isNotAsked(), normalize(item.note())))
+                .filter(QuestionAssessment::hasContent)
+                .toList();
         boolean changed = evaluation.update(request.recommendation(), normalize(request.generalFeedback()),
-                normalize(request.strengths()), normalize(request.weaknesses()), scores);
+                normalize(request.strengths()), normalize(request.weaknesses()), scores, questions);
         // Saving the same content again keeps the version, as for other records
         return toResponse(changed ? repository.saveAndFlush(evaluation) : evaluation, interview);
     }
@@ -124,7 +130,8 @@ class EvaluationService {
         return interview;
     }
 
-    private static void validateScores(AssignedInterviewReference interview, List<EvaluationScoreRequest> items) {
+    private static void validate(AssignedInterviewReference interview, List<EvaluationScoreRequest> items,
+            List<QuestionAssessmentRequest> marks) {
         Set<Long> competencies = Set.copyOf(interview.competencyIds());
         Set<Long> seen = new HashSet<>();
         List<Violation> violations = new ArrayList<>();
@@ -135,6 +142,21 @@ class EvaluationService {
                 violations.add(new Violation(field, "is listed more than once"));
             } else if (!competencies.contains(competencyId)) {
                 violations.add(new Violation(field, "does not refer to a competency of the interview"));
+            }
+        }
+        Set<Long> questions = Set.copyOf(interview.questionIds());
+        Set<Long> marked = new HashSet<>();
+        for (int index = 0; index < marks.size(); index++) {
+            QuestionAssessmentRequest mark = marks.get(index);
+            String field = "questions[%d].questionId".formatted(index);
+            if (!marked.add(mark.questionId())) {
+                violations.add(new Violation(field, "is listed more than once"));
+            } else if (!questions.contains(mark.questionId())) {
+                violations.add(new Violation(field, "does not refer to a question of the interview"));
+            }
+            if (mark.isNotAsked() && mark.score() != null) {
+                violations.add(new Violation("questions[%d].score".formatted(index),
+                        "must be empty for a question that was not asked"));
             }
         }
         if (!violations.isEmpty()) {
@@ -187,6 +209,7 @@ class EvaluationService {
                                             score.getEvidence());
                         })
                         .toList(),
+                QuestionAssessmentResponse.listOf(evaluation, interview.questionIds()),
                 evaluation.getSubmittedAt(), evaluation.getVersion(), evaluation.getCreatedAt(),
                 evaluation.getUpdatedAt());
     }

@@ -21,6 +21,14 @@ export interface EvaluationScore {
   evidence: string | null
 }
 
+/** The interviewer's optional mark of a question (EVA-09): never part of the scoring. */
+export interface QuestionAssessment {
+  questionId: number
+  score: number | null
+  notAsked: boolean
+  note: string | null
+}
+
 /** The caller's own evaluation. `scores` has one entry per competency of the interview, in the interview's order. */
 export interface Evaluation {
   id: number
@@ -31,6 +39,8 @@ export interface Evaluation {
   strengths: string | null
   weaknesses: string | null
   scores: EvaluationScore[]
+  /** One per question of the interview, in its order. */
+  questions: QuestionAssessment[]
   /** Null for a draft. */
   submittedAt: string | null
   version: number
@@ -38,13 +48,14 @@ export interface Evaluation {
   updatedAt: string
 }
 
-/** Replaces the whole draft: omitted fields and competencies are cleared; blank texts are stored as none. */
+/** Replaces the whole draft: omitted fields, competencies and questions are cleared; blank texts are stored as none. */
 export interface UpdateEvaluationRequest {
   recommendation: Recommendation | null
   generalFeedback: string | null
   strengths: string | null
   weaknesses: string | null
   scores: { competencyId: number; score: number | null; evidence: string | null }[]
+  questions: QuestionAssessment[]
   version: number
 }
 
@@ -69,6 +80,8 @@ export interface EvaluationDraft {
   strengths: string
   weaknesses: string
   scores: { competencyId: number; score: number | null; evidence: string }[]
+  /** The question marks as saved, sent back unchanged, so that saving the form keeps them (edited in Step 40). */
+  questions: QuestionAssessment[]
 }
 
 /** The form's content for an evaluation, one score per competency in the given order. */
@@ -84,6 +97,7 @@ export function draftOf(evaluation: Evaluation, competencies: readonly Evaluated
       score: saved.get(competencyId)?.score ?? null,
       evidence: saved.get(competencyId)?.evidence ?? '',
     })),
+    questions: evaluation.questions,
   }
 }
 
@@ -100,6 +114,8 @@ export function requestOf(draft: EvaluationDraft, version: number): UpdateEvalua
     strengths: text(draft.strengths),
     weaknesses: text(draft.weaknesses),
     scores: draft.scores.map(({ competencyId, score, evidence }) => ({ competencyId, score, evidence: text(evidence) })),
+    // Only the marked ones, as the backend keeps them
+    questions: draft.questions.filter((question) => question.score !== null || question.notAsked || question.note !== null),
     version,
   }
 }
@@ -190,6 +206,7 @@ export interface SubmittedEvaluation {
   strengths: string | null
   weaknesses: string | null
   scores: EvaluationScore[]
+  questions: QuestionAssessment[]
   overallScore: number
   submittedAt: string
 }

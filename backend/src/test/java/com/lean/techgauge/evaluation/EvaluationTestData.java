@@ -5,7 +5,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Creates the rows of other modules directly, because their repositories are not visible to this module. Interviews
- * are inserted with their status and copied competencies; their questions do not matter to evaluations.
+ * are inserted with their status, copied competencies and copied questions (one per competency, for the question
+ * marks of migration 017).
  */
 final class EvaluationTestData {
 
@@ -16,11 +17,11 @@ final class EvaluationTestData {
     }
 
     /**
-     * Two competencies (Java weighted 60, mandatory with a minimum of 3; System Design 40), a template and an
-     * application they are copied from, and two interviewers.
+     * Two competencies (Java weighted 60, mandatory with a minimum of 3; System Design 40), a question of each, a
+     * template and an application they are copied from, and two interviewers.
      */
     record Setup(Long role, Long java, Long design, Long template, Long candidate, Long application, Long grace,
-            Long barbara) {
+            Long barbara, Long javaQuestion, Long designQuestion) {
     }
 
     Setup standard() {
@@ -55,7 +56,24 @@ final class EvaluationTestData {
                 returning id
                 """, Long.class, candidate, role);
         return new Setup(role, java, design, template, candidate, application,
-                user("Grace", "Hopper", "INTERVIEWER"), user("Barbara", "Liskov", "INTERVIEWER"));
+                user("Grace", "Hopper", "INTERVIEWER"), user("Barbara", "Liskov", "INTERVIEWER"),
+                question("Garbage collection", java), question("Design a URL shortener", design));
+    }
+
+    /** An active question with version 1. */
+    Long question(String title, Long competency) {
+        Long id = jdbcTemplate.queryForObject("""
+                insert into question (title, competency_id, question_type, difficulty, estimated_duration_minutes,
+                    status, current_version_number, version, created_at, updated_at)
+                values (?, ?, 'THEORETICAL', 'ADVANCED', 15, 'ACTIVE', 1, 0, now(), now())
+                returning id
+                """, Long.class, title, competency);
+        jdbcTemplate.update("""
+                insert into question_version (question_id, version_number, question_text, expected_answer,
+                    rubric_score_1, rubric_score_2, rubric_score_3, rubric_score_4, rubric_score_5, created_at)
+                values (?, 1, 'Text', 'Answer', 'One', 'Two', 'Three', 'Four', 'Five', now())
+                """, id);
+        return id;
     }
 
     Long competency(String name, String category) {
@@ -95,6 +113,18 @@ final class EvaluationTestData {
                 values (?, ?, 'Java and JVM', 'BACKEND', 60, true, 3, 0),
                        (?, ?, 'System Design', 'ARCHITECTURE', 40, false, null, 1)
                 """, id, setup.java(), id, setup.design());
+        // The design question first: a template may order its questions differently from its competencies
+        jdbcTemplate.update("""
+                insert into interview_question (interview_id, question_id, question_version_id,
+                    question_version_number, competency_id, title, question_type, difficulty,
+                    estimated_duration_minutes, question_text, expected_answer, rubric_score_1, rubric_score_2,
+                    rubric_score_3, rubric_score_4, rubric_score_5, display_order)
+                select ?, v.question_id, v.id, 1, q.competency_id, q.title, q.question_type, q.difficulty, 15,
+                    v.question_text, v.expected_answer, 'One', 'Two', 'Three', 'Four', 'Five',
+                    case when q.id = ? then 0 else 1 end
+                from question q join question_version v on v.question_id = q.id
+                where q.id in (?, ?)
+                """, id, setup.designQuestion(), setup.javaQuestion(), setup.designQuestion());
         for (Long interviewer : interviewers) {
             jdbcTemplate.update("insert into interview_interviewer (interview_id, user_id) values (?, ?)", id,
                     interviewer);
@@ -112,14 +142,20 @@ final class EvaluationTestData {
     }
 
     void deleteAll() {
+        jdbcTemplate.update("delete from evaluation_question");
         jdbcTemplate.update("delete from evaluation_score");
         jdbcTemplate.update("delete from evaluation");
+        jdbcTemplate.update("delete from interview_question_follow_up");
+        jdbcTemplate.update("delete from interview_question");
         jdbcTemplate.update("delete from interview_competency");
         jdbcTemplate.update("delete from interview_interviewer");
         jdbcTemplate.update("delete from interview");
         jdbcTemplate.update("delete from candidate_application");
         jdbcTemplate.update("delete from candidate");
         jdbcTemplate.update("delete from interview_template");
+        jdbcTemplate.update("delete from question_version_follow_up");
+        jdbcTemplate.update("delete from question_version");
+        jdbcTemplate.update("delete from question");
         jdbcTemplate.update("delete from competency");
         jdbcTemplate.update("delete from engineering_role");
         jdbcTemplate.update("delete from seniority_level");

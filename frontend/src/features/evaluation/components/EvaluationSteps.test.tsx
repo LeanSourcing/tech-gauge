@@ -230,6 +230,7 @@ describe('saving the draft', () => {
         { competencyId: DESIGN, score: null, evidence: null },
         { competencyId: LEADERSHIP, score: null, evidence: null },
       ],
+      questions: [],
       version: 1,
     })
     expect(stepLinks()[1]).toBe('2 Java and JVM: no score yet')
@@ -244,6 +245,31 @@ describe('saving the draft', () => {
     expect(evaluations.get(9001)?.version).toBe(3)
     expect(stepLinks()[2]).toBe('3 System Design: score 2')
     expect(beforeUnload()).toBe(false)
+  })
+
+  test('sends the saved question marks back unchanged, so that saving keeps them (EVA-09)', async () => {
+    const { requests, evaluations } = evaluationBackend({
+      evaluations: {
+        [STARTED]: (workspace) => ({
+          ...draft(workspace),
+          questions: workspace.questions.map(({ questionId }, index) =>
+            index === 0 ? { questionId, score: 4, notAsked: false, note: 'Covered caching.' } : { questionId, score: null, notAsked: false, note: null },
+          ),
+        }),
+      },
+    })
+    const { user } = renderApp(`/my-interviews/${STARTED}?step=${JAVA}`)
+
+    await draftStep('Java and JVM')
+    await user.click(within(scoreGroup('Java and JVM')).getByRole('radio', { name: scoreLabel(2) }))
+    await user.click(screen.getByRole('link', { name: 'Next: System Design' }))
+
+    await waitFor(() => expect(puts(requests)).toHaveLength(1))
+    expect((puts(requests)[0].body as { questions: unknown }).questions).toEqual([
+      { questionId: 251, score: 4, notAsked: false, note: 'Covered caching.' },
+    ])
+    await waitFor(() => expect(evaluations.get(9001)?.version).toBe(2))
+    expect(evaluations.get(9001)?.questions[0]).toEqual({ questionId: 251, score: 4, notAsked: false, note: 'Covered caching.' })
   })
 
   test('sends nothing when the step changes without changes, and does not warn before leaving', async () => {

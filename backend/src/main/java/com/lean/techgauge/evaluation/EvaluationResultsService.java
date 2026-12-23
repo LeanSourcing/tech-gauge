@@ -111,6 +111,7 @@ class EvaluationResultsService {
                                     score.getEvidence());
                         })
                         .toList(),
+                QuestionAssessmentResponse.listOf(evaluation, interview.questionIds()),
                 overallScore, evaluation.getSubmittedAt());
     }
 

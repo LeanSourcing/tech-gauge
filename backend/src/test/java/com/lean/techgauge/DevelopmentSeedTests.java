@@ -638,6 +638,52 @@ class DevelopmentSeedTests {
                 .andExpect(jsonPath("$.scores[*].score").value(contains(4, null, null)));
     }
 
+    @Test
+    void seedsQuestionMarksConsistentWithTheScores() {
+        // The seed joins on emails, titles and statuses, so a typo would drop rows without an error: list them all
+        assertThat(jdbcTemplate.queryForList("""
+                select u.last_name || ' | ' || q.title || ' | ' || coalesce(m.score::text, '-') || ' | '
+                    || m.not_asked || ' | ' || (m.note is not null)
+                from evaluation_question m
+                join evaluation e on e.id = m.evaluation_id
+                join app_user u on u.id = e.interviewer_user_id
+                join interview_question q on q.interview_id = m.interview_id and q.question_id = m.question_id
+                order by e.id, q.display_order
+                """, String.class)).containsExactly(
+                        "Marin | How G1 garbage collection works | 5 | false | true",
+                        "Marin | Transaction propagation and self-invocation | 3 | false | true",
+                        "Marin | Finding and fixing an N+1 query | - | true | true",
+                        "Berg | How G1 garbage collection works | 3 | false | true",
+                        "Berg | Transaction propagation and self-invocation | 2 | false | true",
+                        "Berg | Finding and fixing an N+1 query | 4 | false | false",
+                        "Nair | How G1 garbage collection works | 4 | false | true");
+        // Each scored question has its competency's score: the marks agree with the scores they explain
+        assertThat(jdbcTemplate.queryForObject("""
+                select count(*) from evaluation_question m
+                join interview_question q on q.interview_id = m.interview_id and q.question_id = m.question_id
+                join evaluation_score s on s.evaluation_id = m.evaluation_id and s.competency_id = q.competency_id
+                where m.score is not null and m.score <> s.score
+                """, Integer.class)).isZero();
+    }
+
+    @Test
+    void seededQuestionMarksReachTheInterviewerAndHr() throws Exception {
+        mockMvc.perform(get("/api/v1/interviews/" + interviewId("maria.jensen@example.com", "COMPLETED")
+                        + "/evaluations").with(user("test").roles("HR")))
+                .andExpect(status().isOk())
+                // By last name: Berg, Marin
+                .andExpect(jsonPath("$.evaluations[0].questions[*].score").value(contains(3, 2, 4)))
+                .andExpect(jsonPath("$.evaluations[1].questions[*].notAsked").value(contains(false, false, true)))
+                // The marks are never scored: the results stay those of the competency scores
+                .andExpect(jsonPath("$.overallScore").value(3.48));
+        mockMvc.perform(get("/api/v1/interviews/" + interviewId("emma.clarke@example.com", "IN_PROGRESS")
+                        + "/evaluations/mine")
+                        .with(user(String.valueOf(userId("priya.nair@example.com"))).roles("INTERVIEWER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[*].score").value(contains(4, null, null)))
+                .andExpect(jsonPath("$.version").value(1));
+    }
+
     /** The template's competencies, questions and follow-ups, once per interview. */
     private String expectedCopyCounts() {
         return jdbcTemplate.queryForObject("""

@@ -1,0 +1,88 @@
+databaseChangeLog:
+  - changeSet:
+      id: 017-create-evaluation-question-table
+      author: techgauge
+      comment: >-
+        The interviewer's optional mark of one question of the interview, as the interview copied it: a score against
+        the question's rubric, a note, or that the question was not asked. Only a help for the interviewer and HR: it
+        never feeds the scoring, which uses the competency scores (evaluation_score). The pair (evaluation_id,
+        interview_id) ensures the question belongs to the evaluation's interview. A row exists only when something was
+        entered.
+      changes:
+        - createTable:
+            tableName: evaluation_question
+            columns:
+              - column:
+                  name: evaluation_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: interview_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: question_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: score
+                  type: int
+              - column:
+                  name: not_asked
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: note
+                  type: varchar(2000)
+        - addPrimaryKey:
+            tableName: evaluation_question
+            columnNames: evaluation_id, question_id
+            constraintName: pk_evaluation_question
+        - addForeignKeyConstraint:
+            baseTableName: evaluation_question
+            baseColumnNames: evaluation_id, interview_id
+            referencedTableName: evaluation
+            referencedColumnNames: id, interview_id
+            constraintName: fk_evaluation_question_evaluation
+        - addForeignKeyConstraint:
+            baseTableName: evaluation_question
+            baseColumnNames: interview_id, question_id
+            referencedTableName: interview_question
+            referencedColumnNames: interview_id, question_id
+            constraintName: fk_evaluation_question_interview_question
+        - createIndex:
+            tableName: evaluation_question
+            indexName: ix_evaluation_question_interview_question
+            columns:
+              - column:
+                  name: interview_id
+              - column:
+                  name: question_id
+
+  - changeSet:
+      id: 017-add-evaluation-question-checks
+      author: techgauge
+      comment: >-
+        Scores use the 1-5 scale; a question that was not asked has no score; a row holds a score, a note or the mark
+        that the question was not asked.
+      changes:
+        - sql:
+            sql: >-
+              alter table evaluation_question
+              add constraint ck_evaluation_question_score check (score between 1 and 5),
+              add constraint ck_evaluation_question_note check (btrim(note) <> ''),
+              add constraint ck_evaluation_question_not_asked check (not (not_asked and score is not null)),
+              add constraint ck_evaluation_question_content check (score is not null or note is not null or not_asked)
+      rollback:
+        - sql:
+            sql: >-
+              alter table evaluation_question
+              drop constraint ck_evaluation_question_score,
+              drop constraint ck_evaluation_question_note,
+              drop constraint ck_evaluation_question_not_asked,
+              drop constraint ck_evaluation_question_content

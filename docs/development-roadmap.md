@@ -383,7 +383,7 @@ Implement the central interview workflow.
 
 ## 11. Phase 8 – Evaluation and Scoring
 
-The design decisions (E1-E11) and tickets (EVA-01 to EVA-07) are in `backlog.md` under EVA. Steps: 33 the interviewer's evaluation backend (done, `6b93b1e`), 34 the HR backend with the scoring (done, `b04fa86`), 35 the seed (done), 36 the interviewer's evaluation form (done, `172b71a`), 37 the HR results (done, `4a8cb82`). Phase 8 is complete. Follow-ups: 38 the interviewer's workspace as steps with the scores next to the questions (EVA-08, W1-W10; done, `a99c85d`), 39 optional per-question scores and notes (to be planned).
+The design decisions (E1-E11) and tickets (EVA-01 to EVA-07) are in `backlog.md` under EVA. Steps: 33 the interviewer's evaluation backend (done, `6b93b1e`), 34 the HR backend with the scoring (done, `b04fa86`), 35 the seed (done), 36 the interviewer's evaluation form (done, `172b71a`), 37 the HR results (done, `4a8cb82`). Phase 8 is complete. Follow-ups: 38 the interviewer's workspace as steps with the scores next to the questions (EVA-08, W1-W10; done, `a99c85d`), 39 optional per-question scores and notes in the backend (EVA-09, Q1-Q10; migration 017, seed 018; implemented and reviewed, not yet committed), 40 their screens (EVA-10).
 
 ### Goal
 
@@ -739,6 +739,7 @@ Update this section as development progresses.
 | Interviewer's evaluation form (Step 36: EVA-06; frontend only) | Done (`172b71a`); 478 frontend tests passing; checked live on 2026-12-22 (16 of 16) |
 | HR's evaluation results (Step 37: EVA-07; frontend only) | Done (`4a8cb82`); 492 frontend tests passing; checked live on 2026-12-22 (13 of 13) |
 | Workspace as steps (Step 38: EVA-08; frontend only) | Done (`a99c85d`); 499 frontend tests passing; checked live on 2026-12-23 (22 of 22) |
+| Question marks, backend (Step 39: EVA-09; migration 017, changeset 018) | Implemented and reviewed, with the fixes; 938 backend and 500 frontend tests passing; commit and live check pending |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

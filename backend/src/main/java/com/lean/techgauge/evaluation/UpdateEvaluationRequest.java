@@ -8,9 +8,9 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
- * Replaces the whole content of a draft: omitted fields and competencies are cleared. A draft may be incomplete; the
- * submission checks it. Blank texts are stored as none. {@link #toString()} leaves the texts out, so that they never
- * reach a log.
+ * Replaces the whole content of a draft: omitted fields, competencies and questions are cleared. A draft may be
+ * incomplete; the submission checks it. Blank texts are stored as none. {@link #toString()} leaves the texts out, so
+ * that they never reach a log.
  */
 record UpdateEvaluationRequest(
         Recommendation recommendation,
@@ -29,6 +29,8 @@ record UpdateEvaluationRequest(
 
         @Size(max = EvaluationRules.MAX_SCORES)
         List<@NotNull @Valid EvaluationScoreRequest> scores,
+        @Size(max = EvaluationRules.MAX_QUESTIONS)
+        List<@NotNull @Valid QuestionAssessmentRequest> questions,
 
         @NotNull
         Long version) {

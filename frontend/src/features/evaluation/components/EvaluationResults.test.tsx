@@ -22,6 +22,7 @@ function evaluation(id: number, interviewer: typeof BERG, overrides: Partial<Sub
     strengths: null,
     weaknesses: null,
     scores: [],
+    questions: [],
     overallScore: 3,
     submittedAt: '2026-12-18T12:30:00Z',
     ...overrides,

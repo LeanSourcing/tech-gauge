@@ -19,6 +19,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.UpdateTimestamp;
 
 /**
@@ -71,6 +73,15 @@ class Evaluation {
     @CollectionTable(name = "evaluation_score", joinColumns = @JoinColumn(name = "evaluation_id"))
     private List<EvaluationScore> scores = new ArrayList<>();
 
+    /**
+     * The marks of the questions (Q1), part of the evaluation's state like the scores. Loaded for all the evaluations
+     * of a query at once (one more query), since the scores are already fetched with them and two lists cannot be.
+     */
+    @ElementCollection
+    @CollectionTable(name = "evaluation_question", joinColumns = @JoinColumn(name = "evaluation_id"))
+    @Fetch(FetchMode.SUBSELECT)
+    private List<QuestionAssessment> questions = new ArrayList<>();
+
     protected Evaluation() {
     }
 
@@ -81,15 +92,18 @@ class Evaluation {
 
     /**
      * Replaces the whole content of a draft. Returns false, changing nothing, when the content is the same, so that
-     * the version stays; each competency has at most one score, so their order does not matter.
+     * the version stays; each competency and each question has at most one entry, so their order does not matter.
      */
     boolean update(Recommendation recommendation, String generalFeedback, String strengths, String weaknesses,
-            Collection<EvaluationScore> scores) {
+            Collection<EvaluationScore> scores, Collection<QuestionAssessment> questions) {
         if (this.recommendation == recommendation && Objects.equals(this.generalFeedback, generalFeedback)
                 && Objects.equals(this.strengths, strengths) && Objects.equals(this.weaknesses, weaknesses)
-                && new HashSet<>(this.scores).equals(new HashSet<>(scores))) {
+                && new HashSet<>(this.scores).equals(new HashSet<>(scores))
+                && new HashSet<>(this.questions).equals(new HashSet<>(questions))) {
             return false;
         }
+        this.questions.clear();
+        this.questions.addAll(questions);
         this.recommendation = recommendation;
         this.generalFeedback = generalFeedback;
         this.strengths = strengths;
@@ -154,5 +168,9 @@ class Evaluation {
 
     List<EvaluationScore> getScores() {
         return List.copyOf(scores);
+    }
+
+    List<QuestionAssessment> getQuestions() {
+        return List.copyOf(questions);
     }
 }

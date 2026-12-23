@@ -27,6 +27,7 @@ export function emptyEvaluation(workspace: InterviewWorkspace, id = 9001): Evalu
     strengths: null,
     weaknesses: null,
     scores: workspace.competencies.map(({ competencyId }) => ({ competencyId, score: null, evidence: null })),
+    questions: workspace.questions.map(({ questionId }) => ({ questionId, score: null, notAsked: false, note: null })),
     submittedAt: null,
     version: 0,
     createdAt: '2026-12-22T09:00:00Z',
@@ -147,6 +148,7 @@ export function evaluationBackend(
       return problemResponse(400, 'Invalid request.', errors)
     }
     const sent = new Map((body.scores ?? []).map((score) => [score.competencyId, score]))
+    const marks = new Map((body.questions ?? []).map((question) => [question.questionId, question]))
     const content = {
       recommendation: body.recommendation ?? null,
       generalFeedback: text(body.generalFeedback),
@@ -157,10 +159,17 @@ export function evaluationBackend(
         score: sent.get(competencyId)?.score ?? null,
         evidence: text(sent.get(competencyId)?.evidence),
       })),
+      // Omitted questions are cleared (EVA-09)
+      questions: workspace.questions.map(({ questionId }) => ({
+        questionId,
+        score: marks.get(questionId)?.score ?? null,
+        notAsked: marks.get(questionId)?.notAsked ?? false,
+        note: text(marks.get(questionId)?.note),
+      })),
     }
-    const { recommendation, generalFeedback, strengths, weaknesses, scores } = evaluation
+    const { recommendation, generalFeedback, strengths, weaknesses, scores, questions } = evaluation
     // Saving the same content again keeps the version
-    if (JSON.stringify(content) === JSON.stringify({ recommendation, generalFeedback, strengths, weaknesses, scores })) {
+    if (JSON.stringify(content) === JSON.stringify({ recommendation, generalFeedback, strengths, weaknesses, scores, questions })) {
       return jsonResponse(200, evaluation)
     }
     const saved: Evaluation = { ...evaluation, ...content, version: evaluation.version + 1, updatedAt: NOW }

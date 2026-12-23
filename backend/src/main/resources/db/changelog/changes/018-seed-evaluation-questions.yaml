@@ -1,0 +1,89 @@
+databaseChangeLog:
+  - changeSet:
+      id: 018-seed-evaluation-questions
+      author: techgauge
+      context: seed
+      preConditions:
+        - onFail: MARK_RAN
+        - onFailMessage: >-
+            The seeded evaluations of Maria Jensen's completed interview (Sofia Marin and Jonas Berg, submitted) or of
+            Emma Clarke's interview in progress (Priya Nair, a draft) are missing or changed status, one of the
+            interviews no longer has the seeded template's three questions, or one of them already has question
+            marks, so the question mark seed was skipped and marked as run.
+        - sqlCheck:
+            expectedResult: 3
+            sql: |-
+              select count(*) from evaluation e
+              join interview i on i.id = e.interview_id and i.template_name = 'Technical Screening'
+              join candidate c on c.id = i.candidate_id
+              join app_user u on u.id = e.interviewer_user_id
+              where (c.email = 'maria.jensen@example.com' and i.status = 'COMPLETED' and e.status = 'SUBMITTED'
+                  and u.email in ('sofia.marin@example.com', 'jonas.berg@example.com'))
+                or (c.email = 'emma.clarke@example.com' and i.status = 'IN_PROGRESS' and e.status = 'DRAFT'
+                  and u.email = 'priya.nair@example.com')
+        - sqlCheck:
+            expectedResult: 2
+            sql: |-
+              select count(*) from interview i join candidate c on c.id = i.candidate_id
+              where i.template_name = 'Technical Screening'
+                and ((c.email = 'maria.jensen@example.com' and i.status = 'COMPLETED')
+                  or (c.email = 'emma.clarke@example.com' and i.status = 'IN_PROGRESS'))
+                and (select string_agg(q.title, ',' order by q.display_order) from interview_question q
+                    where q.interview_id = i.id)
+                    = 'How G1 garbage collection works,Transaction propagation and self-invocation,'
+                      || 'Finding and fixing an N+1 query'
+        - sqlCheck:
+            expectedResult: 0
+            sql: |-
+              select count(*) from evaluation_question eq join interview i on i.id = eq.interview_id
+              join candidate c on c.id = i.candidate_id
+              where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com')
+      comment: >-
+        Development data: the question marks (migration 017) of the evaluations seeded by changeset 016, consistent
+        with their competency scores. Sofia Marin marked every question, the N+1 question as not asked with the reason;
+        Jonas Berg scored every question, one without a note; Priya Nair's draft has only the first question. The
+        marks are never part of the scoring, so HR's results stay as changeset 016 left them (3.48, Spring Framework
+        not met). The evaluations' versions and times stay as they are: seed data, not an edit. All texts are made up.
+        Applied only with the Liquibase context "seed" (local profile). Rows are found by candidate email, template
+        name, interview status, question title and user email, never by ID. Skipped unless the three evaluations and
+        the interviews' questions are as seeded and neither interview has question marks. The rollback deletes every
+        question mark of the two interviews, also ones the developer entered.
+      changes:
+        - sql:
+            sql: |-
+              insert into evaluation_question (evaluation_id, interview_id, question_id, score, not_asked, note)
+              select e.id, i.id, q.question_id, v.score, v.not_asked, v.note
+              from (values
+                  ('maria.jensen@example.com', 'COMPLETED', 'sofia.marin@example.com',
+                      'How G1 garbage collection works', 5, false,
+                      'Explained regions, humongous objects and mixed collections without prompting.'),
+                  ('maria.jensen@example.com', 'COMPLETED', 'sofia.marin@example.com',
+                      'Transaction propagation and self-invocation', 3, false,
+                      'Knew REQUIRED and REQUIRES_NEW; missed the self-invocation pitfall until the follow-up.'),
+                  ('maria.jensen@example.com', 'COMPLETED', 'sofia.marin@example.com',
+                      'Finding and fixing an N+1 query', null, true,
+                      'Out of time; we covered indexing in the discussion instead.'),
+                  ('maria.jensen@example.com', 'COMPLETED', 'jonas.berg@example.com',
+                      'How G1 garbage collection works', 3, false,
+                      'Knew the generations, not the regions or the pause target.'),
+                  ('maria.jensen@example.com', 'COMPLETED', 'jonas.berg@example.com',
+                      'Transaction propagation and self-invocation', 2, false,
+                      'Did not see why the inner method ran without a transaction.'),
+                  ('maria.jensen@example.com', 'COMPLETED', 'jonas.berg@example.com',
+                      'Finding and fixing an N+1 query', 4, false, null),
+                  ('emma.clarke@example.com', 'IN_PROGRESS', 'priya.nair@example.com',
+                      'How G1 garbage collection works', 4, false,
+                      'Clear on the heap generations; follow up on pause targets.')
+              ) as v (candidate_email, interview_status, user_email, question_title, score, not_asked, note)
+              join candidate c on c.email = v.candidate_email
+              join interview i on i.candidate_id = c.id and i.template_name = 'Technical Screening'
+                  and i.status = v.interview_status
+              join app_user u on u.email = v.user_email
+              join evaluation e on e.interview_id = i.id and e.interviewer_user_id = u.id
+              join interview_question q on q.interview_id = i.id and q.title = v.question_title
+      rollback:
+        - sql:
+            sql: |-
+              delete from evaluation_question where interview_id in (select i.id from interview i
+                  join candidate c on c.id = i.candidate_id
+                  where c.email in ('maria.jensen@example.com', 'emma.clarke@example.com'));

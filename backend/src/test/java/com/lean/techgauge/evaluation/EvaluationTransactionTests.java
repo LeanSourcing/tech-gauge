@@ -114,7 +114,7 @@ class EvaluationTransactionTests {
                         Recommendation.NO, "Weak.", null, null,
                         List.of(new EvaluationScoreRequest(setup.java(), 1, null),
                                 new EvaluationScoreRequest(setup.design(), 2, null)),
-                        1L)));
+                        List.of(), 1L)));
             }
             return delegate(invocation);
         }).when(repository).saveAndFlush(any());

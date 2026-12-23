@@ -122,6 +122,51 @@ class EvaluationPersistenceTests {
                 .hasMessageContaining("pk_evaluation_score");
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "0, false, ,     ck_evaluation_question_score",
+            "6, false, ,     ck_evaluation_question_score",
+            " , false, ' ',  ck_evaluation_question_note",
+            "3, true,  ,     ck_evaluation_question_not_asked",
+            " , false, ,     ck_evaluation_question_content"
+    })
+    void databaseRejectsInvalidQuestionMarks(Integer score, boolean notAsked, String note, String expectedError) {
+        Long evaluation = insertEvaluation(setup.grace(), "DRAFT", null, null, false);
+
+        assertThatThrownBy(() -> insertQuestion(evaluation, interview, setup.javaQuestion(), score, notAsked, note))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining(expectedError);
+    }
+
+    @Test
+    void databaseAcceptsEachKindOfQuestionMark() {
+        Long evaluation = insertEvaluation(setup.grace(), "DRAFT", null, null, false);
+
+        insertQuestion(evaluation, interview, setup.javaQuestion(), null, true, null);
+        insertQuestion(evaluation, interview, setup.designQuestion(), 4, false, "Note.");
+
+        assertThat(jdbcTemplate.queryForObject("select count(*) from evaluation_question", Integer.class))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void databaseMarksOnlyTheQuestionsOfTheEvaluationsInterview() {
+        Long evaluation = insertEvaluation(setup.grace(), "DRAFT", null, null, false);
+        Long otherInterview = data.interview(setup, "IN_PROGRESS", List.of(setup.grace()));
+        Long otherQuestion = data.question("Not in the interview", setup.java());
+
+        assertThatThrownBy(() -> insertQuestion(evaluation, interview, otherQuestion, 3, false, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("fk_evaluation_question_interview_question");
+        assertThatThrownBy(() -> insertQuestion(evaluation, otherInterview, setup.javaQuestion(), 3, false, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("fk_evaluation_question_evaluation");
+        insertQuestion(evaluation, interview, setup.javaQuestion(), 3, false, null);
+        assertThatThrownBy(() -> insertQuestion(evaluation, interview, setup.javaQuestion(), 4, false, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("pk_evaluation_question");
+    }
+
     @Test
     void evaluatedInterviewersCannotBeRemovedFromTheInterview() {
         insertEvaluation(setup.grace(), "DRAFT", null, null, false);
@@ -140,22 +185,27 @@ class EvaluationPersistenceTests {
         service.update(setup.grace(), id, new UpdateEvaluationRequest(Recommendation.YES, "Good.", null, null,
                 List.of(new EvaluationScoreRequest(setup.java(), 4, "Evidence."),
                         new EvaluationScoreRequest(setup.design(), 3, null)),
+                List.of(new QuestionAssessmentRequest(setup.javaQuestion(), 4, null, "Note."),
+                        new QuestionAssessmentRequest(setup.designQuestion(), null, true, null)),
                 0L));
 
-        // The evaluation and its scores, the locked interview and its competencies, the update, the delete and the
-        // inserts of the scores
-        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(8);
+        // The evaluation and its scores, the locked interview with its competencies and question IDs, the question
+        // marks, the update, the deletes and the inserts of the scores and the marks (one batch each): 11
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(11);
 
         statistics.clear();
         assertThat(service.submit(setup.grace(), id, new SubmitEvaluationRequest(1L)).status())
                 .isEqualTo(EvaluationStatus.SUBMITTED);
-        // The evaluation and its scores, the locked interview and its competencies, the update
-        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(5);
+        // The evaluation and its scores, the locked interview with its competencies and question IDs, the update,
+        // the question marks for the response
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(7);
 
         statistics.clear();
-        assertThat(service.get(setup.grace(), id).scores()).hasSize(2);
-        // The evaluation and its scores, the interview and its competencies
-        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(4);
+        EvaluationResponse read = service.get(setup.grace(), id);
+        assertThat(read.scores()).hasSize(2);
+        assertThat(read.questions()).hasSize(2);
+        // The evaluation and its scores, the interview with its competencies and question IDs, the question marks
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(6);
     }
 
     @Test
@@ -168,6 +218,7 @@ class EvaluationPersistenceTests {
             service.update(interviewer, id, new UpdateEvaluationRequest(Recommendation.YES, "Good.", null, null,
                     List.of(new EvaluationScoreRequest(setup.java(), 4, "Evidence."),
                             new EvaluationScoreRequest(setup.design(), 3, null)),
+                    List.of(new QuestionAssessmentRequest(setup.javaQuestion(), 4, null, "Note.")),
                     0L));
             if (!interviewer.equals(ada)) {
                 service.submit(interviewer, id, new SubmitEvaluationRequest(1L));
@@ -178,9 +229,12 @@ class EvaluationPersistenceTests {
         EvaluationResultsResponse results = resultsService.results(many);
 
         assertThat(results.evaluations()).hasSize(3);
+        assertThat(results.evaluations()).allSatisfy(evaluation -> assertThat(evaluation.questions())
+                .extracting(QuestionAssessmentResponse::score).containsExactly(null, 4));
         assertThat(results.interviewers()).hasSize(4);
-        // The interview, its interviewers and competencies, the evaluations with their scores, the users
-        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(5);
+        // The interview, its interviewers, competencies and question IDs, the evaluations with their scores, the
+        // question marks of all evaluations at once, the users
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(7);
     }
 
     private Statistics statistics() {
@@ -197,6 +251,14 @@ class EvaluationPersistenceTests {
                 values (?, ?, ?, ?, ?, case when ? then now() end, 0, now(), now())
                 returning id
                 """, Long.class, interview, interviewer, status, recommendation, feedback, submitted);
+    }
+
+    private void insertQuestion(Long evaluation, Long markedInterview, Long question, Integer score,
+            boolean notAsked, String note) {
+        jdbcTemplate.update("""
+                insert into evaluation_question (evaluation_id, interview_id, question_id, score, not_asked, note)
+                values (?, ?, ?, ?, ?, ?)
+                """, evaluation, markedInterview, question, score, notAsked, note);
     }
 
     private void insertScore(Long evaluation, Long scoredInterview, Long competency, Integer score,

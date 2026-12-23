@@ -47,15 +47,7 @@ class EvaluationSeedPreconditionTests {
 
     @BeforeEach
     void rollBackTheEvaluationSeed() throws Exception {
-        // Rolls back changeset 016, run or skipped, with the changesets applied after it
-        int fromTheSeed = jdbcTemplate.queryForObject("""
-                select count(*) from databasechangelog
-                where orderexecuted >= (select orderexecuted from databasechangelog where id = '016-seed-evaluations')
-                """, Integer.class);
-        if (fromTheSeed > 0) {
-            run(new CommandScope(RollbackCountCommandStep.COMMAND_NAME)
-                    .addArgumentValue(RollbackCountCommandStep.COUNT_ARG, fromTheSeed));
-        }
+        rollBackFromTheSeed();
         assertThat(seedChangeSet()).isNull();
         assertThat(seededRows()).isEqualTo("0 1");
     }
@@ -135,8 +127,7 @@ class EvaluationSeedPreconditionTests {
                 + "where interview_id = " + COMPLETED_INTERVIEW
                 + " and user_id = (select id from app_user where email = 'jonas.berg@example.com')");
         try {
-            run(new CommandScope(RollbackCountCommandStep.COMMAND_NAME)
-                    .addArgumentValue(RollbackCountCommandStep.COUNT_ARG, 1));
+            rollBackFromTheSeed();
 
             assertThat(seedChangeSet()).isNull();
             assertThat(seededRows()).isEqualTo("0 2");
@@ -192,6 +183,21 @@ class EvaluationSeedPreconditionTests {
 
         assertThat(seedChangeSet()).isEqualTo("016-seed-evaluations MARK_RAN");
         assertThat(seededRows()).isEqualTo("0 1");
+    }
+
+    /**
+     * Rolls back changeset 016, run or skipped, with the changesets applied after it (since Step 39 the question
+     * table and its seed, which refer to the evaluations).
+     */
+    private void rollBackFromTheSeed() throws Exception {
+        int fromTheSeed = jdbcTemplate.queryForObject("""
+                select count(*) from databasechangelog
+                where orderexecuted >= (select orderexecuted from databasechangelog where id = '016-seed-evaluations')
+                """, Integer.class);
+        if (fromTheSeed > 0) {
+            run(new CommandScope(RollbackCountCommandStep.COMMAND_NAME)
+                    .addArgumentValue(RollbackCountCommandStep.COUNT_ARG, fromTheSeed));
+        }
     }
 
     private void update() throws Exception {

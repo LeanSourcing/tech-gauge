@@ -34,6 +34,7 @@ Development data (decided by the developer on 2026-12-20) is a Liquibase changes
 - Migration 012 (`012-seed-candidates.yaml`, Step 24) adds five made-up candidates with `@example.com` addresses and seven applications that cover every application status and the four seeded roles, including a new application after a rejection and one for the same role after a withdrawal. It finds candidates by email and roles by name. It is skipped (marked as run) if a candidate with one of its emails already exists. Its rollback deletes the five candidates and their applications by email.
 - Migration 014 (`014-seed-interviews.yaml`, Step 29) adds three made-up interviewers (`@example.com`, INTERVIEWER role; Sofia Marin inactive) whose password hash is that of a random value that was never kept, so nobody can log in as them, and five interviews in every status for the open applications of Maria Jensen and Emma Clarke, from the two active templates. Each interview copies its template's competencies and questions (the exact question versions, with follow-ups) as `InterviewService` does, with row versions and times the service would leave; IDs follow the creation times. It finds rows by email, role name, template name and status. It is skipped (marked as run) if a seeded interviewer exists, if the two candidates already have interviews, if a template is no longer active, was changed in the last 121 hours or has a question outside its competencies, or if an application is no longer open or younger than its interviews. Its rollback deletes every interview of the two candidates and the three interviewers.
 - Changeset 016 (`016-seed-evaluations.yaml`, Step 35) adds evaluations to two seeded interviews: Jonas Berg joins Maria Jensen's completed Technical Screening (assigned at its creation) and he and Sofia Marin submit conflicting evaluations (HR's results: overall 3.48, Spring 2.50 under its minimum, the interviewers disagreeing on Java); Priya Nair has a draft for Emma Clarke's interview in progress. It is skipped (marked as run) unless both interviews are as changeset 014 left them (interviewers, competencies, weights, thresholds, unchanged for 21 minutes) without evaluations and Jonas Berg and Priya Nair are active interviewers. Its rollback deletes every evaluation of the two candidates' interviews and the seeded assignment of Jonas Berg.
+- Changeset 018 (`018-seed-evaluation-questions.yaml`, Step 39) adds question marks to the three evaluations of changeset 016, consistent with their competency scores (Sofia Marin marked the N+1 question as not asked; Priya Nair's draft marks only the first question). The evaluations' versions and times stay; HR's results are unchanged, since marks are never scored. It is skipped (marked as run) unless the three evaluations and the interviews' three questions are as seeded and neither interview has marks. Its rollback deletes every mark of the two candidates' interviews.
 - `application.properties` sets `spring.liquibase.contexts=main`, so the seed is never applied outside the `local` profile. Without a named context Liquibase would run every changeset.
 - The `local` profile sets `main,seed`.
 - Changesets without a context always run. Schema changesets never get a context.
@@ -70,6 +71,8 @@ USER
                                       +---- EVALUATION
                                                   |
                                                   +---- EVALUATION_SCORE
+                                                  |
+                                                  +---- EVALUATION_QUESTION
 ```
 
 Additional relationships:
@@ -494,6 +497,17 @@ The score and evidence of one competency of the interview, as the interview copi
 STRONG_YES, YES, MIXED, NO, STRONG_NO. These values are recommendations, not automatic hiring decisions. A configurable vocabulary is deferred.
 
 Calculated scores (per interviewer, per competency, overall, thresholds) are calculated from these tables when read (Step 34), not stored.
+
+### 10.4 EVALUATION_QUESTION
+
+The interviewer's optional mark of one question of the interview, as the interview copied it (migration 017, Step 39, EVA-09): a score against the question's rubric, a note, or that the question was not asked. Only a help for the interviewer and HR: it never feeds the scoring, which uses `evaluation_score`.
+
+`evaluation_id`, `interview_id`, `question_id`, `score` (1-5), `not_asked` (boolean, default false), `note` (2000).
+
+- Primary key (evaluation, question).
+- Foreign key (evaluation, interview) to `evaluation`, and (interview, question) to `interview_question` (its unique pair): a mark belongs to a question of its evaluation's interview. Index on (interview, question).
+- A row exists only when something was entered (check: a score, a note or `not_asked`). A question that was not asked has no score (check).
+- Checks: the score range, note absent or not blank.
 
 ## 11. Reporting and Audit
 
