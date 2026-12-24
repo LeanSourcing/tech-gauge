@@ -36,3 +36,10 @@
   color: var(--color-text-muted);
   background: var(--color-surface-muted);
 }
+
+/* Browsers leave out backgrounds when printing: a border keeps the badge visible; its text already says what it means */
+@media print {
+  .badge {
+    border-color: currentcolor;
+  }
+}

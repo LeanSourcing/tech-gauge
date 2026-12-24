@@ -5,6 +5,13 @@ export function formatDateTime(value: string): string {
   return DATE_TIME.format(new Date(value))
 }
 
+const DAY = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+
+/** The day of an instant from the backend, in the browser's language and time zone, without the time. */
+export function formatDayOf(value: string): string {
+  return DAY.format(new Date(value))
+}
+
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
 
 /**

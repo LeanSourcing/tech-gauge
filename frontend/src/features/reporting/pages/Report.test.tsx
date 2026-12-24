@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { ApplicationRole } from '../../auth/types'
-import { problemResponse } from '../../../test/fetchStub'
+import { jsonResponse, problemResponse } from '../../../test/fetchStub'
 import { renderApp } from '../../../test/renderApp'
-import { COMPLETED, OTHERS, PROVISIONAL, reportBackend, RUNNING, summaries, UNSUBMITTED } from './reportTestBackend'
+import { formatDayOf } from '../../../shared/format/date'
+import { COMPLETED, OTHERS, PROVISIONAL, report, reportBackend, RUNNING, summaries, UNSUBMITTED } from './reportTestBackend'
 
 const LIST = '/api/v1/reports'
 
@@ -177,6 +178,112 @@ describe('the report', () => {
     renderApp(`/reports/${RUNNING}`)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The report is available once the interview is completed.')
+  })
+})
+
+describe('printing or saving the report as PDF', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.title = 'TechGauge'
+  })
+
+  test("opens the browser's print dialog", async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
+    reportBackend()
+    const { user } = renderApp(`/reports/${COMPLETED}`)
+
+    await loaded()
+    await user.click(screen.getByRole('button', { name: 'Print or save as PDF' }))
+
+    expect(print).toHaveBeenCalledTimes(1)
+  })
+
+  test('leaves the button and the back link off the paper', async () => {
+    reportBackend()
+    renderApp(`/reports/${COMPLETED}`)
+
+    await loaded()
+    expect(screen.getByRole('button', { name: 'Print or save as PDF' }).closest('.no-print')).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'All reports' }).closest('.no-print')).not.toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).closest('.no-print')).toBeNull()
+    expect(screen.getByText('Interviewer feedback is confidential: do not share it with the candidate.').closest('.no-print')).toBeNull()
+  })
+
+  test('says on paper only who printed it and when, taking the time again when printed', async () => {
+    reportBackend()
+    renderApp(`/reports/${COMPLETED}`)
+
+    await loaded()
+    const printed = screen.getByText(/^Printed/)
+    expect(printed).toHaveClass('print-only')
+    expect(printed).toHaveTextContent(/^Printed .+ by Ada Lovelace$/)
+    const before = printed.querySelector('time')?.getAttribute('datetime')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    window.dispatchEvent(new Event('beforeprint'))
+
+    // At once: the browser lays out the page for print right after the event
+    expect(printed.querySelector('time')?.getAttribute('datetime')).not.toBe(before)
+  })
+
+  test("names the tab, and so the PDF, after the candidate and the day, and puts the app's name back on leaving", async () => {
+    document.title = 'TechGauge'
+    reportBackend()
+    const { unmount } = renderApp(`/reports/${COMPLETED}`)
+
+    await loaded()
+    await waitFor(() => expect(document.title).toBe(`Interview report – Maria Jensen – ${formatDayOf('2026-12-18T09:00:00Z')}`))
+    unmount()
+    expect(document.title).toBe('TechGauge')
+  })
+
+  test('names the tab without a day when the interview had no time', async () => {
+    document.title = 'TechGauge'
+    reportBackend(['HIRING_MANAGER'], summaries(), (request) =>
+      request.path.endsWith(`/${COMPLETED}/report`) ? jsonResponse(200, { ...report(), scheduledAt: null }) : undefined,
+    )
+    renderApp(`/reports/${COMPLETED}`)
+
+    await loaded()
+    await waitFor(() => expect(document.title).toBe('Interview report – Maria Jensen'))
+  })
+
+  test('names the tab after the report shown when moving to another one', async () => {
+    document.title = 'TechGauge'
+    reportBackend()
+    const { user } = renderApp(`/reports/${COMPLETED}`)
+
+    await loaded()
+    await waitFor(() => expect(document.title).toMatch(/^Interview report – Maria Jensen/))
+    await user.click(screen.getByRole('link', { name: 'All reports' }))
+    await screen.findByRole('heading', { level: 1, name: 'Reports' })
+    expect(document.title).toBe('TechGauge')
+    await user.click(screen.getByRole('link', { name: 'Candidate 2, Technical Screening' }))
+
+    // Report 601 is not the hiring manager's: no report, and the app's name again
+    await screen.findByRole('alert')
+    expect(document.title).toBe('TechGauge')
+  })
+
+  test('puts the evaluations under their heading, in the section that starts a new page', async () => {
+    reportBackend()
+    renderApp(`/reports/${COMPLETED}`)
+
+    await loaded()
+    const section = screen.getByRole('region', { name: 'Submitted evaluations' })
+    expect(within(section).getAllByRole('article')).toHaveLength(2)
+    // The class of `reporting.module.css` whose print rule starts the page
+    expect(section.className).toMatch(/evaluations/)
+  })
+
+  test.each([OTHERS, RUNNING])('offers no printing and keeps the title without a report (%i)', async (id) => {
+    document.title = 'TechGauge'
+    reportBackend()
+    renderApp(`/reports/${id}`)
+
+    await screen.findByRole('alert')
+    expect(screen.queryByRole('button', { name: 'Print or save as PDF' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Printed/)).not.toBeInTheDocument()
+    expect(document.title).toBe('TechGauge')
   })
 })
 

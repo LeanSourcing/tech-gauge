@@ -1,12 +1,16 @@
+import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
 import { ApiError } from '../../../shared/api/problem'
 import { DateTime } from '../../../shared/components/DateTime'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { LoadingState } from '../../../shared/components/LoadingState'
+import { formatDayOf } from '../../../shared/format/date'
 import { useAsync } from '../../../shared/hooks/useAsync'
+import { useDocumentTitle } from '../../../shared/hooks/useDocumentTitle'
 import { useIdParam } from '../../../shared/hooks/useIdParam'
 import styles from '../../../shared/styles/pages.module.css'
-import { useHasRole } from '../../auth/useAuth'
+import { useAuth, useHasRole } from '../../auth/useAuth'
 import { EvaluationContent } from '../../evaluation/components/EvaluationContent'
 import {
   CompetencyScoresTable,
@@ -19,6 +23,7 @@ import evaluationStyles from '../../evaluation/evaluation.module.css'
 import { evaluatorName, formatScore, RECOMMENDATION_LABELS } from '../../evaluation/types'
 import { getReport } from '../api'
 import { ReportQuestionScores } from '../components/ReportQuestionScores'
+import reportStyles from '../reporting.module.css'
 import type { InterviewReport, ReportEvaluation } from '../types'
 
 /**
@@ -26,6 +31,9 @@ import type { InterviewReport, ReportEvaluation } from '../types'
  * interviewers' progress, the backend's results and every submitted evaluation. The same views as HR's results; nothing
  * is calculated here. HR returns to the interview, a hiring manager to their reports; a user with both roles sees the
  * page as HR, as the backend gives HR every report.
+ *
+ * Saved as PDF with the browser's print dialog (RPT-05, F1): the print styles leave out the app's frame and what only
+ * makes sense on screen, and the tab's title, which the browser suggests as the file name, names the candidate.
  */
 export function ReportPage() {
   const id = useIdParam()
@@ -33,10 +41,11 @@ export function ReportPage() {
   const loaded = useAsync((signal) => getReport(id, signal), id)
   const report = loaded.status !== 'error' && loaded.data?.interviewId === id ? loaded.data : undefined
   const failure = loaded.status === 'error' && loaded.error instanceof ApiError ? loaded.error.status : null
+  useDocumentTitle(report ? reportTitle(report) : null)
 
   return (
     <>
-      <p>{hr ? <Link to={`/interviews/${id}`}>Back to the interview</Link> : <Link to="/reports">All reports</Link>}</p>
+      <p className="no-print">{hr ? <Link to={`/interviews/${id}`}>Back to the interview</Link> : <Link to="/reports">All reports</Link>}</p>
       <h1 tabIndex={-1}>{report ? `Interview report: ${report.candidate.fullName}` : 'Interview report'}</h1>
       {failure === 404 ? (
         // The same words for every interview the user may not see, unlike the backend's message, which names the ID.
@@ -58,10 +67,21 @@ export function ReportPage() {
   )
 }
 
+/** "Interview report – Maria Jensen – Dec 18, 2026", the suggested file name of the PDF (F5). */
+function reportTitle(report: InterviewReport): string {
+  return ['Interview report', report.candidate.fullName, ...(report.scheduledAt ? [formatDayOf(report.scheduledAt)] : [])].join(' – ')
+}
+
 function Report({ report, hr }: { report: InterviewReport; hr: boolean }) {
   const submitted = report.evaluations.length
   return (
     <>
+      <div className={`${styles.actions} no-print`}>
+        <button type="button" onClick={() => window.print()}>
+          Print or save as PDF
+        </button>
+      </div>
+      <PrintedBy />
       <ConfidentialityNotice />
       <dl className={styles.details}>
         <dt>Candidate</dt>
@@ -87,10 +107,12 @@ function Report({ report, hr }: { report: InterviewReport; hr: boolean }) {
           {!report.complete && <ProvisionalNotice submitted={submitted} interviewers={report.interviewers.length} />}
           <ResultsSummary results={report} headingLevel={2} />
           <CompetencyScoresTable results={report} />
-          <h2>Submitted evaluations</h2>
-          {report.evaluations.map((evaluation) => (
-            <ReportedEvaluation key={evaluation.id} evaluation={evaluation} report={report} />
-          ))}
+          <section aria-labelledby="submitted-evaluations" className={reportStyles.evaluations}>
+            <h2 id="submitted-evaluations">Submitted evaluations</h2>
+            {report.evaluations.map((evaluation) => (
+              <ReportedEvaluation key={evaluation.id} evaluation={evaluation} report={report} />
+            ))}
+          </section>
         </>
       )}
     </>
@@ -101,7 +123,7 @@ function ReportedEvaluation({ evaluation, report }: { evaluation: ReportEvaluati
   const headingId = `evaluation-${evaluation.id}`
   const name = evaluatorName(evaluation.interviewer)
   return (
-    <article aria-labelledby={headingId} className={evaluationStyles.evaluation}>
+    <article aria-labelledby={headingId} className={`${evaluationStyles.evaluation} ${reportStyles.evaluation}`}>
       <h3 id={headingId}>{name}</h3>
       <p>
         Submitted <DateTime value={evaluation.submittedAt} /> · Recommendation: {RECOMMENDATION_LABELS[evaluation.recommendation]} · Own
@@ -118,5 +140,27 @@ function ReportedEvaluation({ evaluation, report }: { evaluation: ReportEvaluati
       />
       <ReportQuestionScores questions={evaluation.questions} caption={`Question scores of ${name}`} />
     </article>
+  )
+}
+
+/**
+ * On paper only: who printed the report and when (F3). The time is taken again whenever the page is printed, and
+ * rendered at once: the browser lays out the page for print right after `beforeprint`, before React would otherwise
+ * render the update (review of Step 45).
+ */
+function PrintedBy() {
+  const { state } = useAuth()
+  const [printedAt, setPrintedAt] = useState(() => new Date().toISOString())
+  useEffect(() => {
+    const update = () => flushSync(() => setPrintedAt(new Date().toISOString()))
+    window.addEventListener('beforeprint', update)
+    return () => window.removeEventListener('beforeprint', update)
+  }, [])
+  const user = state.status === 'authenticated' ? state.user : null
+  return (
+    <p className={`print-only ${styles.muted}`}>
+      Printed <DateTime value={printedAt} />
+      {user && ` by ${user.firstName} ${user.lastName}`}
+    </p>
   )
 }

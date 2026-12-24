@@ -131,7 +131,8 @@
   padding: var(--space-8) var(--space-8) var(--space-8);
 }
 
-@media (width <= 56rem) {
+/* Screens only: on paper the sidebar is left out (see the print rules below) */
+@media screen and (width <= 56rem) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -160,5 +161,22 @@
 
   .main {
     padding: var(--space-6) var(--space-4);
+  }
+}
+
+/* On paper only the page itself: no navigation or account (RPT F2) */
+@media print {
+  .shell {
+    display: block;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .main {
+    width: auto;
+    max-width: none;
+    padding: 0;
   }
 }

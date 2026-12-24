@@ -248,8 +248,11 @@ tbody tr:has(> th a):hover {
   background: var(--color-surface-muted);
 }
 
-/* On narrow screens, a wide table scrolls sideways inside its card instead of overflowing the page */
-@media (width <= 56rem) {
+/*
+ * On narrow screens, a wide table scrolls sideways inside its card instead of overflowing the page. Screens only: a
+ * printed page is as narrow, and a scrolling table would be cut off on paper (review of Step 45).
+ */
+@media screen and (width <= 56rem) {
   table {
     display: block;
     overflow-x: auto;
@@ -287,6 +290,75 @@ tbody th {
 
 .skip-link:focus {
   top: var(--space-2);
+}
+
+/* Only on paper, such as the line saying who printed a report (RPT F3) */
+.print-only {
+  display: none;
+}
+
+/*
+ * Printing, for saving a report as PDF in the browser (RPT F1, F4): black on white without shadows, links as plain
+ * text, tables whose header repeats on every page and whose rows are not split. `no-print` leaves out what only
+ * makes sense on screen, such as buttons and back links.
+ */
+@page {
+  margin: 15mm;
+}
+
+@media print {
+  body {
+    color: #000;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+  }
+
+  .no-print,
+  .skip-link {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* A plain table, not a card: nothing clipped by its rounded corners */
+  table {
+    display: table;
+    overflow: visible;
+    border-radius: 0;
+    font-size: 0.85em;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  /* Browsers leave out backgrounds: a line keeps the header apart */
+  thead th {
+    border-bottom: 1px solid currentcolor;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  caption {
+    break-after: avoid;
+  }
 }
 
 .visually-hidden {

@@ -1,0 +1,14 @@
+/*
+ * The report on paper (RPT F4): the submitted evaluations start on a new page with their heading, and each further
+ * evaluation on a page of its own. A break before the first article would leave the heading alone at the bottom of
+ * the previous page (review of Step 45).
+ */
+@media print {
+  .evaluations {
+    break-before: page;
+  }
+
+  .evaluation + .evaluation {
+    break-before: page;
+  }
+}
