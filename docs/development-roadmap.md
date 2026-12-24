@@ -748,7 +748,7 @@ Update this section as development progresses.
 | Report and hiring managers' access, backend (Step 43: RPT-02, RPT-03; migration 020) | Done (`3cf699e`); 994 backend tests; checked live on 2026-12-24 (27 of 27) |
 | Report screens (Step 44: RPT-04; frontend only) | Done (`c8226dc`); 551 frontend tests; checked live on 2026-12-24 (30 of 30) |
 | PDF export of the report (Step 45: RPT-05; frontend only, the browser's print dialog) | Done (`1362c01`, checked live on 2026-12-24, 15 of 15); a look at the print preview by the developer is recommended |
-| Final hiring decision, backend (Step 46: RPT-06; migration 021) | Implemented and reviewed; 1014 backend tests passing; commit and live check pending |
+| Final hiring decision, backend (Step 46: RPT-06; migration 021) | Done (`fca4797`); 1014 backend tests; checked live on 2026-12-24 (32 of 32) |
 | Final hiring decision, screens (Step 47: RPT-07; frontend only) | Planned |
 | Other business modules | Not started |
 
