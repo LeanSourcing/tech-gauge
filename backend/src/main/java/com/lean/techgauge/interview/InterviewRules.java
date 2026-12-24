@@ -9,6 +9,9 @@ final class InterviewRules {
     /** A scheduled interview has at least one interviewer. */
     static final int MAX_INTERVIEWERS = 5;
 
+    /** Hiring managers read the interview's report (RPT P4). */
+    static final int MAX_HIRING_MANAGERS = 5;
+
     private InterviewRules() {
     }
 }

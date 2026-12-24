@@ -365,9 +365,11 @@ GET    /api/v1/interviews/{interviewId}
 POST   /api/v1/interviews
 PUT    /api/v1/interviews/{interviewId}
 PUT    /api/v1/interviews/{interviewId}/interviewers
+PUT    /api/v1/interviews/{interviewId}/hiring-managers
 PATCH  /api/v1/interviews/{interviewId}/status
 
 GET    /api/v1/interviews/interviewer-options
+GET    /api/v1/interviews/hiring-manager-options
 GET    /api/v1/interviews/template-options?applicationId={applicationId}
 ```
 
@@ -381,6 +383,7 @@ Implemented in Step 27 (INT decisions I1-I10 in `backlog.md`).
 - `PUT /interviewers` (draft or scheduled only): the complete list. Newly assigned users must be active interviewers; users who stay assigned are kept even if they no longer are, and are flagged by `available: false`. A scheduled interview keeps at least one interviewer. Users who stay keep their assignment time.
 - Status: `DRAFT` → `SCHEDULED` or `CANCELLED`; `SCHEDULED` → `IN_PROGRESS` or `CANCELLED`; `IN_PROGRESS` → `COMPLETED` or `CANCELLED`; `COMPLETED` and `CANCELLED` are final. Scheduling needs a time in the future and at least one interviewer, all of them available. Scheduling and starting need the application to be `NEW` or `IN_PROCESS`. Setting the current status again changes nothing. All statuses are set by HR in this phase.
 - The list is paged; filters `status`, `candidateId`, `interviewerUserId`, `from` (inclusive) and `to` (exclusive) on the scheduled time (with either, interviews without a time are left out); sort by `scheduledAt` (default; interviews without a time last in both directions), `createdAt` or `updatedAt`. Items carry the candidate's name, the role, the template's name and the interviewers. There is no search by candidate name: the candidate module owns the names, and HR filters by `candidateId` from the candidate's page.
+- `PUT /hiring-managers` (Step 43, RPT P4, P5; any status but cancelled, 409 for a cancelled interview): the complete list of the hiring managers who read the interview's report, at most 5, each once. Newly assigned users must be active users with the HIRING_MANAGER role; users who stay assigned are kept even if they no longer are (`available: false`) and keep their assignment time. The list may be empty. `hiring-manager-options`: the active users with the HIRING_MANAGER role, by name. HR's details carry `hiringManagers` by name; the list does not.
 - `interviewer-options`: the active users with the INTERVIEWER role, by name (ID, names, email). `template-options`: the active templates of the application's role, by name (ID, name, duration, version); this is HR's only read access to templates.
 - Every change sends the interview's `version`, which is checked and incremented (stale: 409 `urn:techgauge:problem:stale-version`).
 
@@ -435,13 +438,18 @@ Submitted evaluations cannot be changed. Corrections, if introduced, must be aud
 
 ```text
 GET /api/v1/interviews/{interviewId}/report
-GET /api/v1/candidates/{candidateId}/reports
-GET /api/v1/interviews/{interviewId}/report/pdf
+GET /api/v1/reports
 ```
 
-Reports should expose aggregated and individual evaluations only to authorized users.
+Implemented in Step 43 (RPT decisions P1-P9 in `backlog.md`).
 
-PDF generation is a planned capability.
+- `GET /interviews/{id}/report` (`@HrOrHiringManager`): HR for any interview; a hiring manager only for the interviews they are assigned to (§5.9). Anyone else with the hiring manager role gets 404, also for an interview without a report, so that its existence is not revealed; interviewers and technical administrators get 403.
+- Only a completed interview has a report; another status, cancelled included, gives 409 "The report is available once the interview is completed.".
+- Content: the candidate's full name; the engineering role and its seniority level (current names); the template's name and version as copied; time and duration; every assigned interviewer with whether they submitted; `complete` (false while one has not: the results are provisional); the results as HR's view calculates them (§5.11: overall weighted score, each competency's weight, individual and combined scores, thresholds, who is below a minimum, disagreements); each submitted evaluation with its recommendation, texts, competency scores with evidence, overall score and question scores by number and title (`score`, `notAsked`). Never drafts, question notes, question texts, expected answers, rubrics or the candidate's contact details.
+- Assembled on every read from the interview and its submitted evaluations; nothing is stored (`database-design.md` §11.2). The evaluation module hands its results to reporting without the question notes.
+- A hiring manager who is deactivated, loses the role or is removed from the interview loses access on the next request: the caller's account and roles are loaded on every request.
+- `GET /reports` (`@HiringManagerOnly`): the caller's completed interviews as a hiring manager, paged, sorted by `scheduledAt` only, newest first unless `direction=ASC`; each with the candidate, role, template, time, the number of interviewers and of submitted evaluations.
+- Deferred: the PDF export (Step 45), reports across an application's interviews or a candidate's applications, audit entries for reading a report (AUD).
 
 ### 5.13 Audit
 
@@ -533,9 +541,9 @@ Initial authorization matrix:
 | Seniority levels | Read | Read | Manage | Read |
 | Engineering roles | Read | Read | Manage | Read |
 | Templates | Select/use | Read assigned template | Manage | Read as needed |
-| Interviews | Manage | Assigned interviews | No default access | Authorized read |
+| Interviews | Manage, including assigning hiring managers | Assigned interviews | No default access | Only through the reports of assigned interviews (Step 43) |
 | Evaluations | Authorized summary | Create own | No default access | Authorized read |
-| Reports | Authorized reports | Own/assigned scope | No default access | Authorized reports |
+| Reports | Any interview's report (Step 43) | No access (Step 43) | No access | The reports of the interviews they are assigned to (Step 43) |
 | Users | No default access | No default access | Manage | No default access |
 
 This is an initial proposal. Fine-grained permissions and organizational rules must be finalized before implementation.

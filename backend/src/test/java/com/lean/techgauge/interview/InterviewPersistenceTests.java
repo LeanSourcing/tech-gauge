@@ -87,6 +87,35 @@ class InterviewPersistenceTests {
     }
 
     @Test
+    void databaseAssignsAHiringManagerOnlyOncePerInterviewAndOnlyAnExistingUser() {
+        Long interview = insertInterview(setup.candidate(), "Senior Developer", 45, "DRAFT");
+        jdbcTemplate.update("insert into interview_hiring_manager (interview_id, user_id) values (?, ?)", interview,
+                setup.interviewer());
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "insert into interview_hiring_manager (interview_id, user_id) values (?, ?)", interview,
+                setup.interviewer()))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("pk_interview_hiring_manager");
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "insert into interview_hiring_manager (interview_id, user_id) values (?, ?)", interview,
+                Long.MAX_VALUE - 1))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("fk_interview_hiring_manager_user");
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "insert into interview_hiring_manager (interview_id, user_id) values (?, ?)", Long.MAX_VALUE - 1,
+                setup.interviewer()))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("fk_interview_hiring_manager_interview");
+        assertThat(jdbcTemplate.queryForObject(
+                "select assigned_at is not null from interview_hiring_manager where interview_id = ?", Boolean.class,
+                interview)).isTrue();
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from pg_indexes where indexname = 'ix_interview_hiring_manager_user'",
+                Integer.class)).isOne();
+    }
+
+    @Test
     void databaseAssignsAUserOnlyOncePerInterview() {
         Long interview = insertInterview(setup.candidate(), "Senior Developer", 45, "DRAFT");
         jdbcTemplate.update("insert into interview_interviewer (interview_id, user_id) values (?, ?)", interview,
@@ -171,8 +200,9 @@ class InterviewPersistenceTests {
         assertThat(statistics.getEntityStatistics(InterviewQuestion.class.getName()).getLoadCount()).isZero();
         assertThat(statistics.getCollectionStatistics(InterviewQuestion.class.getName() + ".followUpQuestions")
                 .getLoadCount()).isZero();
-        // The interview, its interviewers, competencies and questions, the candidate, role and user lookups
-        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(7);
+        // The interview, its interviewers, hiring managers (Step 43), competencies and questions, the candidate, role
+        // and user lookups (the interviewers and hiring managers in one)
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(8);
     }
 
     @Test

@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Interviews, for HR. Assigned interviewers use {@link InterviewerWorkspaceController}; hiring managers get access
- * with reporting. No response contains question texts, expected answers or rubrics.
+ * Interviews, for HR. Assigned interviewers use {@link InterviewerWorkspaceController}. HR assigns hiring managers
+ * here; they read only the reports of their interviews, in the reporting module. No response contains question texts, expected answers or rubrics.
  */
 @RestController
 @RequestMapping(InterviewController.PATH)
@@ -63,6 +63,12 @@ class InterviewController {
         return service.interviewerOptions();
     }
 
+    /** The users who can be assigned to read the report: active, with the HIRING_MANAGER role. */
+    @GetMapping("/hiring-manager-options")
+    public List<HiringManagerOptionResponse> hiringManagerOptions() {
+        return service.hiringManagerOptions();
+    }
+
     /** The templates that can be used for the application: active, for its engineering role. */
     @GetMapping("/template-options")
     public List<TemplateOptionResponse> templateOptions(@RequestParam Long applicationId) {
@@ -84,6 +90,13 @@ class InterviewController {
     public InterviewResponse replaceInterviewers(@PathVariable Long id,
             @Valid @RequestBody ReplaceInterviewersRequest request) {
         return service.replaceInterviewers(id, request);
+    }
+
+    /** In any status but cancelled (RPT P4). */
+    @PutMapping("/{id}/hiring-managers")
+    public InterviewResponse replaceHiringManagers(@PathVariable Long id,
+            @Valid @RequestBody ReplaceHiringManagersRequest request) {
+        return service.replaceHiringManagers(id, request);
     }
 
     @PatchMapping("/{id}/status")

@@ -12,7 +12,7 @@ import java.util.List;
  * @param mandatoryThresholdsMet false when any mandatory competency's threshold is not met; null without a submitted
  *     evaluation
  */
-record EvaluationResultsResponse(
+public record EvaluationResultsResponse(
         Long interviewId,
         boolean complete,
         List<InterviewerProgressResponse> interviewers,

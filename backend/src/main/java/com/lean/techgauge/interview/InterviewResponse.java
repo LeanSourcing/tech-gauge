@@ -23,6 +23,7 @@ record InterviewResponse(
         int durationMinutes,
         InterviewStatus status,
         List<InterviewerResponse> interviewers,
+        List<HiringManagerResponse> hiringManagers,
         List<InterviewCompetencyResponse> competencies,
         List<InterviewQuestionResponse> questions,
         long version,

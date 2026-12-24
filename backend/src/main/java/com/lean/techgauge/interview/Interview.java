@@ -90,6 +90,16 @@ class Interview {
     @BatchSize(size = PAGE_BATCH_SIZE)
     private Set<Long> interviewerIds = new HashSet<>();
 
+    /**
+     * The hiring managers who read the interview's report (RPT P4). Part of the interview's state like the
+     * interviewers, changed in place for the same reason.
+     */
+    @ElementCollection
+    @CollectionTable(name = "interview_hiring_manager", joinColumns = @JoinColumn(name = "interview_id"))
+    @Column(name = "user_id", nullable = false)
+    @BatchSize(size = PAGE_BATCH_SIZE)
+    private Set<Long> hiringManagerIds = new HashSet<>();
+
     @ElementCollection
     @CollectionTable(name = "interview_competency", joinColumns = @JoinColumn(name = "interview_id"))
     @OrderBy("displayOrder")
@@ -132,6 +142,12 @@ class Interview {
     void reschedule(Instant scheduledAt, int durationMinutes) {
         this.scheduledAt = scheduledAt;
         this.durationMinutes = durationMinutes;
+    }
+
+    /** Removes and adds only the users that differ. */
+    void replaceHiringManagers(Collection<Long> userIds) {
+        hiringManagerIds.retainAll(userIds);
+        hiringManagerIds.addAll(userIds);
     }
 
     /** Removes and adds only the users that differ. */
@@ -198,6 +214,10 @@ class Interview {
 
     Set<Long> getInterviewerIds() {
         return Set.copyOf(interviewerIds);
+    }
+
+    Set<Long> getHiringManagerIds() {
+        return Set.copyOf(hiringManagerIds);
     }
 
     List<InterviewCompetency> getCompetencies() {

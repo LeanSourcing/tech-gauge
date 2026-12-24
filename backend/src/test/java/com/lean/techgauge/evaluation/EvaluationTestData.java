@@ -6,13 +6,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /**
  * Creates the rows of other modules directly, because their repositories are not visible to this module. Interviews
  * are inserted with their status, copied competencies and copied questions (one per competency, for the question
- * marks of migration 017).
+ * marks of migration 017). Public for the report's tests (Step 43), which build on the same evaluations.
  */
-final class EvaluationTestData {
+public final class EvaluationTestData {
 
     private final JdbcTemplate jdbcTemplate;
 
-    EvaluationTestData(JdbcTemplate jdbcTemplate) {
+    public EvaluationTestData(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -20,11 +20,11 @@ final class EvaluationTestData {
      * Two competencies (Java weighted 60, mandatory with a minimum of 3; System Design 40), a question of each, a
      * template and an application they are copied from, and two interviewers.
      */
-    record Setup(Long role, Long java, Long design, Long template, Long candidate, Long application, Long grace,
+    public record Setup(Long role, Long java, Long design, Long template, Long candidate, Long application, Long grace,
             Long barbara, Long javaQuestion, Long designQuestion) {
     }
 
-    Setup standard() {
+    public Setup standard() {
         Long seniority = jdbcTemplate.queryForObject("""
                 insert into seniority_level (code, name, display_order, active, version, created_at, updated_at)
                 values ('SENIOR', 'Senior', 1, true, 0, now(), now())
@@ -84,7 +84,7 @@ final class EvaluationTestData {
                 """, Long.class, name, category);
     }
 
-    Long user(String firstName, String lastName, String... roles) {
+    public Long user(String firstName, String lastName, String... roles) {
         Long id = jdbcTemplate.queryForObject("""
                 insert into app_user (email, first_name, last_name, password_hash, must_change_password,
                     password_changed_at, tokens_valid_from, failed_login_attempts, active, version, created_at,
@@ -102,7 +102,7 @@ final class EvaluationTestData {
      * An interview in the given status with the setup's two competencies (Java first) and the interviewers, without
      * questions: its competencies are scored by hand (D6).
      */
-    Long interview(Setup setup, String status, List<Long> interviewers) {
+    public Long interview(Setup setup, String status, List<Long> interviewers) {
         return interview(setup, status, interviewers, false);
     }
 
@@ -110,7 +110,7 @@ final class EvaluationTestData {
      * Like {@link #interview(Setup, String, List)}, with a question of each competency (the design question first):
      * its competency scores are calculated from the questions' scores (D1).
      */
-    Long interviewWithQuestions(Setup setup, String status, List<Long> interviewers) {
+    public Long interviewWithQuestions(Setup setup, String status, List<Long> interviewers) {
         return interview(setup, status, interviewers, true);
     }
 
@@ -163,7 +163,7 @@ final class EvaluationTestData {
                 """, interview, displayOrder, question);
     }
 
-    void setInterviewStatus(Long interview, String status) {
+    public void setInterviewStatus(Long interview, String status) {
         jdbcTemplate.update("update interview set status = ?, version = version + 1 where id = ?", status,
                 interview);
     }
@@ -172,13 +172,14 @@ final class EvaluationTestData {
         return jdbcTemplate.queryForObject("select status from interview where id = ?", String.class, interview);
     }
 
-    void deleteAll() {
+    public void deleteAll() {
         jdbcTemplate.update("delete from evaluation_question");
         jdbcTemplate.update("delete from evaluation_score");
         jdbcTemplate.update("delete from evaluation");
         jdbcTemplate.update("delete from interview_question_follow_up");
         jdbcTemplate.update("delete from interview_question");
         jdbcTemplate.update("delete from interview_competency");
+        jdbcTemplate.update("delete from interview_hiring_manager");
         jdbcTemplate.update("delete from interview_interviewer");
         jdbcTemplate.update("delete from interview");
         jdbcTemplate.update("delete from candidate_application");

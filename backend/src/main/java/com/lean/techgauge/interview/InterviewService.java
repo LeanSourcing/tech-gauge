@@ -47,7 +47,9 @@ import org.springframework.transaction.annotation.Transactional;
  * once. Every change checks and increments the interview's version. Creating an interview never changes the
  * application's status. Scheduling and starting need the application to be NEW or IN_PROCESS; rescheduling and
  * changing the interviewers do not, so HR can keep arranging an interview while the application is on hold.
- * An application can have several interviews, also from the same template.
+ * An application can have several interviews, also from the same template. Hiring managers, who read the interview's
+ * report, can be changed in any status but cancelled: active users with the HIRING_MANAGER role, at most five, each
+ * once (RPT P4).
  */
 @Service
 @Transactional(readOnly = true)
@@ -60,6 +62,11 @@ class InterviewService {
             .comparing(InterviewerResponse::lastName, String.CASE_INSENSITIVE_ORDER)
             .thenComparing(InterviewerResponse::firstName, String.CASE_INSENSITIVE_ORDER)
             .thenComparing(InterviewerResponse::id);
+
+    private static final Comparator<HiringManagerResponse> HIRING_MANAGERS_BY_NAME = Comparator
+            .comparing(HiringManagerResponse::lastName, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(HiringManagerResponse::firstName, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(HiringManagerResponse::id);
 
     private final InterviewRepository repository;
     private final InterviewQuestionSummaryRepository questionSummaries;
@@ -140,7 +147,7 @@ class InterviewService {
         requireInProgress(application);
         InterviewTemplateContent template = requireUsableTemplate(request.interviewTemplateId(), application);
         List<Long> interviewerIds = request.interviewerIds() == null ? List.of() : request.interviewerIds();
-        requireAssignable(interviewerIds, Set.of());
+        requireAssignable("interviewerIds", ApplicationRole.INTERVIEWER, interviewerIds, Set.of());
         if (request.scheduledAt() != null) {
             requireFuture(request.scheduledAt());
         }
@@ -166,13 +173,34 @@ class InterviewService {
         return save(interview);
     }
 
+    /** The active users who can be assigned as hiring managers, by name. */
+    public List<HiringManagerOptionResponse> hiringManagerOptions() {
+        return users.findActiveWithRole(ApplicationRole.HIRING_MANAGER).stream()
+                .map(user -> new HiringManagerOptionResponse(user.id(), user.firstName(), user.lastName(),
+                        user.email()))
+                .toList();
+    }
+
+    @Transactional
+    public InterviewResponse replaceHiringManagers(Long id, ReplaceHiringManagersRequest request) {
+        Interview interview = findForUpdate(id, request.version());
+        if (interview.getStatus() == InterviewStatus.CANCELLED) {
+            throw new ConflictException("The hiring managers of a cancelled interview cannot be changed.");
+        }
+        requireAssignable("hiringManagerIds", ApplicationRole.HIRING_MANAGER, request.hiringManagerIds(),
+                interview.getHiringManagerIds());
+        interview.replaceHiringManagers(request.hiringManagerIds());
+        return save(interview);
+    }
+
     @Transactional
     public InterviewResponse replaceInterviewers(Long id, ReplaceInterviewersRequest request) {
         Interview interview = findEditable(id, request.version());
         if (request.interviewerIds().isEmpty() && interview.getStatus() == InterviewStatus.SCHEDULED) {
             throw new InvalidFieldException("interviewerIds", "must not be empty for a scheduled interview");
         }
-        requireAssignable(request.interviewerIds(), interview.getInterviewerIds());
+        requireAssignable("interviewerIds", ApplicationRole.INTERVIEWER, request.interviewerIds(),
+                interview.getInterviewerIds());
         interview.replaceInterviewers(request.interviewerIds());
         return save(interview);
     }
@@ -224,24 +252,25 @@ class InterviewService {
     }
 
     /**
-     * Newly assigned users must be active and have the INTERVIEWER role; users in {@code alreadyAssigned} are kept
-     * as they are.
+     * Newly assigned users must be active and have the role; users in {@code alreadyAssigned} are kept as they are.
+     * {@code field} names the request's list in the errors.
      */
-    private void requireAssignable(List<Long> userIds, Set<Long> alreadyAssigned) {
+    private void requireAssignable(String field, ApplicationRole role, List<Long> userIds,
+            Set<Long> alreadyAssigned) {
         if (new HashSet<>(userIds).size() != userIds.size()) {
-            throw new InvalidFieldException("interviewerIds", "must not contain the same user twice");
+            throw new InvalidFieldException(field, "must not contain the same user twice");
         }
         Map<Long, UserAccountReference> found = users.findAll(userIds);
         List<InvalidFieldException.Violation> violations = new ArrayList<>();
         for (int index = 0; index < userIds.size(); index++) {
             Long userId = userIds.get(index);
             UserAccountReference user = found.get(userId);
-            String field = "interviewerIds[%d]".formatted(index);
+            String item = "%s[%d]".formatted(field, index);
             if (user == null) {
-                violations.add(new InvalidFieldException.Violation(field, "does not refer to an existing user"));
-            } else if (!alreadyAssigned.contains(userId) && !isAvailable(user)) {
-                violations.add(new InvalidFieldException.Violation(field,
-                        "must refer to an active user with the INTERVIEWER role"));
+                violations.add(new InvalidFieldException.Violation(item, "does not refer to an existing user"));
+            } else if (!alreadyAssigned.contains(userId) && !hasActiveRole(user, role)) {
+                violations.add(new InvalidFieldException.Violation(item,
+                        "must refer to an active user with the %s role".formatted(role)));
             }
         }
         if (!violations.isEmpty()) {
@@ -272,7 +301,11 @@ class InterviewService {
     }
 
     private static boolean isAvailable(UserAccountReference user) {
-        return user.active() && user.roles().contains(ApplicationRole.INTERVIEWER);
+        return hasActiveRole(user, ApplicationRole.INTERVIEWER);
+    }
+
+    private static boolean hasActiveRole(UserAccountReference user, ApplicationRole role) {
+        return user.active() && user.roles().contains(role);
     }
 
     /**
@@ -353,11 +386,12 @@ class InterviewService {
     }
 
     private InterviewResponse toResponse(Interview interview) {
-        References references = references(List.of(interview));
+        References references = referencesWithHiringManagers(interview);
         return new InterviewResponse(interview.getId(), references.candidate(interview),
                 interview.getCandidateApplicationId(), references.role(interview), interview.getTemplateId(),
                 interview.getTemplateName(), interview.getTemplateVersion(), interview.getScheduledAt(),
                 interview.getDurationMinutes(), interview.getStatus(), references.interviewers(interview),
+                references.hiringManagers(interview),
                 interview.getCompetencies().stream()
                         .map(competency -> new InterviewCompetencyResponse(competency.getCompetencyId(),
                                 competency.getCompetencyName(), competency.getCompetencyCategory(),
@@ -369,13 +403,28 @@ class InterviewService {
                 interview.getVersion(), interview.getCreatedAt(), interview.getUpdatedAt());
     }
 
-    /** Loads the candidates, roles and users of several interviews with one query each. */
+    /**
+     * Loads the candidates, roles and users of several interviews with one query each. The list leaves the hiring
+     * managers out: it never shows them, and their collections stay unloaded.
+     */
     private References references(Collection<Interview> interviews) {
+        return references(interviews, interviews.stream()
+                .flatMap(interview -> interview.getInterviewerIds().stream())
+                .toList());
+    }
+
+    /** For one interview: its interviewers and hiring managers, in the same query. */
+    private References referencesWithHiringManagers(Interview interview) {
+        Set<Long> userIds = new HashSet<>(interview.getInterviewerIds());
+        userIds.addAll(interview.getHiringManagerIds());
+        return references(List.of(interview), userIds);
+    }
+
+    private References references(Collection<Interview> interviews, Collection<Long> userIds) {
         return new References(
                 candidates.findAll(interviews.stream().map(Interview::getCandidateId).toList()),
                 roles.findAll(interviews.stream().map(Interview::getEngineeringRoleId).toList()),
-                users.findAll(interviews.stream().flatMap(interview -> interview.getInterviewerIds().stream())
-                        .toList()));
+                users.findAll(userIds));
     }
 
     private record References(
@@ -399,6 +448,17 @@ class InterviewService {
                                 isAvailable(user));
                     })
                     .sorted(BY_NAME)
+                    .toList();
+        }
+
+        List<HiringManagerResponse> hiringManagers(Interview interview) {
+            return interview.getHiringManagerIds().stream()
+                    .map(userId -> {
+                        UserAccountReference user = Objects.requireNonNull(users.get(userId));
+                        return new HiringManagerResponse(user.id(), user.firstName(), user.lastName(), user.email(),
+                                hasActiveRole(user, ApplicationRole.HIRING_MANAGER));
+                    })
+                    .sorted(HIRING_MANAGERS_BY_NAME)
                     .toList();
         }
     }

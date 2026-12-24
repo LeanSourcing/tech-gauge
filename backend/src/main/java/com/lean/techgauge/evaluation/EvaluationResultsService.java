@@ -7,6 +7,7 @@ import com.lean.techgauge.interview.ScoredInterviewReference;
 import com.lean.techgauge.user.UserAccountLookup;
 import com.lean.techgauge.user.UserAccountReference;
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Transactional(readOnly = true)
-class EvaluationResultsService {
+class EvaluationResultsService implements EvaluationResultsLookup {
 
     private static final Comparator<UserAccountReference> BY_NAME = Comparator
             .comparing(UserAccountReference::lastName, String.CASE_INSENSITIVE_ORDER)
@@ -44,7 +45,28 @@ class EvaluationResultsService {
         this.users = users;
     }
 
-    public EvaluationResultsResponse results(Long interviewId) {
+    @Override
+    public Map<Long, Integer> submittedCounts(Collection<Long> interviewIds) {
+        if (interviewIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Integer> counts = repository.countByInterview(interviewIds, EvaluationStatus.SUBMITTED).stream()
+                .collect(Collectors.toMap(InterviewEvaluationCount::interviewId,
+                        count -> Math.toIntExact(count.count())));
+        return interviewIds.stream().distinct()
+                .collect(Collectors.toMap(Function.identity(), id -> counts.getOrDefault(id, 0)));
+    }
+
+    @Override
+    public EvaluationResultsResponse resultsWithoutNotes(Long interviewId) {
+        EvaluationResultsResponse full = results(interviewId);
+        return new EvaluationResultsResponse(full.interviewId(), full.complete(), full.interviewers(),
+                full.evaluations().stream().map(SubmittedEvaluationResponse::withoutNotes).toList(),
+                full.competencies(), full.overallScore(), full.mandatoryThresholdsMet());
+    }
+
+    /** HR's view, with the question notes. */
+    EvaluationResultsResponse results(Long interviewId) {
         ScoredInterviewReference interview = interviews.find(interviewId)
                 .orElseThrow(() -> new ResourceNotFoundException("Interview", interviewId));
         Map<Long, Evaluation> byInterviewer = repository.findByInterviewId(interviewId).stream()

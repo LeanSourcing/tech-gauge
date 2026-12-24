@@ -48,6 +48,7 @@ function interview(overrides: Partial<Interview> & Pick<Interview, 'id'>): Inter
     durationMinutes: 60,
     status: 'DRAFT',
     interviewers: [],
+    hiringManagers: [],
     competencies: [
       { competencyId: 193, name: 'Java and JVM', category: 'BACKEND', weight: 60, mandatory: true, minimumScore: 3 },
       { competencyId: 194, name: 'System Design', category: 'ARCHITECTURE', weight: 40, mandatory: false, minimumScore: null },
@@ -175,7 +176,13 @@ function invalid(violations: Violation[]): Response | undefined {
   return violations.length > 0 ? problemResponse(400, 'Invalid request.', violations) : undefined
 }
 
-function summary({ templateVersion: _version, competencies: _competencies, questions: _questions, ...rest }: Interview): InterviewSummary {
+function summary({
+  templateVersion: _version,
+  hiringManagers: _hiringManagers,
+  competencies: _competencies,
+  questions: _questions,
+  ...rest
+}: Interview): InterviewSummary {
   return rest
 }
 

@@ -9,7 +9,7 @@ import java.util.List;
  * competency order and {@code questions} its question order; the competency scores are those stored at submission.
  * {@link #toString()} leaves the texts out, so that they never reach a log.
  */
-record SubmittedEvaluationResponse(
+public record SubmittedEvaluationResponse(
         Long id,
         EvaluatorResponse interviewer,
         Recommendation recommendation,
@@ -20,6 +20,13 @@ record SubmittedEvaluationResponse(
         List<QuestionAssessmentResponse> questions,
         BigDecimal overallScore,
         Instant submittedAt) {
+
+    /** The same evaluation without the interviewer's question notes. */
+    SubmittedEvaluationResponse withoutNotes() {
+        return new SubmittedEvaluationResponse(id, interviewer, recommendation, generalFeedback, strengths, weaknesses,
+                scores, questions.stream().map(QuestionAssessmentResponse::withoutNote).toList(), overallScore,
+                submittedAt);
+    }
 
     @Override
     public String toString() {

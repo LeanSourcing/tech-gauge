@@ -12,7 +12,7 @@ import java.util.List;
  *     minimum is not met even when it rounds to it); null when there is no threshold or no score
  * @param interviewersBelowMinimum who scored under the minimum, even when the combined score reaches it
  */
-record CompetencyResultResponse(
+public record CompetencyResultResponse(
         Long competencyId,
         String name,
         int weight,
@@ -24,6 +24,6 @@ record CompetencyResultResponse(
         Boolean thresholdMet,
         List<Long> interviewersBelowMinimum) {
 
-    record InterviewerScoreResponse(Long interviewerId, BigDecimal score) {
+    public record InterviewerScoreResponse(Long interviewerId, BigDecimal score) {
     }
 }

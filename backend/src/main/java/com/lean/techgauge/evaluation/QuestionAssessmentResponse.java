@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
  * The scores give the competencies' scores (D1). {@link #toString()} leaves the note out, so that it never reaches
  * a log.
  */
-record QuestionAssessmentResponse(Long questionId, Integer score, boolean notAsked, String note) {
+public record QuestionAssessmentResponse(Long questionId, Integer score, boolean notAsked, String note) {
 
     /** One entry per question of the interview, in its order, with the evaluation's mark or none. */
     static List<QuestionAssessmentResponse> listOf(Evaluation evaluation, List<Long> questionIds) {
@@ -24,6 +24,11 @@ record QuestionAssessmentResponse(Long questionId, Integer score, boolean notAsk
                 ? new QuestionAssessmentResponse(questionId, null, false, null)
                 : new QuestionAssessmentResponse(questionId, assessment.getScore(), assessment.isNotAsked(),
                         assessment.getNote());
+    }
+
+    /** The same mark without the note. */
+    QuestionAssessmentResponse withoutNote() {
+        return new QuestionAssessmentResponse(questionId, score, notAsked, null);
     }
 
     @Override

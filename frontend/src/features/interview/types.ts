@@ -113,9 +113,19 @@ export interface InterviewSummary {
   updatedAt: string
 }
 
-/** HR only. `templateName` and `templateVersion` are those of the template when the interview was created. */
+/**
+ * An assigned hiring manager, who reads the interview's report. `available` is false when the user is inactive or lost
+ * the HIRING_MANAGER role.
+ */
+export type HiringManager = Interviewer
+
+/**
+ * HR only. `templateName` and `templateVersion` are those of the template when the interview was created. Hiring
+ * managers by last name; the list of interviews never has them.
+ */
 export interface Interview extends InterviewSummary {
   templateVersion: number
+  hiringManagers: HiringManager[]
   competencies: InterviewCompetency[]
   questions: InterviewQuestion[]
 }

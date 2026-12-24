@@ -7,7 +7,7 @@ import java.math.BigDecimal;
  * a competency without questions) and its evidence so far (null when none). {@link #toString()}
  * leaves the evidence out, so that it never reaches a log.
  */
-record EvaluationScoreResponse(Long competencyId, BigDecimal score, String evidence) {
+public record EvaluationScoreResponse(Long competencyId, BigDecimal score, String evidence) {
 
     @Override
     public String toString() {

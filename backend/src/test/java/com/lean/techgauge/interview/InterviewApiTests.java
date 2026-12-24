@@ -117,6 +117,8 @@ class InterviewApiTests {
                 json(post(PATH), "{\"candidateApplicationId\": 1, \"interviewTemplateId\": 1}"),
                 json(put(UNKNOWN_ITEM_PATH), "{\"durationMinutes\": 60, \"version\": 0}"),
                 json(put(UNKNOWN_ITEM_PATH + "/interviewers"), "{\"interviewerIds\": [], \"version\": 0}"),
+                get(PATH + "/hiring-manager-options"),
+                json(put(UNKNOWN_ITEM_PATH + "/hiring-managers"), "{\"hiringManagerIds\": [], \"version\": 0}"),
                 json(patch(UNKNOWN_ITEM_PATH + "/status"), "{\"status\": \"CANCELLED\", \"version\": 0}"));
     }
 
@@ -148,6 +150,7 @@ class InterviewApiTests {
                         json(post(PATH), createBody(application, template, null, null, List.of())),
                         json(put(path), "{\"durationMinutes\": 60, \"version\": 0}"),
                         json(put(path + "/interviewers"), "{\"interviewerIds\": [], \"version\": 0}"),
+                        json(put(path + "/hiring-managers"), "{\"hiringManagerIds\": [], \"version\": 0}"),
                         json(patch(path + "/status"), "{\"status\": \"CANCELLED\", \"version\": 0}")),
                 allRequests()).toList();
         for (MockHttpServletRequestBuilder request : requests) {
@@ -726,7 +729,115 @@ class InterviewApiTests {
         mockMvc.perform(asHr(get(PATH + "/template-options"))).andExpect(status().isBadRequest());
     }
 
+    // Hiring managers (Step 43, RPT P4, P5)
+
+    @Test
+    void assignsHiringManagersByNameAndKeepsTheAssignmentTimeOfThoseWhoStay() throws Exception {
+        Long id = create(createBody(application, template, null, null, List.of(grace)));
+        mockMvc.perform(asHr(get(PATH + "/" + id))).andExpect(jsonPath("$.hiringManagers").value(empty()));
+        Long hana = data.user("Hana", "Lee", true, "HIRING_MANAGER");
+        Long ivan = data.user("Ivan", "Adams", true, "HIRING_MANAGER", "HR");
+
+        replaceHiringManagers(id, List.of(hana, ivan), 0)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hiringManagers[*].lastName").value(contains("Adams", "Lee")))
+                .andExpect(jsonPath("$.hiringManagers[*].available").value(contains(true, true)))
+                .andExpect(jsonPath("$.hiringManagers[0].email").value("ivan.adams@example.com"))
+                .andExpect(jsonPath("$.interviewers[*].lastName").value(contains("Hopper")))
+                .andExpect(jsonPath("$.version").value(1));
+        jdbcTemplate.update("update interview_hiring_manager set assigned_at = ? where interview_id = ?",
+                Timestamp.from(Instant.parse(PAST)), id);
+        replaceHiringManagers(id, List.of(hana), 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hiringManagers[*].lastName").value(contains("Lee")))
+                .andExpect(jsonPath("$.version").value(2));
+        assertThat(jdbcTemplate.queryForList("""
+                select user_id || ' ' || (assigned_at = ?) from interview_hiring_manager where interview_id = ?
+                """, String.class, Timestamp.from(Instant.parse(PAST)), id)).containsExactly(hana + " true");
+        // The same list again keeps the version
+        replaceHiringManagers(id, List.of(hana), 2).andExpect(jsonPath("$.version").value(2));
+        replaceHiringManagers(id, List.of(), 2)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hiringManagers").value(empty()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SCHEDULED", "IN_PROGRESS", "COMPLETED"})
+    void assignsHiringManagersInAnyStatusButCancelled(String status) throws Exception {
+        Long id = create(createBody(application, template, null, null, List.of(grace)));
+        jdbcTemplate.update("update interview set status = ?, scheduled_at = now() where id = ?", status, id);
+        Long hana = data.user("Hana", "Lee", true, "HIRING_MANAGER");
+
+        replaceHiringManagers(id, List.of(hana), 0).andExpect(status().isOk());
+        jdbcTemplate.update("update interview set status = 'CANCELLED' where id = ?", id);
+        replaceHiringManagers(id, List.of(), 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(
+                        "The hiring managers of a cancelled interview cannot be changed."));
+    }
+
+    @Test
+    void assignsOnlyActiveUsersWithTheHiringManagerRoleAndKeepsThoseWhoLostIt() throws Exception {
+        Long id = create(createBody(application, template, null, null, List.of(grace)));
+        Long hana = data.user("Hana", "Lee", true, "HIRING_MANAGER");
+        Long gone = data.user("Gina", "Gone", false, "HIRING_MANAGER");
+
+        replaceHiringManagers(id, List.of(hrOnly, gone, Long.MAX_VALUE - 5), 0)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[*].field").value(contains(
+                        "hiringManagerIds[0]", "hiringManagerIds[1]", "hiringManagerIds[2]")))
+                .andExpect(jsonPath("$.errors[0].message").value(
+                        "must refer to an active user with the HIRING_MANAGER role"))
+                .andExpect(jsonPath("$.errors[2].message").value("does not refer to an existing user"));
+        replaceHiringManagers(id, List.of(hana, hana), 0)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("hiringManagerIds"));
+        replaceHiringManagers(id, List.of(1L, 2L, 3L, 4L, 5L, 6L), 0)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("hiringManagerIds"));
+
+        replaceHiringManagers(id, List.of(hana), 0).andExpect(status().isOk());
+        data.setUserActive(hana, false);
+        mockMvc.perform(asHr(get(PATH + "/" + id)))
+                .andExpect(jsonPath("$.hiringManagers[0].available").value(false));
+        // Kept while assigned, never added again once removed
+        replaceHiringManagers(id, List.of(hana), 1).andExpect(status().isOk());
+        replaceHiringManagers(id, List.of(), 1).andExpect(status().isOk());
+        replaceHiringManagers(id, List.of(hana), 2).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void refusesAnOutdatedVersionOfTheInterview() throws Exception {
+        Long id = create(createBody(application, template, null, null, List.of(grace)));
+        Long hana = data.user("Hana", "Lee", true, "HIRING_MANAGER");
+        update(id, FUTURE, 60, 0).andExpect(status().isOk());
+
+        replaceHiringManagers(id, List.of(hana), 0)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("urn:techgauge:problem:stale-version"));
+        mockMvc.perform(asHr(json(put(UNKNOWN_ITEM_PATH + "/hiring-managers"),
+                "{\"hiringManagerIds\": [], \"version\": 0}"))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void offersTheActiveHiringManagersByName() throws Exception {
+        Long hana = data.user("Hana", "Lee", true, "HIRING_MANAGER");
+        Long ivan = data.user("Ivan", "Adams", true, "HIRING_MANAGER", "HR");
+        data.user("Gina", "Gone", false, "HIRING_MANAGER");
+
+        mockMvc.perform(asHr(get(PATH + "/hiring-manager-options")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(contains(ivan.intValue(), hana.intValue())))
+                .andExpect(jsonPath("$[0].email").value("ivan.adams@example.com"));
+    }
+
     // Helpers
+
+    private ResultActions replaceHiringManagers(Long id, List<Long> userIds, long version) throws Exception {
+        return mockMvc.perform(asHr(json(put(PATH + "/" + id + "/hiring-managers"), """
+                {"hiringManagerIds": %s, "version": %d}
+                """.formatted(ids(userIds), version))));
+    }
 
     private void expectIds(MockHttpServletRequestBuilder request, Long... ids) throws Exception {
         mockMvc.perform(asHr(request))

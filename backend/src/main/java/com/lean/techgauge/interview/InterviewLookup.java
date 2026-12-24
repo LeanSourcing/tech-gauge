@@ -1,6 +1,9 @@
 package com.lean.techgauge.interview;
 
+import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /** Read access to interviews for other modules: never the question content. */
 public interface InterviewLookup {
@@ -19,4 +22,16 @@ public interface InterviewLookup {
      * transaction ends. Needs a read-write transaction.
      */
     Optional<AssignedInterviewReference> lockAssigned(Long interviewId, Long userId);
+
+    /** Any interview, in any status, for its report; empty for an unknown interview. */
+    Optional<ReportedInterviewReference> findReported(Long interviewId);
+
+    /** Whether the user is assigned to the interview as a hiring manager; false for an unknown interview. */
+    boolean isHiringManager(Long interviewId, Long userId);
+
+    /** The interview's question titles, in its order. */
+    List<InterviewQuestionTitle> findQuestionTitles(Long interviewId);
+
+    /** The completed interviews the user is assigned to as a hiring manager. */
+    Page<ReportedInterviewReference> findCompletedForHiringManager(Long userId, Pageable pageable);
 }

@@ -449,6 +449,12 @@ The users assigned to an interview (named `interviewer_assignment` in earlier dr
 
 `interview_id` (FK), `user_id` (FK to `app_user`), `assigned_at` (filled by the database and kept while the user stays assigned). The primary key (interview, user) assigns a user once per interview; an index on `user_id` serves the interviewer's own list. An assignment status (accepted, declined) and `assigned_by` are deferred (I10).
 
+### 9.2a INTERVIEW_HIRING_MANAGER
+
+The hiring managers HR assigns to an interview, who read its report (migration 020, Step 43, RPT P4).
+
+`interview_id` (FK), `user_id` (FK to `app_user`), `assigned_at` (filled by the database and kept while the user stays assigned). The primary key (interview, user) assigns a user once per interview; an index on `user_id` serves the hiring manager's list of reports. Part of the interview's state: changing it increments the interview's version. `assigned_by` is deferred (AUD).
+
 ### 9.3 INTERVIEW_COMPETENCY
 
 The interview's copy of the template's competencies (named `interview_competency_snapshot` in earlier drafts).
@@ -538,6 +544,8 @@ Initial reports should preferably be calculated from authoritative interview and
 Avoid duplicating calculated scores in separate tables unless there is a demonstrated performance or reporting requirement.
 
 If report snapshots are needed, they should have explicit versioning and generation timestamps.
+
+Step 43 (RPT P7): the interview report is assembled on every read from the interview's copy and its submitted evaluations, with the same calculation as HR's view; no report table and no snapshot. The engineering role and seniority level names are the current ones.
 
 ## 12. Important Database Constraints
 

@@ -1,0 +1,44 @@
+databaseChangeLog:
+  - changeSet:
+      id: 020-create-interview-hiring-manager-table
+      author: techgauge
+      comment: >-
+        The hiring managers HR assigns to an interview (RPT P4): they read the interview's report, nothing else.
+        Part of the interview's state, like its interviewers; assigned_at is filled by the database when a user is
+        added and kept while the user remains assigned.
+      changes:
+        - createTable:
+            tableName: interview_hiring_manager
+            columns:
+              - column:
+                  name: interview_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_hiring_manager_interview
+                    referencedTableName: interview
+                    referencedColumnNames: id
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_interview_hiring_manager_user
+                    referencedTableName: app_user
+                    referencedColumnNames: id
+              - column:
+                  name: assigned_at
+                  type: timestamp with time zone
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: interview_hiring_manager
+            columnNames: interview_id, user_id
+            constraintName: pk_interview_hiring_manager
+        - createIndex:
+            tableName: interview_hiring_manager
+            indexName: ix_interview_hiring_manager_user
+            columns:
+              - column:
+                  name: user_id

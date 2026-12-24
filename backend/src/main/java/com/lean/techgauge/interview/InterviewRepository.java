@@ -31,6 +31,33 @@ interface InterviewRepository extends JpaRepository<Interview, Long> {
             @Param("to") Instant to,
             Pageable pageable);
 
+    /** The interviews the user is assigned to as a hiring manager, in the given status. */
+    @Query("""
+            select i from Interview i
+            where :userId member of i.hiringManagerIds
+              and i.status = :status
+            """)
+    Page<Interview> findForHiringManager(
+            @Param("userId") Long userId,
+            @Param("status") InterviewStatus status,
+            Pageable pageable);
+
+    /** Whether the user is one of the interview's hiring managers. */
+    @Query("""
+            select count(i) > 0 from Interview i
+            where i.id = :id and :userId member of i.hiringManagerIds
+            """)
+    boolean isHiringManager(@Param("id") Long id, @Param("userId") Long userId);
+
+    /** The interview's question titles, in their order, without their content. */
+    @Query("""
+            select new com.lean.techgauge.interview.InterviewQuestionTitle(q.questionId, q.title)
+            from Interview i join i.questions q
+            where i.id = :id
+            order by q.displayOrder
+            """)
+    List<InterviewQuestionTitle> findQuestionTitles(@Param("id") Long id);
+
     /** The interviews the user is assigned to, in the given statuses. */
     @Query("""
             select i from Interview i

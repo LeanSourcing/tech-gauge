@@ -37,3 +37,5 @@ databaseChangeLog:
       file: db/changelog/changes/018-seed-evaluation-questions.yaml
   - include:
       file: db/changelog/changes/019-calculate-competency-scores.yaml
+  - include:
+      file: db/changelog/changes/020-create-interview-hiring-manager-table.yaml

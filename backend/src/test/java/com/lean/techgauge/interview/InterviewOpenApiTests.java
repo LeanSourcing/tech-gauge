@@ -35,6 +35,8 @@ class InterviewOpenApiTests {
                 .andExpect(jsonPath(paths + "['/api/v1/interviews/{id}'].get").exists())
                 .andExpect(jsonPath(paths + "['/api/v1/interviews/{id}'].put").exists())
                 .andExpect(jsonPath(paths + "['/api/v1/interviews/{id}/interviewers'].put").exists())
+                .andExpect(jsonPath(paths + "['/api/v1/interviews/{id}/hiring-managers'].put").exists())
+                .andExpect(jsonPath(paths + "['/api/v1/interviews/hiring-manager-options'].get").exists())
                 .andExpect(jsonPath(paths + "['/api/v1/interviews/{id}/status'].patch").exists())
                 .andExpect(jsonPath(paths + "['/api/v1/interviews/interviewer-options'].get").exists())
                 .andExpect(jsonPath(paths + "['/api/v1/interviews/template-options'].get").exists())
