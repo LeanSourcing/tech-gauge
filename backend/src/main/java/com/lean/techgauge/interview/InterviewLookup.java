@@ -29,6 +29,13 @@ public interface InterviewLookup {
     /** Whether the user is assigned to the interview as a hiring manager; false for an unknown interview. */
     boolean isHiringManager(Long interviewId, Long userId);
 
+    /**
+     * The interview, in any status, if the user is one of its hiring managers; empty otherwise. Keeps the interview
+     * from changing, and a second caller from deciding at the same time, until the transaction ends (RPT H4). Needs a
+     * read-write transaction.
+     */
+    Optional<ReportedInterviewReference> lockForHiringManager(Long interviewId, Long userId);
+
     /** The interview's question titles, in its order. */
     List<InterviewQuestionTitle> findQuestionTitles(Long interviewId);
 

@@ -439,6 +439,7 @@ Submitted evaluations cannot be changed. Corrections, if introduced, must be aud
 ```text
 GET /api/v1/interviews/{interviewId}/report
 GET /api/v1/reports
+POST /api/v1/interviews/{interviewId}/hiring-decision
 ```
 
 Implemented in Step 43 (RPT decisions P1-P9 in `backlog.md`).
@@ -449,7 +450,15 @@ Implemented in Step 43 (RPT decisions P1-P9 in `backlog.md`).
 - Assembled on every read from the interview and its submitted evaluations; nothing is stored (`database-design.md` §11.2). The evaluation module hands its results to reporting without the question notes.
 - A hiring manager who is deactivated, loses the role or is removed from the interview loses access on the next request: the caller's account and roles are loaded on every request.
 - `GET /reports` (`@HiringManagerOnly`): the caller's completed interviews as a hiring manager, paged, sorted by `scheduledAt` only, newest first unless `direction=ASC`; each with the candidate, role, template, time, the number of interviewers and of submitted evaluations.
-- Deferred: the PDF export (Step 45), reports across an application's interviews or a candidate's applications, audit entries for reading a report (AUD).
+- Deferred: reports across an application's interviews or a candidate's applications, audit entries for reading a report (AUD). The PDF export is the browser's print dialog (Step 45), with no endpoint.
+
+The final hiring decision (Step 46, RPT decisions H1-H10 in `backlog.md`):
+
+- `POST /interviews/{id}/hiring-decision` (`@HiringManagerOnly`): `decision` (`HIRE` or `NO_HIRE`) and `reason` (required, at most 4000 characters, tabs and line breaks allowed, stored trimmed). 201 with `decision`, `reason`, `decidedBy` (`id`, `firstName`, `lastName`) and `decidedAt`. Only a hiring manager assigned to the interview: 404 for anyone else with the role and for an unknown interview; HR, interviewers and technical administrators get 403 (HR reads the decision but does not make it). A user with HR and hiring manager decides only when assigned.
+- Only a completed interview: 409 "A hiring decision can be recorded once the interview is completed.". Provisional results (not every interviewer submitted) may be decided on.
+- Final: a second decision, by the same or another hiring manager, gives 409 "A hiring decision has already been recorded for this interview.". The interview is locked for update while the decision is recorded, so two hiring managers deciding at once are served one after the other. It stays when the hiring manager is later removed from the interview or deactivated.
+- It does not change the application's status, which HR still sets (HIRED, REJECTED).
+- The report has `hiringDecision` (as above, or null) and `canRecordDecision` (true for an assigned hiring manager while none is recorded); `GET /reports` has `hiringDecision` (`HIRE`, `NO_HIRE` or null) on each row.
 
 ### 5.13 Audit
 
@@ -543,7 +552,7 @@ Initial authorization matrix:
 | Templates | Select/use | Read assigned template | Manage | Read as needed |
 | Interviews | Manage, including assigning hiring managers | Assigned interviews | No default access | Only through the reports of assigned interviews (Step 43) |
 | Evaluations | Authorized summary | Create own | No default access | Authorized read |
-| Reports | Any interview's report (Step 43) | No access (Step 43) | No access | The reports of the interviews they are assigned to (Step 43) |
+| Reports | Any interview's report (Step 43), with the hiring decision (Step 46) | No access (Step 43) | No access | The reports of the interviews they are assigned to (Step 43); records the final hiring decision of those interviews (Step 46) |
 | Users | No default access | No default access | Manage | No default access |
 
 This is an initial proposal. Fine-grained permissions and organizational rules must be finalized before implementation.

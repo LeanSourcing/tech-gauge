@@ -547,6 +547,12 @@ If report snapshots are needed, they should have explicit versioning and generat
 
 Step 43 (RPT P7): the interview report is assembled on every read from the interview's copy and its submitted evaluations, with the same calculation as HR's view; no report table and no snapshot. The engineering role and seniority level names are the current ones.
 
+### 11.3 HIRING_DECISION
+
+The final human hiring decision of a completed interview (migration 021, Step 46, RPT H1-H6), owned by the reporting module.
+
+`interview_id` (primary key and FK to `interview`: one decision per interview), `decision` (`HIRE` or `NO_HIRE`, check `ck_hiring_decision_decision`), `reason` (4000, required, not blank: `ck_hiring_decision_reason`), `decided_by` (FK to `app_user`, indexed), `decided_at` (set by the application to the microsecond, as stored; the database's `now()` as the default). Recorded once by one of the interview's hiring managers and never changed (H4): no version and no `updated_at`. It does not change the interview's version, nor the application's status (H5). Corrections and an audit entry are deferred (AUD).
+
 ## 12. Important Database Constraints
 
 The database should enforce:

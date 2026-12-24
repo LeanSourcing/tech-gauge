@@ -1,0 +1,59 @@
+databaseChangeLog:
+  - changeSet:
+      id: 021-create-hiring-decision-table
+      author: techgauge
+      comment: >-
+        The final human hiring decision of a completed interview (RPT H1-H6): one per interview, recorded by one of its
+        hiring managers, final once recorded. The reason is required; decided_at is filled by the database.
+      changes:
+        - createTable:
+            tableName: hiring_decision
+            columns:
+              - column:
+                  name: interview_id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_hiring_decision
+                    nullable: false
+                    foreignKeyName: fk_hiring_decision_interview
+                    referencedTableName: interview
+                    referencedColumnNames: id
+              - column:
+                  name: decision
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reason
+                  type: varchar(4000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: decided_by
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_hiring_decision_decided_by
+                    referencedTableName: app_user
+                    referencedColumnNames: id
+              - column:
+                  name: decided_at
+                  type: timestamp with time zone
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: hiring_decision
+            indexName: ix_hiring_decision_decided_by
+            columns:
+              - column:
+                  name: decided_by
+        - sql:
+            sql: >-
+              alter table hiring_decision
+              add constraint ck_hiring_decision_decision check (decision in ('HIRE', 'NO_HIRE')),
+              add constraint ck_hiring_decision_reason check (btrim(reason) <> '')
+      rollback:
+        - dropTable:
+            tableName: hiring_decision

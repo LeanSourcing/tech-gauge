@@ -48,20 +48,26 @@ class ReportService {
     private final CandidateLookup candidates;
     private final EngineeringRoleLookup roles;
     private final SeniorityLevelLookup seniorityLevels;
+    private final HiringDecisionService decisions;
 
     ReportService(InterviewLookup interviews, EvaluationResultsLookup results, CandidateLookup candidates,
-            EngineeringRoleLookup roles, SeniorityLevelLookup seniorityLevels) {
+            EngineeringRoleLookup roles, SeniorityLevelLookup seniorityLevels, HiringDecisionService decisions) {
         this.interviews = interviews;
         this.results = results;
         this.candidates = candidates;
         this.roles = roles;
         this.seniorityLevels = seniorityLevels;
+        this.decisions = decisions;
     }
 
-    /** @param hr whether the caller has the HR role; otherwise the caller is a hiring manager */
-    public InterviewReportResponse report(Long interviewId, Long callerId, boolean hr) {
+    /**
+     * @param hr whether the caller has the HR role
+     * @param hiringManager whether the caller has the hiring manager role; at least one of the two is true
+     */
+    public InterviewReportResponse report(Long interviewId, Long callerId, boolean hr, boolean hiringManager) {
+        boolean assigned = hiringManager && interviews.isHiringManager(interviewId, callerId);
         ReportedInterviewReference interview = interviews.findReported(interviewId)
-                .filter(found -> hr || interviews.isHiringManager(interviewId, callerId))
+                .filter(found -> hr || assigned)
                 .orElseThrow(() -> new ResourceNotFoundException("Interview", interviewId));
         if (!interview.completed()) {
             throw new ConflictException("The report is available once the interview is completed.");
@@ -69,11 +75,13 @@ class ReportService {
         EvaluationResultsResponse calculated = results.resultsWithoutNotes(interviewId);
         List<InterviewQuestionTitle> titles = interviews.findQuestionTitles(interviewId);
         Names names = names(List.of(interview));
+        HiringDecisionResponse decision = decisions.find(interviewId).orElse(null);
         return new InterviewReportResponse(interview.id(), names.candidate(interview), names.role(interview),
                 interview.templateName(), interview.templateVersion(), interview.scheduledAt(),
                 interview.durationMinutes(), calculated.complete(), calculated.interviewers(),
                 calculated.competencies(), calculated.overallScore(), calculated.mandatoryThresholdsMet(),
-                calculated.evaluations().stream().map(evaluation -> toReport(evaluation, titles)).toList());
+                calculated.evaluations().stream().map(evaluation -> toReport(evaluation, titles)).toList(),
+                decision, assigned && decision == null);
     }
 
     /** The completed interviews the hiring manager is assigned to; by time, newest first unless asked otherwise. */
@@ -82,11 +90,12 @@ class ReportService {
                 pageQuery.toPageable(Set.of(DEFAULT_SORT), DEFAULT_SORT));
         List<Long> ids = page.getContent().stream().map(ReportedInterviewReference::id).toList();
         Map<Long, Integer> submitted = results.submittedCounts(ids);
+        Map<Long, HiringDecisionChoice> decided = decisions.findChoices(ids);
         Names names = names(page.getContent());
         return PageResponse.from(page.map(interview -> new ReportSummaryResponse(interview.id(),
                 names.candidate(interview), names.role(interview), interview.templateName(),
                 interview.scheduledAt(), interview.interviewerIds().size(),
-                submitted.getOrDefault(interview.id(), 0))));
+                submitted.getOrDefault(interview.id(), 0), decided.get(interview.id()))));
     }
 
     private static ReportEvaluationResponse toReport(SubmittedEvaluationResponse evaluation,

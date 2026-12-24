@@ -113,4 +113,15 @@ interface InterviewRepository extends JpaRepository<Interview, Long> {
             @Param("id") Long id,
             @Param("userId") Long userId,
             @Param("statuses") Collection<InterviewStatus> statuses);
+
+    /**
+     * The interview, if the user is one of its hiring managers, locked for update: a second decision and a change of
+     * its hiring managers or status wait until the caller's transaction ends.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select i from Interview i
+            where i.id = :id and :userId member of i.hiringManagerIds
+            """)
+    Optional<Interview> findForHiringManagerForUpdateById(@Param("id") Long id, @Param("userId") Long userId);
 }

@@ -14,6 +14,9 @@ import java.util.List;
  *
  * @param interviewers every assigned interviewer by name, with whether they submitted
  * @param competencies each competency's weight, threshold, individual and combined scores
+ * @param hiringDecision the final human decision, or none while no hiring manager has recorded it (RPT H7)
+ * @param canRecordDecision whether the caller may record the decision now: one of the interview's hiring managers,
+ *        while none is recorded
  */
 record InterviewReportResponse(
         Long interviewId,
@@ -28,5 +31,7 @@ record InterviewReportResponse(
         List<CompetencyResultResponse> competencies,
         BigDecimal overallScore,
         Boolean mandatoryThresholdsMet,
-        List<ReportEvaluationResponse> evaluations) {
+        List<ReportEvaluationResponse> evaluations,
+        HiringDecisionResponse hiringDecision,
+        boolean canRecordDecision) {
 }

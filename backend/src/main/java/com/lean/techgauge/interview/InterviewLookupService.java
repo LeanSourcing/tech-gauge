@@ -49,6 +49,12 @@ class InterviewLookupService implements InterviewLookup {
     }
 
     @Override
+    @Transactional
+    public Optional<ReportedInterviewReference> lockForHiringManager(Long interviewId, Long userId) {
+        return repository.findForHiringManagerForUpdateById(interviewId, userId).map(ReportedInterviewReference::from);
+    }
+
+    @Override
     public List<InterviewQuestionTitle> findQuestionTitles(Long interviewId) {
         return repository.findQuestionTitles(interviewId);
     }

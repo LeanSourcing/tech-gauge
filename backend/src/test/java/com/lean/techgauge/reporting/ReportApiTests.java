@@ -1,6 +1,7 @@
 package com.lean.techgauge.reporting;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
@@ -22,7 +23,19 @@ import com.lean.techgauge.evaluation.EvaluationResultsResponse;
 import com.lean.techgauge.evaluation.EvaluationTestData;
 import com.lean.techgauge.evaluation.QuestionAssessmentResponse;
 import com.lean.techgauge.evaluation.SubmittedEvaluationResponse;
+import com.lean.techgauge.interview.InterviewLookup;
 import jakarta.persistence.EntityManagerFactory;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.List;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -37,7 +50,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import javax.sql.DataSource;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -67,6 +83,18 @@ class ReportApiTests {
 
     @Autowired
     private EvaluationResultsLookup resultsLookup;
+
+    @Autowired
+    private InterviewLookup interviewLookup;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    private DataSource dataSource;
+
+    @Autowired
+    private HiringDecisionService decisionService;
 
     private EvaluationTestData data;
     private EvaluationTestData.Setup setup;
@@ -153,9 +181,11 @@ class ReportApiTests {
         assign(interview, hana);
 
         String asHr = asHr(get(report(interview))).andReturn().getResponse().getContentAsString();
+        // The same, except that Hana may record the decision and HR may not
         asHiringManager(get(report(interview)), hana)
                 .andExpect(status().isOk())
-                .andExpect(content().json(asHr, true));
+                .andExpect(content().json(asHr.replace("\"canRecordDecision\":false", "\"canRecordDecision\":true"),
+                        true));
     }
 
     @Test
@@ -317,10 +347,296 @@ class ReportApiTests {
         assign(data.interview(setup, "COMPLETED", List.of(setup.grace())), hana);
         long withOne = statementsFor(get("/api/v1/reports"));
         for (int count = 0; count < 3; count++) {
-            assign(data.interview(setup, "COMPLETED", List.of(setup.grace(), setup.barbara())), hana);
+            Long interview = data.interview(setup, "COMPLETED", List.of(setup.grace(), setup.barbara()));
+            assign(interview, hana);
+            jdbcTemplate.update("insert into hiring_decision (interview_id, decision, reason, decided_by) "
+                    + "values (?, 'HIRE', 'Decided.', ?)", interview, hana);
         }
 
         assertThat(statementsFor(get("/api/v1/reports"))).isEqualTo(withOne);
+    }
+
+    // The final hiring decision (Step 46, RPT H1-H10)
+
+    @Test
+    void anAssignedHiringManagerRecordsTheDecisionAndEveryoneReadsIt() throws Exception {
+        Long interview = completedInterview();
+        assign(interview, hana);
+        asHiringManager(get(report(interview)), hana)
+                .andExpect(jsonPath("$.hiringDecision").value(nullValue()))
+                .andExpect(jsonPath("$.canRecordDecision").value(true));
+        // HR reads the report but does not decide
+        asHr(get(report(interview))).andExpect(jsonPath("$.canRecordDecision").value(false));
+        String applicationStatus = applicationStatusOf(interview);
+
+        String recorded = decide(interview, hana, "HIRE", "  Strong design skills;\\n\\tJava solid.  ")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.decision").value("HIRE"))
+                .andExpect(jsonPath("$.reason").value("Strong design skills;\n\tJava solid."))
+                .andExpect(jsonPath("$.decidedBy.id").value(hana))
+                .andExpect(jsonPath("$.decidedBy.firstName").value("Hana"))
+                .andExpect(jsonPath("$.decidedBy.lastName").value("Lee"))
+                .andExpect(jsonPath("$.decidedAt").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+
+        // The time as stored, in the response and in later reads
+        Instant decidedAt = jdbcTemplate.queryForObject("select decided_at from hiring_decision where interview_id = ?",
+                Timestamp.class, interview).toInstant();
+        assertThat(Instant.parse(JsonPath.parse(recorded).read("$.decidedAt", String.class))).isEqualTo(decidedAt);
+        String asHana = asHiringManager(get(report(interview)), hana)
+                .andExpect(jsonPath("$.hiringDecision.decision").value("HIRE"))
+                .andExpect(jsonPath("$.hiringDecision.reason").value("Strong design skills;\n\tJava solid."))
+                .andExpect(jsonPath("$.hiringDecision.decidedBy.lastName").value("Lee"))
+                .andExpect(jsonPath("$.canRecordDecision").value(false))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(Instant.parse(JsonPath.parse(asHana).read("$.hiringDecision.decidedAt", String.class)))
+                .isEqualTo(decidedAt);
+        asHr(get(report(interview)))
+                .andExpect(jsonPath("$.canRecordDecision").value(false))
+                .andExpect(content().json(asHana, true));
+        asHiringManager(get("/api/v1/reports"), hana)
+                .andExpect(jsonPath("$.content[0].hiringDecision").value("HIRE"));
+        // The application's status stays HR's to change (H5)
+        assertThat(applicationStatusOf(interview)).isEqualTo(applicationStatus).isNotIn("HIRED", "REJECTED");
+    }
+
+    @Test
+    void theListSaysWhichReportsAreDecided() throws Exception {
+        Long decided = completedInterview();
+        Long open = data.interview(setup, "COMPLETED", List.of(setup.grace()));
+        assign(decided, hana);
+        assign(open, hana);
+        decide(decided, hana, "NO_HIRE", "Below the minimum in design.").andExpect(status().isCreated());
+
+        asHiringManager(get("/api/v1/reports?direction=ASC"), hana)
+                .andExpect(jsonPath("$.content[*].interviewId").value(contains(decided.intValue(), open.intValue())))
+                .andExpect(jsonPath("$.content[0].hiringDecision").value("NO_HIRE"))
+                .andExpect(jsonPath("$.content[1].hiringDecision").value(nullValue()));
+    }
+
+    @Test
+    void theDecisionIsFinal() throws Exception {
+        Long interview = completedInterview();
+        assign(interview, hana, otto);
+        decide(interview, hana, "HIRE", "Convincing.").andExpect(status().isCreated());
+
+        for (Long hiringManager : List.of(hana, otto)) {
+            decide(interview, hiringManager, "NO_HIRE", "Changed my mind.")
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value(
+                            "A hiring decision has already been recorded for this interview."));
+            asHiringManager(get(report(interview)), hiringManager)
+                    .andExpect(jsonPath("$.canRecordDecision").value(false));
+        }
+        assertThat(jdbcTemplate.queryForList("select decision || ':' || reason || ':' || decided_by "
+                + "from hiring_decision where interview_id = ?", String.class, interview))
+                .containsExactly("HIRE:Convincing.:" + hana);
+    }
+
+    @Test
+    void onlyAnAssignedHiringManagerDecides() throws Exception {
+        Long interview = completedInterview();
+        assign(interview, hana);
+
+        decide(interview, otto, "HIRE", "Not mine to decide.").andExpect(status().isNotFound());
+        decide(999_999L, hana, "HIRE", "Unknown.").andExpect(status().isNotFound());
+        mockMvc.perform(decision(interview, "HIRE", "HR decides?").with(user(String.valueOf(hr)).roles("HR")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(decision(interview, "HIRE", "Interviewer.").with(user(String.valueOf(setup.grace()))
+                .roles("INTERVIEWER"))).andExpect(status().isForbidden());
+        mockMvc.perform(decision(interview, "HIRE", "Admin.").with(user("9999").roles("TECHNICAL_ADMIN")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(decision(interview, "HIRE", "Nobody.")).andExpect(status().isUnauthorized());
+        // HR who is also a hiring manager decides only when assigned (H2)
+        Long both = data.user("Bea", "Hart", "HR", "HIRING_MANAGER");
+        mockMvc.perform(get(report(interview)).with(user(String.valueOf(both)).roles("HR", "HIRING_MANAGER")))
+                .andExpect(jsonPath("$.canRecordDecision").value(false));
+        mockMvc.perform(decision(interview, "HIRE", "Not assigned.").with(user(String.valueOf(both))
+                .roles("HR", "HIRING_MANAGER"))).andExpect(status().isNotFound());
+        // Removed from the interview: no longer
+        assign(interview);
+        decide(interview, hana, "HIRE", "Removed.").andExpect(status().isNotFound());
+        assign(interview, both);
+        mockMvc.perform(get(report(interview)).with(user(String.valueOf(both)).roles("HR", "HIRING_MANAGER")))
+                .andExpect(jsonPath("$.canRecordDecision").value(true));
+        mockMvc.perform(decision(interview, "HIRE", "Assigned now.").with(user(String.valueOf(both))
+                .roles("HR", "HIRING_MANAGER"))).andExpect(status().isCreated());
+        assertThat(jdbcTemplate.queryForList("select decided_by from hiring_decision", Long.class))
+                .containsExactly(both);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"DRAFT", "SCHEDULED", "IN_PROGRESS", "CANCELLED"})
+    void onlyACompletedInterviewTakesADecision(String status) throws Exception {
+        Long interview = data.interview(setup, status, List.of(setup.grace()));
+        jdbcTemplate.update("insert into interview_hiring_manager (interview_id, user_id) values (?, ?)", interview,
+                hana);
+
+        decide(interview, hana, "HIRE", "Too early.")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(
+                        "A hiring decision can be recorded once the interview is completed."));
+        assertThat(jdbcTemplate.queryForObject("select count(*) from hiring_decision", Integer.class)).isZero();
+    }
+
+    @Test
+    void aProvisionalReportCanBeDecided() throws Exception {
+        // No interviewer submitted (H3): the report says it is provisional, the hiring manager decides knowing it
+        Long interview = data.interviewWithQuestions(setup, "COMPLETED", List.of(setup.grace()));
+        assign(interview, hana);
+
+        decide(interview, hana, "NO_HIRE", "Not enough evidence.").andExpect(status().isCreated());
+        asHiringManager(get(report(interview)), hana)
+                .andExpect(jsonPath("$.complete").value(false))
+                .andExpect(jsonPath("$.hiringDecision.decision").value("NO_HIRE"));
+    }
+
+    @Test
+    void refusesAnIncompleteOrInvalidDecision() throws Exception {
+        Long interview = completedInterview();
+        assign(interview, hana);
+
+        asHiringManager(json(post(decisionPath(interview)), "{\"reason\": \"No decision.\"}"), hana)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[*].field").value(contains("decision")));
+        asHiringManager(json(post(decisionPath(interview)), "{\"decision\": \"MAYBE\", \"reason\": \"Unsure.\"}"),
+                hana).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("decision"));
+        asHiringManager(json(post(decisionPath(interview)), "{\"decision\": \"HIRE\"}"), hana)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[*].field").value(contains("reason")));
+        for (String reason : List.of(" \\n\\t ", "x".repeat(4001), "a\\u0000b")) {
+            decide(interview, hana, "HIRE", reason)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors[*].field").value(contains("reason")));
+        }
+        assertThat(jdbcTemplate.queryForObject("select count(*) from hiring_decision", Integer.class)).isZero();
+        decide(interview, hana, "HIRE", "x".repeat(4000)).andExpect(status().isCreated());
+    }
+
+    @Test
+    void theDecisionStaysWithItsHiringManagerRemovedOrDeactivated() throws Exception {
+        Long interview = completedInterview();
+        assign(interview, hana);
+        decide(interview, hana, "HIRE", "Convincing.").andExpect(status().isCreated());
+
+        assign(interview, otto);
+        jdbcTemplate.update("update app_user set active = false where id = ?", hana);
+
+        asHr(get(report(interview)))
+                .andExpect(jsonPath("$.hiringDecision.decision").value("HIRE"))
+                .andExpect(jsonPath("$.hiringDecision.decidedBy.lastName").value("Lee"));
+        asHiringManager(get(report(interview)), otto)
+                .andExpect(jsonPath("$.hiringDecision.decidedBy.firstName").value("Hana"))
+                .andExpect(jsonPath("$.canRecordDecision").value(false));
+        asHiringManager(get("/api/v1/reports"), otto)
+                .andExpect(jsonPath("$.content[0].hiringDecision").value("HIRE"));
+    }
+
+    @Test
+    void aSecondHiringManagerDecidingAtTheSameTimeWaitsAndIsRefused() throws Exception {
+        Long interview = completedInterview();
+        assign(interview, hana, otto);
+        CountDownLatch recorded = new CountDownLatch(1);
+        CountDownLatch commit = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            // Hana's decision is saved but not yet committed
+            Future<?> hanas = executor.submit(() -> transactionTemplate.executeWithoutResult(transaction -> {
+                decisionService.record(interview, hana, new RecordHiringDecisionRequest(HiringDecisionChoice.HIRE,
+                        "Convincing."));
+                recorded.countDown();
+                await(commit);
+            }));
+            assertThat(recorded.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<MvcResult> ottos = executor.submit(() -> decide(interview, otto, "NO_HIRE", "Not convinced.")
+                    .andReturn());
+
+            // Otto waits for the interview's lock instead of seeing no decision yet
+            assertThatThrownBy(() -> ottos.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+            commit.countDown();
+            hanas.get(10, TimeUnit.SECONDS);
+            MvcResult refused = ottos.get(10, TimeUnit.SECONDS);
+
+            // Refused by the check after the lock, not by the primary key
+            assertThat(refused.getResponse().getStatus()).isEqualTo(409);
+            assertThat(JsonPath.parse(refused.getResponse().getContentAsString()).read("$.detail", String.class))
+                    .isEqualTo("A hiring decision has already been recorded for this interview.");
+        } finally {
+            commit.countDown();
+            executor.shutdownNow();
+        }
+        assertThat(jdbcTemplate.queryForList("select decision || ':' || decided_by from hiring_decision",
+                String.class)).containsExactly("HIRE:" + hana);
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Test
+    void aDecidingHiringManagerLocksTheInterviewForUpdate() throws Exception {
+        Long interview = completedInterview();
+        assign(interview, hana);
+
+        transactionTemplate.executeWithoutResult(transaction -> {
+            assertThat(interviewLookup.lockForHiringManager(interview, hana)).isPresent();
+            // Another connection cannot even share the row: a second decision or a change of the interview waits
+            assertThatThrownBy(() -> selectForShareNoWait(interview))
+                    .isInstanceOf(SQLException.class)
+                    .hasMessageContaining("could not obtain lock");
+        });
+        // Not a hiring manager of the interview: nothing found, nothing locked
+        transactionTemplate.executeWithoutResult(transaction -> {
+            assertThat(interviewLookup.lockForHiringManager(interview, otto)).isEmpty();
+            assertThat(interviewLookup.lockForHiringManager(interview, setup.grace())).isEmpty();
+        });
+    }
+
+    @Test
+    void readsAReportWithItsDecisionWithAsManyQueriesForMoreEvaluations() throws Exception {
+        Long interview = completedInterview();
+        assign(interview, hana);
+        long undecided = statementsFor(get(report(interview)));
+        decide(interview, hana, "HIRE", "Convincing.").andExpect(status().isCreated());
+
+        // The decision was looked for already; its hiring manager's name is one more
+        assertThat(statementsFor(get(report(interview)))).isEqualTo(undecided + 1);
+    }
+
+    private String applicationStatusOf(Long interview) {
+        return jdbcTemplate.queryForObject("select a.status from candidate_application a join interview i "
+                + "on i.candidate_application_id = a.id where i.id = ?", String.class, interview);
+    }
+
+    private void selectForShareNoWait(Long interview) throws SQLException {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "select id from interview where id = ? for share nowait")) {
+            statement.setLong(1, interview);
+            statement.executeQuery().close();
+        }
+    }
+
+    private ResultActions decide(Long interview, Long hiringManager, String choice, String reason) throws Exception {
+        return mockMvc.perform(decision(interview, choice, reason).with(user(String.valueOf(hiringManager))
+                .roles("HIRING_MANAGER")));
+    }
+
+    /** The request; the reason is put in JSON as written, so that it may hold escapes. */
+    private static MockHttpServletRequestBuilder decision(Long interview, String choice, String reason) {
+        return json(post(decisionPath(interview)), """
+                {"decision": "%s", "reason": "%s"}
+                """.formatted(choice, reason)).with(csrf());
+    }
+
+    private static String decisionPath(Long interview) {
+        return "/api/v1/interviews/" + interview + "/hiring-decision";
     }
 
     /** The statements one request of the hiring manager Hana prepares. */

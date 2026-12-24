@@ -180,6 +180,7 @@ final class InterviewTestData {
         jdbcTemplate.update("delete from interview_question_follow_up");
         jdbcTemplate.update("delete from interview_question");
         jdbcTemplate.update("delete from interview_competency");
+        jdbcTemplate.update("delete from hiring_decision");
         jdbcTemplate.update("delete from interview_hiring_manager");
         jdbcTemplate.update("delete from interview_interviewer");
         jdbcTemplate.update("delete from interview");
