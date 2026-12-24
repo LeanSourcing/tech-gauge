@@ -16,6 +16,7 @@ import { EvaluationResults } from '../../evaluation/components/EvaluationResults
 import { changeInterviewStatus, getInterview } from '../api'
 import interviewStyles from '../interview.module.css'
 import {
+  canChangeHiringManagers,
   fullName,
   INTERVIEW_STATUS_ACTIONS,
   INTERVIEW_STATUS_CHANGES,
@@ -25,6 +26,7 @@ import {
   isFinal,
   schedulingIssues,
   type Interview,
+  type Interviewer,
   type InterviewStatus,
 } from '../types'
 
@@ -117,23 +119,11 @@ export function InterviewDetailsPage() {
             <dd>{data.durationMinutes} minutes</dd>
             <dt>Interviewers</dt>
             <dd>
-              {data.interviewers.length === 0 ? (
-                <span className={styles.muted}>None yet</span>
-              ) : (
-                <ul className={interviewStyles.names}>
-                  {data.interviewers.map((interviewer) => (
-                    <li key={interviewer.id}>
-                      {fullName(interviewer)} <span className={styles.muted}>{interviewer.email}</span>
-                      {!interviewer.available && (
-                        <>
-                          {' '}
-                          <StatusBadge tone="warning">No longer available</StatusBadge>
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <People people={data.interviewers} />
+            </dd>
+            <dt>Hiring managers</dt>
+            <dd>
+              <People people={data.hiringManagers} />
             </dd>
             <dt>Created</dt>
             <dd>
@@ -144,12 +134,21 @@ export function InterviewDetailsPage() {
               <DateTime value={data.updatedAt} />
             </dd>
           </dl>
-          {isFinal(data.status) ? (
+          {isFinal(data.status) && (
             <p className={styles.muted}>
-              {data.status === 'COMPLETED' ? 'Completed interviews cannot be changed.' : 'Cancelled interviews cannot be changed.'}
+              {data.status === 'COMPLETED'
+                ? 'The time, the interviewers and the status of a completed interview cannot be changed.'
+                : 'Cancelled interviews cannot be changed.'}
             </p>
-          ) : (
+          )}
+          {(data.status === 'COMPLETED' || canChangeHiringManagers(data.status)) && (
             <div className={styles.actions}>
+              {/* Only a completed interview has a report (RPT P3) */}
+              {data.status === 'COMPLETED' && (
+                <Link to={`/reports/${data.id}`} className="secondary">
+                  View report
+                </Link>
+              )}
               {isEditable(data.status) && (
                 <>
                   <Link to="edit" className="secondary">
@@ -159,6 +158,11 @@ export function InterviewDetailsPage() {
                     Change interviewers
                   </Link>
                 </>
+              )}
+              {canChangeHiringManagers(data.status) && (
+                <Link to="hiring-managers" className="secondary">
+                  Change hiring managers
+                </Link>
               )}
               {INTERVIEW_STATUS_CHANGES[data.status].map((target) => {
                 const action = target as Target
@@ -208,6 +212,27 @@ export function InterviewDetailsPage() {
         </>
       )}
     </>
+  )
+}
+
+/** The interviewers or hiring managers by name, with those no longer available marked. */
+function People({ people }: { people: readonly Interviewer[] }) {
+  return people.length === 0 ? (
+    <span className={styles.muted}>None yet</span>
+  ) : (
+    <ul className={interviewStyles.names}>
+      {people.map((person) => (
+        <li key={person.id}>
+          {fullName(person)} <span className={styles.muted}>{person.email}</span>
+          {!person.available && (
+            <>
+              {' '}
+              <StatusBadge tone="warning">No longer available</StatusBadge>
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 

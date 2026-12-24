@@ -211,6 +211,13 @@ export function schedulingIssues(interview: Pick<Interview, 'scheduledAt' | 'int
 export const MIN_DURATION_MINUTES = 15
 export const MAX_DURATION_MINUTES = 480
 export const MAX_INTERVIEWERS = 5
+/** `InterviewRules.MAX_HIRING_MANAGERS`. */
+export const MAX_HIRING_MANAGERS = 5
+
+/** Hiring managers can be changed in any status but cancelled (RPT P5), also once completed. */
+export function canChangeHiringManagers(status: InterviewStatus): boolean {
+  return status !== 'CANCELLED'
+}
 
 /** Only drafts and scheduled interviews can be edited: time, duration and interviewers. */
 export function isEditable(status: InterviewStatus): boolean {
@@ -260,6 +267,11 @@ export interface UpdateInterviewRequest {
 /** The complete list: users not in it are removed. */
 export interface ReplaceInterviewersRequest {
   interviewerIds: number[]
+  version: number
+}
+
+export interface ReplaceHiringManagersRequest {
+  hiringManagerIds: number[]
   version: number
 }
 
@@ -358,10 +370,18 @@ export function interviewerErrors(selected: readonly string[], scheduled: boolea
   return {}
 }
 
+/** The backend's check of the hiring managers' number, before sending; an empty list is allowed. */
+export function hiringManagerErrors(selected: readonly string[]): Record<string, string> {
+  return selected.length > MAX_HIRING_MANAGERS ? { hiringManagerIds: `Choose at most ${MAX_HIRING_MANAGERS} hiring managers.` } : {}
+}
+
 /** Maps the backend's field paths to the form's fields: `interviewerIds[1]` shows on the interviewer list. */
 export function formField(path: string): string | null {
   if (path.startsWith('interviewerIds')) {
     return 'interviewerIds'
+  }
+  if (path.startsWith('hiringManagerIds')) {
+    return 'hiringManagerIds'
   }
   return ['interviewTemplateId', 'scheduledAt', 'durationMinutes'].includes(path) ? path : null
 }

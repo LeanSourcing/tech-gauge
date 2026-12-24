@@ -215,7 +215,7 @@ describe('editing the time', () => {
     unmount()
 
     renderApp(`/interviews/${COMPLETED}`)
-    expect(await screen.findByText('Completed interviews cannot be changed.')).toBeInTheDocument()
+    expect(await screen.findByText('The time, the interviewers and the status of a completed interview cannot be changed.')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit time' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Change interviewers' })).not.toBeInTheDocument()
   })

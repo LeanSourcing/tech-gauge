@@ -21,6 +21,9 @@ import { InterviewCreatePage } from '../features/interview/pages/InterviewCreate
 import { InterviewDetailsPage } from '../features/interview/pages/InterviewDetailsPage'
 import { InterviewEditPage } from '../features/interview/pages/InterviewEditPage'
 import { InterviewersPage } from '../features/interview/pages/InterviewersPage'
+import { HiringManagersPage } from '../features/interview/pages/HiringManagersPage'
+import { ReportListPage } from '../features/reporting/pages/ReportListPage'
+import { ReportPage } from '../features/reporting/pages/ReportPage'
 import { InterviewWorkspacePage } from '../features/interview/pages/InterviewWorkspacePage'
 import { MyInterviewsPage } from '../features/interview/pages/MyInterviewsPage'
 import { InterviewListPage } from '../features/interview/pages/InterviewListPage'
@@ -109,6 +112,7 @@ export function AppRoutes() {
             <Route path="interviews/:id" element={<InterviewDetailsPage />} />
             <Route path="interviews/:id/edit" element={<InterviewEditPage />} />
             <Route path="interviews/:id/interviewers" element={<InterviewersPage />} />
+            <Route path="interviews/:id/hiring-managers" element={<HiringManagersPage />} />
             {/* Under the candidate: the address names the candidate and the application (I34) */}
             <Route path="candidates/:id/applications/:applicationId/interviews/new" element={<InterviewCreatePage />} />
           </Route>
@@ -116,6 +120,14 @@ export function AppRoutes() {
           <Route element={<RequireRole roles={['INTERVIEWER']} />}>
             <Route path="my-interviews" element={<MyInterviewsPage />} />
             <Route path="my-interviews/:id" element={<InterviewWorkspacePage />} />
+          </Route>
+          {/* An interview's report: HR for any interview, a hiring manager for their interviews (RPT P5) */}
+          <Route element={<RequireRole roles={['HR', 'HIRING_MANAGER']} />}>
+            <Route path="reports/:id" element={<ReportPage />} />
+          </Route>
+          {/* The hiring manager's own reports; HR reaches a report from the interview */}
+          <Route element={<RequireRole roles={['HIRING_MANAGER']} />}>
+            <Route path="reports" element={<ReportListPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

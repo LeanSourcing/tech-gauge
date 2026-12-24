@@ -20,6 +20,8 @@ export const NAVIGATION: readonly NavigationItem[] = [
   // HR's views never show question content; interviewers see it in "My interviews" (I44)
   { to: '/interviews', label: 'Interviews', roles: ['HR'] },
   { to: '/my-interviews', label: 'My interviews', roles: ['INTERVIEWER'] },
+  // The reports of the interviews HR assigned them to; HR opens a report from the interview (RPT P5)
+  { to: '/reports', label: 'Reports', roles: ['HIRING_MANAGER'] },
 ]
 
 export function navigationFor(

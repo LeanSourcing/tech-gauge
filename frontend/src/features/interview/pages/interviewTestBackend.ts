@@ -5,6 +5,7 @@ import {
   INTERVIEW_STATUS_CHANGES,
   type EngineeringRoleReference,
   type Interview,
+  type HiringManager,
   type Interviewer,
   type InterviewerOption,
   type CandidateForInterview,
@@ -87,7 +88,7 @@ function interview(overrides: Partial<Interview> & Pick<Interview, 'id'>): Inter
 /** Like the development seed (014), with a draft that is ready to be scheduled. */
 export function interviews(): Interview[] {
   return [
-    interview({ id: COMPLETED, status: 'COMPLETED', scheduledAt: PAST, interviewers: [JONAS, PRIYA], version: 3 }),
+    interview({ id: COMPLETED, status: 'COMPLETED', scheduledAt: PAST, interviewers: [JONAS, PRIYA], hiringManagers: [HANA], version: 3 }),
     interview({
       id: SCHEDULED,
       status: 'SCHEDULED',
@@ -114,7 +115,22 @@ export const DANA: Interviewer = { id: 47, firstName: 'Dana', lastName: 'Levi', 
 const AVAILABLE = [JONAS, PRIYA, ANA, BEN, CHEN, DANA]
 const OPTIONS: InterviewerOption[] = AVAILABLE.map(({ id, firstName, lastName, email }) => ({ id, firstName, lastName, email }))
 const USERS = [...AVAILABLE, SOFIA]
-const PATH = /^\/api\/v1\/interviews(?:\/([^/]+))?(\/status|\/interviewers)?$/
+
+export const HANA: HiringManager = { id: 61, firstName: 'Hana', lastName: 'Lee', email: 'hana.lee@example.com', available: true }
+export const OTTO: HiringManager = { id: 62, firstName: 'Otto', lastName: 'Brandt', email: 'otto.brandt@example.com', available: true }
+export const RITA: HiringManager = { id: 63, firstName: 'Rita', lastName: 'Moreno', email: 'rita.moreno@example.com', available: false }
+/** Six available hiring managers, so that the limit of five can be passed; Rita Moreno is not available. */
+const AVAILABLE_MANAGERS: HiringManager[] = [
+  HANA,
+  OTTO,
+  { id: 64, firstName: 'Lena', lastName: 'Fischer', email: 'lena.fischer@example.com', available: true },
+  { id: 65, firstName: 'Max', lastName: 'Keller', email: 'max.keller@example.com', available: true },
+  { id: 66, firstName: 'Nora', lastName: 'Quinn', email: 'nora.quinn@example.com', available: true },
+  { id: 67, firstName: 'Paul', lastName: 'Young', email: 'paul.young@example.com', available: true },
+]
+const MANAGER_OPTIONS: InterviewerOption[] = AVAILABLE_MANAGERS.map(({ id, firstName, lastName, email }) => ({ id, firstName, lastName, email }))
+const MANAGERS = [...AVAILABLE_MANAGERS, RITA]
+const PATH = /^\/api\/v1\/interviews(?:\/([^/]+))?(\/status|\/interviewers|\/hiring-managers)?$/
 
 /** Applications of the candidates, for the schedule form: one per status that matters. */
 export const IN_PROCESS_APPLICATION = 801
@@ -142,20 +158,26 @@ export function candidates(): CandidateForInterview[] {
 type Violation = { field: string; message: string }
 
 /** `InterviewService.requireAssignable`: each user once; new ones available; those already assigned kept. */
-function assignable(ids: number[], alreadyAssigned: readonly number[]): Violation[] {
+function assignable(
+  ids: number[],
+  alreadyAssigned: readonly number[],
+  field = 'interviewerIds',
+  users: readonly Interviewer[] = USERS,
+  role = 'INTERVIEWER',
+): Violation[] {
   if (ids.length > 5) {
-    return [{ field: 'interviewerIds', message: 'size must be between 0 and 5' }]
+    return [{ field, message: 'size must be between 0 and 5' }]
   }
   if (new Set(ids).size !== ids.length) {
-    return [{ field: 'interviewerIds', message: 'must not contain the same user twice' }]
+    return [{ field, message: 'must not contain the same user twice' }]
   }
   return ids.flatMap((userId, index) => {
-    const user = USERS.find((item) => item.id === userId)
+    const user = users.find((item) => item.id === userId)
     if (!user) {
-      return [{ field: `interviewerIds[${index}]`, message: 'does not refer to an existing user' }]
+      return [{ field: `${field}[${index}]`, message: 'does not refer to an existing user' }]
     }
     return !alreadyAssigned.includes(userId) && !user.available
-      ? [{ field: `interviewerIds[${index}]`, message: 'must refer to an active user with the INTERVIEWER role' }]
+      ? [{ field: `${field}[${index}]`, message: `must refer to an active user with the ${role} role` }]
       : []
   })
 }
@@ -210,6 +232,9 @@ export function backend(
     if (request.path === '/api/v1/interviews/interviewer-options') {
       return jsonResponse(200, OPTIONS)
     }
+    if (request.path === '/api/v1/interviews/hiring-manager-options') {
+      return jsonResponse(200, MANAGER_OPTIONS)
+    }
     const candidatePath = /^\/api\/v1\/candidates\/(\d+)$/.exec(request.path)
     if (candidatePath) {
       const found = candidates().find((item) => item.id === Number(candidatePath[1]))
@@ -263,6 +288,26 @@ export function backend(
         }
       }
       const updated = { ...current, status: body.status, version: current.version + 1, updatedAt: NOW }
+      stored.set(current.id, updated)
+      return jsonResponse(200, updated)
+    }
+    if (request.method === 'PUT' && subpath === '/hiring-managers') {
+      // `InterviewService.replaceHiringManagers`: any status but cancelled
+      const body = request.body as { hiringManagerIds: number[]; version: number }
+      if (body.version !== current.version) {
+        return staleVersionResponse()
+      }
+      if (current.status === 'CANCELLED') {
+        return problemResponse(409, 'The hiring managers of a cancelled interview cannot be changed.')
+      }
+      const ids = body.hiringManagerIds
+      const refused = invalid(assignable(ids, current.hiringManagers.map((manager) => manager.id), 'hiringManagerIds', MANAGERS, 'HIRING_MANAGER'))
+      if (refused) {
+        return refused
+      }
+      const hiringManagers = ids.map((userId) => MANAGERS.find((user) => user.id === userId) as HiringManager).sort((a, b) => a.lastName.localeCompare(b.lastName))
+      const unchanged = JSON.stringify(hiringManagers) === JSON.stringify(current.hiringManagers)
+      const updated = unchanged ? current : { ...current, hiringManagers, version: current.version + 1, updatedAt: NOW }
       stored.set(current.id, updated)
       return jsonResponse(200, updated)
     }

@@ -270,6 +270,10 @@ export interface Evaluator {
   lastName: string
 }
 
+export function evaluatorName(person: Evaluator): string {
+  return `${person.firstName} ${person.lastName}`
+}
+
 /** An assigned interviewer and how far they are; `submittedAt` only once submitted. */
 export interface InterviewerProgress extends Evaluator {
   progress: EvaluationProgress

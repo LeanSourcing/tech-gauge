@@ -256,7 +256,8 @@ describe('interview details', () => {
     expect(schedule).toHaveAccessibleDescription(/Before it can be scheduled, the interview needs \(set them with Edit time and Change interviewers\): A time\. At least one interviewer\./)
     expect(screen.getByRole('button', { name: 'Cancel interview' })).toBeEnabled()
     expect(screen.getAllByText('Not planned yet')).toHaveLength(1)
-    expect(screen.getByText('None yet')).toBeInTheDocument()
+    // No interviewers and no hiring managers yet
+    expect(screen.getAllByText('None yet')).toHaveLength(2)
   })
 
   test.each([
@@ -313,7 +314,7 @@ describe('interview details', () => {
 
     expect(await screen.findByText('The interview is now completed.')).toBeInTheDocument()
     expect(requests('PATCH')[0].body).toEqual({ status: 'COMPLETED', version: 2 })
-    expect(screen.getByText('Completed interviews cannot be changed.')).toBeInTheDocument()
+    expect(screen.getByText('The time, the interviewers and the status of a completed interview cannot be changed.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancel interview' })).not.toBeInTheDocument()
   })
 
@@ -340,7 +341,7 @@ describe('interview details', () => {
     backend()
     renderApp(`/interviews/${id}`)
 
-    expect(await screen.findByText(/interviews cannot be changed\./)).toBeInTheDocument()
+    expect(await screen.findByText(/cannot be changed\./)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Schedule|Start|Complete|Cancel interview/ })).not.toBeInTheDocument()
   })
 

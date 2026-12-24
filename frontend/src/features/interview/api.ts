@@ -12,6 +12,7 @@ import type {
   InterviewWorkspace,
   InterviewQuery,
   InterviewSummary,
+  ReplaceHiringManagersRequest,
   ReplaceInterviewersRequest,
   TemplateOption,
   UpdateInterviewRequest,
@@ -78,6 +79,19 @@ export function updateInterview(id: number, body: UpdateInterviewRequest): Promi
 /** Replaces the list. New users must be available; those who stay are kept even if they no longer are. */
 export function replaceInterviewers(id: number, body: ReplaceInterviewersRequest): Promise<Interview> {
   return request(`${PATH}/${encodeURIComponent(id)}/interviewers`, { method: 'PUT', body })
+}
+
+/** The users who can be assigned as hiring managers: active, with the HIRING_MANAGER role. Not paged. */
+export function listHiringManagerOptions(signal?: AbortSignal): Promise<InterviewerOption[]> {
+  return request(`${PATH}/hiring-manager-options`, { signal })
+}
+
+/**
+ * Replaces the hiring managers, who read the interview's report; any status but cancelled (409). As for the
+ * interviewers, new users must be available and those who stay are kept.
+ */
+export function replaceHiringManagers(id: number, body: ReplaceHiringManagersRequest): Promise<Interview> {
+  return request(`${PATH}/${encodeURIComponent(id)}/hiring-managers`, { method: 'PUT', body })
 }
 
 /** Interviewers only: the interviews assigned to the caller, scheduled, started or completed. */

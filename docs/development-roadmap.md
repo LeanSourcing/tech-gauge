@@ -745,8 +745,9 @@ Update this section as development progresses.
 | Question marks, screens (Step 40: EVA-10; frontend only) | Done (`2452aa3`); 510 frontend tests passing; checked live on 2026-12-23 (22 of 22) |
 | Competency scores from the question scores, backend (Step 41: EVA-11; migration 019) | Done (`5aabeee`); 963 backend tests passing; checked live on 2026-12-23 (16 of 16) |
 | Competency scores from the question scores, screens (Step 42: EVA-12; frontend only) | Done (`3744e48`); 519 frontend tests; checked live on 2026-12-23 (22 of 22) |
-| Report and hiring managers' access, backend (Step 43: RPT-02, RPT-03; migration 020) | Implemented and reviewed; 994 backend tests passing; commit and live check pending |
-| Report screens, PDF export, final decision (Steps 44-46: RPT-04 to RPT-06) | Planned |
+| Report and hiring managers' access, backend (Step 43: RPT-02, RPT-03; migration 020) | Done (`3cf699e`); 994 backend tests; checked live on 2026-12-24 (27 of 27) |
+| Report screens (Step 44: RPT-04; frontend only) | Implemented and reviewed; 551 frontend tests passing; commit and live check pending |
+| PDF export, final decision (Steps 45-46: RPT-05, RPT-06) | Planned |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.
