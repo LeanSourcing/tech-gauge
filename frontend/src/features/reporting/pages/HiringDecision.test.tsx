@@ -283,11 +283,14 @@ describe('recording the hiring decision', () => {
 
   test('says when the address does not hold a valid ID, without a form', async () => {
     const { requests } = reportBackend(['HIRING_MANAGER'], undefined, (request) =>
-      request.path === '/api/v1/interviews/NaN/report' ? problemResponse(400, 'The request is invalid.') : undefined,
+      request.path === '/api/v1/interviews/NaN/report'
+        ? problemResponse(400, 'The request contains invalid data.', [{ field: 'id', message: 'has an invalid value' }])
+        : undefined,
     )
     renderApp('/reports/abc/decision')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The request is invalid.')
+    // The backend's answer, as checked live on 2026-12-25
+    expect(await screen.findByRole('alert')).toHaveTextContent('The request contains invalid data.')
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     expect(requests.some((request) => request.path === '/api/v1/interviews/NaN/report')).toBe(true)
   })

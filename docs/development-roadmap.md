@@ -452,7 +452,7 @@ The application should show both results clearly.
 
 ## 12. Phase 9 – Reporting
 
-Planned on 2026-12-23 (decisions P1-P9 and tickets RPT-01 to RPT-07 in `backlog.md` under RPT). Steps: 43 the report and the hiring managers' access (backend), 44 the screens, 45 the PDF export, 46 recording the final human hiring decision (backend; decisions H1-H10 of 2026-12-24), 47 its screens. Hiring managers read the reports of the interviews HR assigns them to.
+Planned on 2026-12-23 (decisions P1-P9 and tickets RPT-01 to RPT-07 in `backlog.md` under RPT). Steps: 43 the report and the hiring managers' access (backend), 44 the screens, 45 the PDF export, 46 recording the final human hiring decision (backend; decisions H1-H10 of 2026-12-24), 47 its screens. Hiring managers read the reports of the interviews HR assigns them to. All five steps are done (the last, Step 47, `c900477`, on 2026-12-25): Phase 9 is complete.
 
 ### Goal
 
@@ -749,7 +749,7 @@ Update this section as development progresses.
 | Report screens (Step 44: RPT-04; frontend only) | Done (`c8226dc`); 551 frontend tests; checked live on 2026-12-24 (30 of 30) |
 | PDF export of the report (Step 45: RPT-05; frontend only, the browser's print dialog) | Done (`1362c01`, checked live on 2026-12-24, 15 of 15); a look at the print preview by the developer is recommended |
 | Final hiring decision, backend (Step 46: RPT-06; migration 021) | Done (`fca4797`); 1014 backend tests; checked live on 2026-12-24 (32 of 32) |
-| Final hiring decision, screens (Step 47: RPT-07; frontend only) | Implemented and reviewed, review fixes done; 592 frontend tests passing; commit and live check pending |
+| Final hiring decision, screens (Step 47: RPT-07; frontend only) | Done (`c900477`); 592 frontend tests; checked live on 2026-12-25 (27 of 27) |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.
