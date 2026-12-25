@@ -492,7 +492,7 @@ Provide structured candidate assessment reports.
 
 ## 13. Phase 10 – Audit and Production Readiness
 
-Planned on 2026-12-25 (decisions A1-A10 and tickets AUD-04 to AUD-10 in `backlog.md` under AUD). The audit log first: 48 the foundation (migration 022, the `audit` module, the request ID) with the operations of users, candidates, interviews, evaluation submission and hiring decisions; 49 the technical administrator's catalogue and reads of expected answers; 50 reading the log; 51 its screens. Production readiness follows (AUD-10).
+Planned on 2026-12-25 (decisions A1-A10 and tickets AUD-04 to AUD-10 in `backlog.md` under AUD). The audit log first: 48 the foundation (migration 022, the `audit` module, the request ID) with the operations of users, candidates, interviews, evaluation submission and hiring decisions; 49 the technical administrator's catalogue and reads of expected answers; 50 reading the log; 51 its screens. Production readiness follows (AUD-10), broken down on 2026-12-25: 52 the logging policy and health checks (AUD-11, closing AUD-01); 53 packaging and configuration per environment (AUD-12); 54 backend CI (AUD-13); 55 database roles (AUD-09); 56 an end-to-end test of the workflow (AUD-14); 57 the security review and operations documents (AUD-15).
 
 ### Goal
 
@@ -506,7 +506,7 @@ Security:
 - Review input validation.
 - Review secrets management.
 - Confirm that the database password committed in early Git history (commit `b4b76ae`) has been rotated.
-- Decide whether Claude Code agent definitions (`.claude/agents/`) are committed to the repository.
+- Decide whether Claude Code agent definitions (`.claude/agents/`) are committed to the repository. Settled: both are committed (noted on 2026-12-25).
 - Review authentication integration.
 
 Audit:
@@ -755,7 +755,8 @@ Update this section as development progresses.
 | Audit log foundation (Step 48: AUD-05; migration 022) | Done (`528aa3e`); 1061 backend tests; checked live on 2026-12-25 (26 of 26) |
 | Audit of the catalogue and of workspace reads (Step 49: AUD-06, AUD-02; no migration) | Done (`528aa3e`); 1081 backend tests; checked live on 2026-12-25 (46 of 46) |
 | Reading the audit log (Step 50: AUD-07; no migration) | Done (`d58fe97`); 1094 backend tests; checked live on 2026-12-25 (30 of 30) |
-| Audit screens (Step 51: AUD-08; frontend only) | Implemented and reviewed, review fixes done; 623 frontend tests passing; commit and live check pending |
+| Audit screens (Step 51: AUD-08; frontend only) | Done (`1986467`); 623 frontend tests; checked live on 2026-12-25 (33 of 33) |
+| Logging policy and health checks (Step 52: AUD-11, AUD-01; backend only) | Implemented; review, commit and live check pending |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

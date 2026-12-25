@@ -5,9 +5,13 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import java.sql.SQLException;
 import java.util.List;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -40,6 +44,28 @@ class ApiExceptionHandlerTests {
 
         assertThat(problem.getStatus()).isEqualTo(500);
         assertThat(problem.getDetail()).doesNotContain("ck_secret");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void logsOnlyTheSqlStateAndTheConstraintOfARefusedWrite(CapturedOutput output) {
+        String message = "Failing row contains (7, Ada Lovelace, ada@example.com)";
+        ProblemDetail problem = handler.handleDataIntegrityViolation(new DataIntegrityViolationException(message,
+                new ConstraintViolationException(message, new SQLException(message, "23514"), "ck_candidate_phone")));
+
+        assertThat(problem.getStatus()).isEqualTo(500);
+        assertThat(output.getAll())
+                .contains("The database refused a write: SQL state 23514, constraint ck_candidate_phone")
+                .doesNotContain("Ada Lovelace", "ada@example.com", "Failing row");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void logsNothingForADuplicate(CapturedOutput output) {
+        handler.handleDataIntegrityViolation(new DataIntegrityViolationException("Key (email)=(ada@example.com)",
+                new SQLException("Key (email)=(ada@example.com)", "23505")));
+
+        assertThat(output.getAll()).doesNotContain("ada@example.com");
     }
 
     @Test

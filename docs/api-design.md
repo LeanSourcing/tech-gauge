@@ -559,6 +559,9 @@ Initial authorization matrix:
 | Evaluations | Authorized summary | Create own | No default access | Authorized read |
 | Reports | Any interview's report (Step 43), with the hiring decision (Step 46) | No access (Step 43) | No access | The reports of the interviews they are assigned to (Step 43); records the final hiring decision of those interviews (Step 46) |
 | Users | No default access | No default access | Manage | No default access |
+| Audit log | No access | No access | Read (Step 50) | No access |
+
+Public without login (Step 52, AUD U5, U6): `GET /actuator/health`, `/actuator/health/liveness` (the application itself) and `/actuator/health/readiness` (it can serve requests, including the database: 503 without it). Each answers with `status` only, never details or components, also to technical administrators. No other Actuator endpoint is exposed.
 
 This is an initial proposal. Fine-grained permissions and organizational rules must be finalized before implementation.
 

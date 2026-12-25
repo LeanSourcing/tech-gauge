@@ -4,6 +4,7 @@ import java.net.URI;
 import java.sql.SQLException;
 import java.util.Comparator;
 import java.util.List;
+import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -113,14 +114,30 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler implemen
         return handleConflict(ConflictException.staleVersion());
     }
 
-    /** Covers concurrent inserts that pass the service checks; other violations indicate a defect. */
+    /**
+     * Covers concurrent inserts that pass the service checks; other violations indicate a defect. The database's
+     * message names the refused values, and for a check the whole row, so only the SQL state and the constraint are
+     * logged, without the message or the stack trace (AUD U1).
+     */
     @ExceptionHandler
     ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
-        if (NestedExceptionUtils.getMostSpecificCause(ex) instanceof SQLException sqlException
-                && UNIQUE_VIOLATION.equals(sqlException.getSQLState())) {
+        String sqlState = NestedExceptionUtils.getMostSpecificCause(ex) instanceof SQLException sqlException
+                ? sqlException.getSQLState()
+                : null;
+        if (UNIQUE_VIOLATION.equals(sqlState)) {
             return problem(HttpStatus.CONFLICT, "A record with the same unique value already exists.");
         }
-        return handleUnexpected(ex);
+        log.error("The database refused a write: SQL state {}, constraint {}", sqlState, constraintName(ex));
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.");
+    }
+
+    private static String constraintName(Throwable ex) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConstraintViolationException violation) {
+                return violation.getConstraintName();
+            }
+        }
+        return null;
     }
 
     @ExceptionHandler

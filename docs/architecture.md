@@ -478,11 +478,20 @@ Avoid unnecessarily large transactions.
 
 Use Spring Boot Actuator for health and operational endpoints.
 
+Since Step 52 (AUD U5, U6) Actuator exposes health only, without login and without details or components: `/actuator/health`, `/actuator/health/liveness` (the application itself) and `/actuator/health/readiness` (`readinessState` and `db`). Without its database the application is alive but not ready (503), so an orchestrator stops sending it requests instead of restarting it.
+
 Logging should:
 - Use structured, meaningful messages.
 - Include correlation information where practical. Since Step 48 every log line carries the request's ID (`logging.pattern.level`, from the logging context set by `RequestIdFilter`), which is also returned in `X-Request-Id` and stored with audit entries.
 - Avoid logging passwords, tokens or confidential candidate data.
 - Include sufficient context for troubleshooting.
+
+Logging policy (Step 52, AUD U1-U4):
+- Allowed in log lines: IDs, codes, counts and the request ID. Never: names, email addresses, phone numbers, notes, feedback, reasons, passwords, tokens or question content. Our own exceptions' messages follow the same rule (CAN C5).
+- A write the database refuses: `ApiExceptionHandler` logs the SQL state and the constraint's name only, without the message or the stack trace, because PostgreSQL's message names the refused values (for a check constraint, the whole row). A duplicate returned as 409 is not logged. Hibernate's own line for such errors is off (`logging.level.org.hibernate.orm.jdbc.error=OFF`; the category of `SqlExceptionHelper` in Hibernate 7).
+- Other unexpected errors keep their stack trace, which troubleshooting needs; messages of other libraries cannot be fully controlled.
+- The database server's own log can still contain refused values; that is a matter for its configuration in operation (Step 57).
+- Failed logins stay at INFO with the user's ID (an unknown email without the address).
 
 Metrics and distributed tracing can be added when deployment and operational requirements are known.
 

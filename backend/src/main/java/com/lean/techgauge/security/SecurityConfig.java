@@ -34,6 +34,9 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_PATHS = {
             "/actuator/health",
+            // Liveness and readiness (AUD U5), without details
+            "/actuator/health/liveness",
+            "/actuator/health/readiness",
             RefreshTokenCookie.PATH + "/login",
             RefreshTokenCookie.PATH + "/refresh",
             RefreshTokenCookie.PATH + "/logout",
