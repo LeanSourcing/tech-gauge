@@ -294,23 +294,33 @@ describe('question details', () => {
   })
 })
 
+/**
+ * Puts the text into a field in one step, as a paste. Typing it key by key makes this form's tests take about as long
+ * as the 5 second test timeout, so they fail whenever the machine is busy.
+ */
+async function enter(user: ReturnType<typeof renderApp>['user'], field: HTMLElement, text: string) {
+  await user.click(field)
+  await user.paste(text)
+}
+
 /** Fills every required field of a new question with valid values. */
 async function fillRequired(user: ReturnType<typeof renderApp>['user']) {
-  await user.type(await screen.findByLabelText('Title'), '  Garbage collection  ')
+  await enter(user, await screen.findByLabelText('Title'), '  Garbage collection  ')
   await waitFor(() => expect(screen.getByLabelText('Competency')).toBeEnabled())
   await user.selectOptions(screen.getByLabelText('Competency'), 'Java and JVM (Backend)')
   await user.selectOptions(screen.getByLabelText('Question type'), 'Theoretical')
   await user.selectOptions(screen.getByLabelText('Difficulty'), 'Advanced')
-  await user.type(screen.getByLabelText('Estimated duration (minutes)'), '10')
+  await enter(user, screen.getByLabelText('Estimated duration (minutes)'), '10')
   await user.click(await screen.findByRole('checkbox', { name: 'Senior' }))
-  await user.type(screen.getByLabelText('Question text'), 'How does G1 work?')
-  await user.type(screen.getByLabelText('Expected answer'), 'Regions.')
+  await enter(user, screen.getByLabelText('Question text'), 'How does G1 work?')
+  await enter(user, screen.getByLabelText('Expected answer'), 'Regions.')
   for (const label of ['Score 1 (lowest)', 'Score 2', 'Score 3', 'Score 4', 'Score 5 (highest)']) {
-    await user.type(screen.getByLabelText(label), `${label} answer`)
+    await enter(user, screen.getByLabelText(label), `${label} answer`)
   }
 }
 
-describe('new question', () => {
+// These tests fill a long form, so they get more time than the default 5 seconds, which a busy machine can exceed.
+describe('new question', { timeout: 15_000 }, () => {
   test('creates a draft with every field and opens it', async () => {
     const { requests } = backend()
     const { user } = renderApp('/questions/new')
@@ -319,10 +329,10 @@ describe('new question', () => {
     expect(screen.queryByRole('checkbox', { name: /Junior/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('option', { name: /Database Design/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('checkbox', { name: 'Lead' }))
-    await user.type(screen.getByLabelText('Tags (optional)'), 'JVM, gc jvm')
-    await user.type(screen.getByLabelText('Practical scenario (optional)'), 'A service pauses.')
+    await enter(user, screen.getByLabelText('Tags (optional)'), 'JVM, gc jvm')
+    await enter(user, screen.getByLabelText('Practical scenario (optional)'), 'A service pauses.')
     await user.click(screen.getByRole('button', { name: 'Add follow-up question' }))
-    await user.type(screen.getByLabelText('Follow-up question 1'), 'And ZGC?')
+    await enter(user, screen.getByLabelText('Follow-up question 1'), 'And ZGC?')
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The question has been created as a draft, version 1.'))
@@ -382,9 +392,9 @@ describe('new question', () => {
 
     await fillRequired(user)
     await user.click(screen.getByRole('button', { name: 'Add follow-up question' }))
-    await user.type(screen.getByLabelText('Follow-up question 1'), 'First')
+    await enter(user, screen.getByLabelText('Follow-up question 1'), 'First')
     await user.click(screen.getByRole('button', { name: 'Add follow-up question' }))
-    await user.type(screen.getByLabelText('Follow-up question 2'), 'Second')
+    await enter(user, screen.getByLabelText('Follow-up question 2'), 'Second')
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
     const senior = screen.getByRole('checkbox', { name: 'Senior' })
