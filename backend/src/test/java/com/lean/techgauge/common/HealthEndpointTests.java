@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lean.techgauge.TestcontainersConfiguration;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,9 +47,20 @@ class HealthEndpointTests {
 
     @ParameterizedTest
     @ValueSource(strings = {"/actuator/env", "/actuator/beans", "/actuator/info", "/actuator/metrics",
-            "/actuator/loggers", "/actuator/configprops", "/actuator/heapdump"})
+            "/actuator/loggers", "/actuator/configprops", "/actuator/heapdump", "/actuator/health/liveness/x"})
     void exposesNoOtherEndpoint(String path) throws Exception {
         mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
         mockMvc.perform(get(path).with(user("1").roles("TECHNICAL_ADMIN"))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theEndpointListNeedsALoginAndNamesOnlyHealth() throws Exception {
+        mockMvc.perform(get("/actuator")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator").with(user("1").roles("TECHNICAL_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._links.length()").value(3))
+                .andExpect(jsonPath("$._links.self").exists())
+                .andExpect(jsonPath("$._links.health").exists())
+                .andExpect(jsonPath("$._links['health-path']").exists());
     }
 }

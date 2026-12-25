@@ -217,7 +217,7 @@ Status: planned on 2026-12-21; decisions C1-C9 approved by the developer on 2026
 | CAN-07 | Candidate screens: list, details, create, edit; navigation for HR. The profile reference is shown as a link only when it starts with `http://` or `https://` (never a `javascript:` or other link; review of Step 23) | Medium | 🟢 Done (Step 25, `9e98694`) | CAN-04 |
 | CAN-08 | Application screens: add, edit, change status on the candidate details page | Medium | 🟢 Done (Step 26, `6de5dac`) | CAN-07 |
 | CAN-D | Deletion or anonymisation of candidates once the retention period is decided (Q-09) | High | ⚪ Deferred | Q-09 |
-| AUD-01 | Keep personal data out of logs when the database refuses a write: log only the SQL state and the constraint name for integrity violations (`ApiExceptionHandler`), and keep Hibernate's SQL warning from logging key values (review of Step 23) | High | Implemented with AUD-11 (Step 52); review, commit and live check pending | CAN-05 |
+| AUD-01 | Keep personal data out of logs when the database refuses a write: log only the SQL state and the constraint name for integrity violations (`ApiExceptionHandler`), and keep Hibernate's SQL warning from logging key values (review of Step 23) | High | Implemented with AUD-11 (Step 52), reviewed; commit and live check pending | CAN-05 |
 | AUD-02 | Log interviewers' reads of expected answers and rubrics (`GET /interviews/{id}/workspace`): who, which interview, when; without the content (review of Step 28) | Medium | ✅ Done with AUD-06 (Step 49, `528aa3e`, checked live on 2026-12-25) | INT-07 |
 | AUD-03 | An audit entry for each recorded hiring decision (who, which interview, the decision, when; the reason stays in `hiring_decision`), and an audited way to correct a decision (RPT H4, H10; review of Step 46). Until then `decided_by` and `decided_at` hold who and when, and the application log has the decision without the reason | Medium | ⚪ Deferred (AUD) | RPT-06 |
 
@@ -814,7 +814,7 @@ Step 52: production readiness broken down on 2026-12-25 (AUD-10 into AUD-11 to A
 | AUD-08 | Audit screens for technical administrators | Medium | ✅ Done (Step 51, `1986467`, checked live on 2026-12-25) | AUD-07 |
 | AUD-09 | Production: a database role without UPDATE and DELETE on `audit_log` for the application (A9); Liquibase as the schema's owner | Medium | ⚪ Planned (Step 55) | AUD-12 |
 | AUD-10 | Production readiness: the logging policy (AUD-01), security review, health checks, configuration per environment, Docker and CI, end-to-end tests, backup and recovery documentation | Critical | Broken down on 2026-12-25 into AUD-11 to AUD-15 with AUD-09 (Steps 52-57) | AUD-08 |
-| AUD-11 | The logging policy (AUD-01) and health checks: refused writes logged by constraint only, liveness and readiness, nothing else of Actuator (U1-U10) | High | Implemented (Step 52); review, commit and live check pending | AUD-10 |
+| AUD-11 | The logging policy (AUD-01) and health checks: refused writes logged by constraint only, liveness and readiness, nothing else of Actuator (U1-U10) | High | Implemented (Step 52), reviewed and fixed; live check pending; `b5fa424` needs a follow-up commit (`application.properties`) | AUD-10 |
 | AUD-12 | Packaging and configuration per environment: the backend image, how the frontend is served (to be decided), a production-like Compose stack, the required environment variables, running behind a proxy | High | ⚪ Planned (Step 53) | AUD-11 |
 | AUD-13 | Backend CI: a GitHub Actions workflow with the Gradle build and Testcontainers; the images built | High | ⚪ Planned (Step 54) | AUD-12 |
 | AUD-14 | An end-to-end test of the workflow through the API (HR, interviewers, the report, the hiring decision, the audit entries); browser tests would need a dependency and approval | Medium | ⚪ Planned (Step 56) | AUD-11 |
@@ -1618,6 +1618,22 @@ Ticket breakdown happens when the chapter is the next to start.
     - The page's first request (`sort=occurredAt`, page 0, size 20): newest first, all 11. The page's own text functions (`types.ts`, run with Node on the backend's answer): every action with its label; the check users by name; the level and the role linked, the candidate and the interview plain; "Competencies added: 1, 2" then "Reordered"; "Changed: phone, internal notes"; "From active to inactive"; "Interviewers added: ..."; "From DRAFT to SCHEDULED"; the workspace without details; "Code: ICHECK_SCREEN"; no email, phone number or notes.
     - The page's filter requests: one user's entries, one record's history, an action, a record type, oldest first, today as the browser's day (all 11) and tomorrow (none), the third page of five. HR and an interviewer asking anyway get 403; reading recorded nothing.
     - Not checked live: the page in a browser (the clicks, focus and layout; covered by the component tests). A look by the developer is recommended, after a few changes so that the log has entries.
+- Step 52 (the logging policy and health checks, AUD-11 with AUD-01), implemented on 2026-12-25; reviewed (APPROVED WITH COMMENTS, fixed below); not yet checked live. U1-U10 as approved (decisions under AUD). Backend only, no migration, no new dependency.
+  - Changed: `ApiExceptionHandler` (refused writes logged by SQL state and constraint only), `application.properties` (Hibernate's `org.hibernate.orm.jdbc.error` off; Actuator health only, without details or components, liveness and readiness with `db`), `SecurityConfig` (the two checks public).
+  - Tests: `CandidateLoggingTests` (a check constraint added for the test refuses a new candidate through the API: the log has the constraint and SQL state, not the name, email, phone or notes), `ApiExceptionHandlerTests` (2: the line, nothing for a duplicate), `HealthEndpointTests` (12), `ReadinessWithoutDatabaseTests` (its own context and database container, stopped: ready 503, live 200).
+  - Found while testing: the planned category `org.hibernate.engine.jdbc.spi.SqlExceptionHelper` silenced nothing; Hibernate 7.4 logs under `org.hibernate.orm.jdbc.error`, and its warning held the whole refused row ("Failing row contains (..., Ada Lovelace, ada.secret@example.com, +44 7777 000111, ..., Confidential note about Ada., ...)"). The test failed until the category was corrected.
+  - `gradlew build` passing with 1110 backend tests (1094 before; 16 more).
+  - Failure checks, each restored and checked with `cmp` (10), 8 caught: the refused write logged with its exception (2 failing), Hibernate's line not off (1), the constraint not named (2), a duplicate logged with its message (1), components shown (4), every endpoint exposed (6), readiness without the database (1), readiness not public (1). Not caught, both without effect: `show-details=always` changes nothing while components are hidden (kept as a second guard); without `probes.enabled=true` liveness and readiness still exist, because Spring Boot 4 enables them by default (kept, so that they do not depend on the default).
+  - Review (techgauge-reviewer, 2026-12-25): APPROVED WITH COMMENTS, no High findings; the working tree confirmed as the intended state. Fixed:
+    - M1 a refused write without Hibernate's exception logs `constraint null`: a known limit in `architecture.md` §13 (no main code uses `JdbcTemplate`), with a test that the SQL state is logged and the values are not.
+    - M2 the Hibernate category off everywhere: its effect outside requests written in §13.
+    - M3 other database errors still log the database's message: accepted, written in §13.
+    - L4 the endpoint list `/actuator`: a test (401 without login; for a technical administrator only `self`, `health` and `health-path`), and a path under liveness among the hidden ones.
+    - L5 the duplicate test now expects no log line at all.
+    - L7 Q-04 resolved and roadmap change 5 updated.
+    - L6 (the public paths are exact) needed no change.
+    - Tests 1110 → 1113; two more failure checks, both caught: a duplicate logged with any line, and `info` exposed (the endpoint list and the info path both failing).
+  - Note: the developer's commit `b5fa424` of 19:25 was made while the failure checks ran and took `application.properties` with the check "readiness without the database" in place (`management.endpoint.health.group.readiness.include=readinessState`, without `db`). The working tree was restored and is correct; that line is the only difference from the commit and needs a follow-up commit.
 
 ## 4. Current work
 
@@ -1646,7 +1662,7 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 2. Section 18: change "Root Git repository | In progress / verify" to done (repository exists with pushed history).
 3. Phase 3: split into Steps 1-3 backend (seniority, competencies, roles) and add the lookup contracts as an explicit task.
 4. Phase 3 backend tasks: add the approved engineering role rules (weights, scores, version check).
-5. Phase 10: add database password rotation and a `.claude/agents` commit policy.
+5. Phase 10: add database password rotation and a `.claude/agents` commit policy. The commit policy is settled (Q-04, 2026-12-25); the rotation is still to be confirmed by the developer.
 6. Section 16 timeline: added a "User management" row marked "To be estimated"; no estimate has been agreed yet.
 7. Section 18 (2026-12-18): engineering roles row set to "Backend done, commit f2f16c9, 267 tests passing"; competencies row now names commit f42240c.
 8. Step 4 (2026-12-18): Section 18 gained a question bank row after the engineering roles row. Design documents updated to match the implementation: `database-design.md` §6.1-6.3 (`current_version_number` instead of `current_version_id`, `created_by` deferred to user management, five rubric columns, follow-up table, status transitions) and `api-design.md` §5.6 (rules, `seniorityLevelId` filter, operations) and §5.3 (`displayOrder` in seniority level references).
@@ -1659,7 +1675,7 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 - Q-01: Resolved on 2026-12-18: no external identity provider. TechGauge manages its own accounts with email and password, and issues JWT access tokens and refresh tokens (SEC section). SSO can replace the login later (D16).
 - Q-02: Resolved on 2026-12-19: React Router 8 (FRN-01 D1); hand-written API types for now, generated types reconsidered for FRN-04 (D3).
 - Q-03: Resolved on 2026-12-18: the exposed password is for local development only; accepted risk (DBI-04).
-- Q-04: Should `.claude/agents/*` be committed? (the reviewer agent already is)
+- Q-04: Resolved on 2026-12-25: yes, both agent definitions (`.claude/agents/`) are committed.
 - Q-05: Adopt JSpecify `@NullMarked` package-wide? (optional, low)
 - Q-06: Resolved on 2026-12-18: yes, a user has one to four application roles.
 - Q-07: Resolved on 2026-12-18: Step 2 authorized, implemented and approved.

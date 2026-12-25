@@ -489,7 +489,8 @@ Logging should:
 Logging policy (Step 52, AUD U1-U4):
 - Allowed in log lines: IDs, codes, counts and the request ID. Never: names, email addresses, phone numbers, notes, feedback, reasons, passwords, tokens or question content. Our own exceptions' messages follow the same rule (CAN C5).
 - A write the database refuses: `ApiExceptionHandler` logs the SQL state and the constraint's name only, without the message or the stack trace, because PostgreSQL's message names the refused values (for a check constraint, the whole row). A duplicate returned as 409 is not logged. Hibernate's own line for such errors is off (`logging.level.org.hibernate.orm.jdbc.error=OFF`; the category of `SqlExceptionHelper` in Hibernate 7).
-- Other unexpected errors keep their stack trace, which troubleshooting needs; messages of other libraries cannot be fully controlled.
+- Other unexpected errors keep their stack trace, which troubleshooting needs; messages of other libraries cannot be fully controlled. Other database errors (a failed commit, a serialization failure, a JPA system error) therefore still log the database's message; none is known to contain personal data.
+- Known limits: the constraint's name comes from Hibernate, so a refused write that does not pass through Hibernate (for example from `JdbcTemplate`, unused in the main code today) logs `constraint null`; the PostgreSQL driver could name it, if such a path appears. The Hibernate category is off everywhere, also for connection errors and outside requests (startup, scheduled jobs); in requests our handler logs those with the stack trace, and outside requests whoever calls (for example Spring's scheduler) logs the exception.
 - The database server's own log can still contain refused values; that is a matter for its configuration in operation (Step 57).
 - Failed logins stay at INFO with the user's ID (an unknown email without the address).
 

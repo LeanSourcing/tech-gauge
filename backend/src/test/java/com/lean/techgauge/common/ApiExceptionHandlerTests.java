@@ -65,7 +65,20 @@ class ApiExceptionHandlerTests {
         handler.handleDataIntegrityViolation(new DataIntegrityViolationException("Key (email)=(ada@example.com)",
                 new SQLException("Key (email)=(ada@example.com)", "23505")));
 
-        assertThat(output.getAll()).doesNotContain("ada@example.com");
+        assertThat(output.getAll()).isEmpty();
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void logsTheSqlStateWithoutAConstraintWhenHibernateDidNotNameIt(CapturedOutput output) {
+        String message = "Failing row contains (7, Ada Lovelace, ada@example.com)";
+        ProblemDetail problem = handler.handleDataIntegrityViolation(
+                new DataIntegrityViolationException(message, new SQLException(message, "23514")));
+
+        assertThat(problem.getStatus()).isEqualTo(500);
+        assertThat(output.getAll())
+                .contains("The database refused a write: SQL state 23514, constraint null")
+                .doesNotContain("Ada Lovelace", "ada@example.com", "Failing row");
     }
 
     @Test
