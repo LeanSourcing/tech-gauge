@@ -22,6 +22,8 @@ export const NAVIGATION: readonly NavigationItem[] = [
   { to: '/my-interviews', label: 'My interviews', roles: ['INTERVIEWER'] },
   // The reports of the interviews HR assigned them to; HR opens a report from the interview (RPT P5)
   { to: '/reports', label: 'Reports', roles: ['HIRING_MANAGER'] },
+  // Who did what and when; no personal data or content (AUD O1)
+  { to: '/audit-log', label: 'Audit log', roles: ['TECHNICAL_ADMIN'] },
 ]
 
 export function navigationFor(

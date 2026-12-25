@@ -3,9 +3,10 @@ import type { Location } from 'react-router'
 import { describe, expect, test } from 'vitest'
 import type { ApplicationRole } from '../../auth/types'
 import { jsonResponse, problemResponse, staleVersionResponse } from '../../../test/fetchStub'
+import { startOfDay } from '../../../shared/format/date'
 import { page } from '../../../test/fixtures'
 import { renderApp } from '../../../test/renderApp'
-import { isDay, schedulingIssues, startOfDay } from '../types'
+import { schedulingIssues } from '../types'
 import {
   backend,
   CANCELLED,
@@ -404,8 +405,4 @@ describe('scheduling issues', () => {
     expect(schedulingIssues({ scheduledAt: '2026-12-22T12:00:00.001Z', interviewers: [JONAS] }, now)).toEqual([])
   })
 
-  test('reads only days that Date keeps as they are', () => {
-    expect(['2026-12-22', '2028-02-29', '1900-01-01', '9998-12-31'].every(isDay)).toBe(true)
-    expect(['2026-02-29', '2026-13-01', '0099-01-01', '1899-12-31', '9999-12-31', '2026-1-01', ''].some(isDay)).toBe(false)
-  })
 })

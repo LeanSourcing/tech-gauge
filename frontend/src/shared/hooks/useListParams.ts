@@ -50,6 +50,11 @@ export function useListParams<F extends FilterValues>(allowed: F, textFilters: r
     update({ [name]: value || null, page: null })
   }
 
+  /** Changes several filters together, empty values removing them, and returns to the first page. */
+  function setFilters(changes: Partial<Record<keyof F & string, string>>) {
+    update({ ...Object.fromEntries(Object.entries(changes).map(([name, value]) => [name, value || null])), page: null })
+  }
+
   /** The text typed in the box of the search (`search`) or of a text filter. */
   function textInput(name: 'search' | (keyof F & string)): string {
     return inputs[name] ?? ''
@@ -79,6 +84,7 @@ export function useListParams<F extends FilterValues>(allowed: F, textFilters: r
     textInput,
     setTextInput,
     filter,
+    setFilters,
     submitSearch,
     goToPage,
   }

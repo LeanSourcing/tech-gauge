@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router'
+import { AuditLogPage } from '../features/audit/pages/AuditLogPage'
 import { ChangePasswordPage } from '../features/auth/pages/ChangePasswordPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { APPLICATION_ROLES } from '../features/auth/types'
@@ -99,6 +100,7 @@ export function AppRoutes() {
             <Route path="interview-templates/:id/edit" element={<InterviewTemplateEditPage />} />
             <Route path="interview-templates/:id/competencies" element={<TemplateCompetenciesPage />} />
             <Route path="interview-templates/:id/questions" element={<TemplateQuestionsPage />} />
+            <Route path="audit-log" element={<AuditLogPage />} />
           </Route>
           {/* Candidates contain personal data: HR only (CAN C4) */}
           <Route element={<RequireRole roles={['HR']} />}>

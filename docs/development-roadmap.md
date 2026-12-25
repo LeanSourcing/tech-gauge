@@ -754,7 +754,8 @@ Update this section as development progresses.
 | Final hiring decision, screens (Step 47: RPT-07; frontend only) | Done (`c900477`); 592 frontend tests; checked live on 2026-12-25 (27 of 27) |
 | Audit log foundation (Step 48: AUD-05; migration 022) | Done (`528aa3e`); 1061 backend tests; checked live on 2026-12-25 (26 of 26) |
 | Audit of the catalogue and of workspace reads (Step 49: AUD-06, AUD-02; no migration) | Done (`528aa3e`); 1081 backend tests; checked live on 2026-12-25 (46 of 46) |
-| Reading the audit log (Step 50: AUD-07; no migration) | Implemented and reviewed, review fixes done; 1094 backend tests passing; commit and live check pending |
+| Reading the audit log (Step 50: AUD-07; no migration) | Done (`d58fe97`); 1094 backend tests; checked live on 2026-12-25 (30 of 30) |
+| Audit screens (Step 51: AUD-08; frontend only) | Implemented and reviewed, review fixes done; 623 frontend tests passing; commit and live check pending |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

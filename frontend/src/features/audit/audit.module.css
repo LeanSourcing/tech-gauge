@@ -1,0 +1,46 @@
+.filterNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+/* A filter set from a row: as small as a link, so that the table stays readable */
+.rowFilter {
+  display: inline;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  color: var(--color-primary);
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+button.rowFilter:hover:not(:disabled) {
+  border: none;
+  color: var(--color-primary-hover);
+  background: none;
+}
+
+.small {
+  font-size: 0.875em;
+}
+
+.details {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.requestId {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8em;
+  word-break: break-all;
+}

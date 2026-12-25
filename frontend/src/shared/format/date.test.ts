@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formatDate, formatDateTime, formatDayOf } from './date'
+import { formatDate, formatDateTime, formatDayOf, isDay, startOfDay } from './date'
 
 describe('formatDateTime', () => {
   test("shows a backend instant in the browser's language and time zone, with date and time", () => {
@@ -30,5 +30,28 @@ describe('formatDayOf', () => {
     expect(formatDayOf(value)).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value)))
     expect(formatDayOf(value)).toMatch(/18/)
     expect(formatDayOf(value)).not.toMatch(/12:00|:/)
+  })
+})
+
+describe('isDay', () => {
+  test('accepts real calendar days of four-digit years only', () => {
+    expect(['2026-12-22', '2028-02-29', '1900-01-01', '9998-12-31'].every(isDay)).toBe(true)
+    expect(['2026-02-29', '2026-13-01', '0099-01-01', '1899-12-31', '9999-12-31', '2026-1-01', '', 'yesterday'].some(isDay)).toBe(false)
+  })
+})
+
+describe('startOfDay', () => {
+  test("gives the start of the day in the browser's time zone, or of a later day", () => {
+    expect(startOfDay('2026-12-25')).toBe(new Date(2026, 11, 25).toISOString())
+    expect(startOfDay('2026-12-31', 1)).toBe(new Date(2027, 0, 1).toISOString())
+    // Local midnight of each day, also on days when the clock changes
+    for (const day of ['2026-03-29', '2026-10-25', '2026-03-08', '2026-11-01']) {
+      const start = new Date(startOfDay(day))
+      expect([start.getFullYear(), start.getMonth() + 1, start.getDate(), start.getHours(), start.getMinutes()]).toEqual([
+        ...day.split('-').map(Number),
+        0,
+        0,
+      ])
+    }
   })
 })

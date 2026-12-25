@@ -55,3 +55,15 @@ describe('useListParams text filters', () => {
     expect(result.current.list.textInput('tag')).toBe('')
   })
 })
+
+describe('useListParams setFilters', () => {
+  test('sets and removes several filters at once, on the first page', () => {
+    const { result } = render('/?page=2&status=ACTIVE&search=gc')
+
+    act(() => result.current.list.setFilters({ status: 'DRAFT', tag: 'jvm' }))
+    expect(result.current.address).toBe('status=DRAFT&search=gc&tag=jvm')
+
+    act(() => result.current.list.setFilters({ status: '', tag: '' }))
+    expect(result.current.address).toBe('search=gc')
+  })
+})

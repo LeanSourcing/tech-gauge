@@ -357,6 +357,7 @@ frontend/src/
 │   ├── engineeringrole/
 │   ├── questionbank/
 │   ├── template/
+│   ├── audit/              # the audit log for technical administrators (Step 51)
 │   └── user/
 │       (each: api.ts, types.ts, hooks, components/, pages/, tests next to the code)
 └── test/                   # test setup, render helpers, fetch stubs
