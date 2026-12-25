@@ -468,19 +468,18 @@ The final hiring decision (Step 46, RPT decisions H1-H10 in `backlog.md`):
 
 ```text
 GET /api/v1/audit-logs
-GET /api/v1/audit-logs/{auditLogId}
+GET /api/v1/audit-logs/{id}
 ```
 
 Access should be restricted to authorized administrators.
 
-Not implemented yet: the endpoints follow in Step 50 (Phase 10, decisions A1-A10 in `backlog.md` under AUD). Since Step 48 the entries are recorded: actor, action, entity type and ID, time, request ID and details (IDs, codes and the names of changed fields, never personal data); see `database-design.md` §11.1 for the operations recorded.
+Implemented in Step 50 (AUD-07, decisions N1-N10 in `backlog.md` under AUD); the entries are recorded since Steps 48 and 49 (see `database-design.md` §11.1 for the operations recorded).
 
-Support filtering by:
-- Actor.
-- Action.
-- Entity type.
-- Entity ID.
-- Date range.
+- `@TechnicalAdminOnly`: 401 without a token, 403 for every other role. Read only: no endpoint changes or deletes an entry. Reading the log is not itself recorded.
+- `GET /audit-logs`: paginated, newest first (`occurredAt`, the only sort field; `direction=ASC` for oldest first). Optional filters, combined: `actorUserId`, `action` and `entityType` (the codes of `AuditAction` and `AuditEntity`, listed in the OpenAPI description), `entityId` (only with `entityType`, since IDs repeat across tables), `from` (inclusive) and `to` (exclusive), as instants with a time zone offset. 400 for `to` not after `from`, `entityId` without `entityType`, an unknown code or a malformed time, and another sort field.
+- `GET /audit-logs/{id}`: one entry; 404 "Audit entry {id} was not found.".
+- An entry: `id`, `occurredAt`, `actor` (`id`, `firstName`, `lastName`; no email; null when the application itself acted, such as the first administrator created at startup; deactivated users are still named), `action`, `entityType`, `entityId`, `requestId` (null outside a request), `details` (a JSON object of IDs, codes and the names of changed fields, never values; null without details). The record an entry is about is given by type and ID only, not by name.
+- A page takes at most three queries (the page, its count, the actors); one entry at most two.
 
 ## 6. Request and Response DTOs
 

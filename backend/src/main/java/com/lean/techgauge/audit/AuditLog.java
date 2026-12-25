@@ -66,4 +66,32 @@ class AuditLog {
     Long getId() {
         return id;
     }
+
+    Instant getOccurredAt() {
+        return occurredAt;
+    }
+
+    Long getActorUserId() {
+        return actorUserId;
+    }
+
+    AuditAction getAction() {
+        return action;
+    }
+
+    AuditEntity getEntityType() {
+        return entityType;
+    }
+
+    Long getEntityId() {
+        return entityId;
+    }
+
+    String getRequestId() {
+        return requestId;
+    }
+
+    String getDetails() {
+        return details;
+    }
 }

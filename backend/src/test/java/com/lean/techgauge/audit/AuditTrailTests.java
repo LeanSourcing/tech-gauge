@@ -114,9 +114,9 @@ class AuditTrailTests {
 
     @Test
     void offersNoWayToChangeOrDeleteEntries() {
-        // Append only (AUD A9): the repository has nothing but save
+        // Append only (AUD A9): the repository saves and, since Step 50 (N8), reads; nothing else
         assertThat(Arrays.stream(AuditLogRepository.class.getMethods()).map(Method::getName))
-                .containsExactly("save");
+                .containsExactlyInAnyOrder("save", "findById", "search");
     }
 
     @Test
