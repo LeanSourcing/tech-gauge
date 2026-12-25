@@ -5,7 +5,7 @@ import { useAsync } from '../../../shared/hooks/useAsync'
 import { useListParams } from '../../../shared/hooks/useListParams'
 import styles from '../../../shared/styles/pages.module.css'
 import { listReports } from '../api'
-import { submittedText, type ReportQuery } from '../types'
+import { HIRING_DECISION_LABELS, submittedText, type ReportQuery } from '../types'
 
 const FILTERS = { direction: ['ASC'] } as const
 
@@ -51,6 +51,7 @@ export function ReportListPage() {
                 <th scope="col">Engineering role</th>
                 <th scope="col">Template</th>
                 <th scope="col">Evaluations</th>
+                <th scope="col">Decision</th>
               </tr>
             </thead>
             <tbody>
@@ -68,6 +69,7 @@ export function ReportListPage() {
                   </td>
                   <td>{report.templateName}</td>
                   <td>{submittedText(report)}</td>
+                  <td>{report.hiringDecision ? HIRING_DECISION_LABELS[report.hiringDecision] : <span className={styles.muted}>Not decided</span>}</td>
                 </tr>
               ))}
             </tbody>

@@ -23,6 +23,7 @@ import { InterviewEditPage } from '../features/interview/pages/InterviewEditPage
 import { InterviewersPage } from '../features/interview/pages/InterviewersPage'
 import { HiringManagersPage } from '../features/interview/pages/HiringManagersPage'
 import { ReportListPage } from '../features/reporting/pages/ReportListPage'
+import { RecordDecisionPage } from '../features/reporting/pages/RecordDecisionPage'
 import { ReportPage } from '../features/reporting/pages/ReportPage'
 import { InterviewWorkspacePage } from '../features/interview/pages/InterviewWorkspacePage'
 import { MyInterviewsPage } from '../features/interview/pages/MyInterviewsPage'
@@ -128,6 +129,8 @@ export function AppRoutes() {
           {/* The hiring manager's own reports; HR reaches a report from the interview */}
           <Route element={<RequireRole roles={['HIRING_MANAGER']} />}>
             <Route path="reports" element={<ReportListPage />} />
+            {/* Recording the final hiring decision: the backend lets only the interview's hiring managers (RPT H2) */}
+            <Route path="reports/:id/decision" element={<RecordDecisionPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

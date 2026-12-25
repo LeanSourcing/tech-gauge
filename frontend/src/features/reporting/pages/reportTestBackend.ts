@@ -1,7 +1,7 @@
 import type { ApplicationRole } from '../../auth/types'
 import { jsonResponse, problemResponse, stubFetch, type RecordedRequest } from '../../../test/fetchStub'
 import { tokens } from '../../../test/fixtures'
-import type { InterviewReport, ReportEvaluation, ReportSummary } from '../types'
+import type { HiringDecision, InterviewReport, ReportEvaluation, ReportSummary } from '../types'
 
 /** Test support for the report pages: a report like the seeded completed interview, and the backend's access rules. */
 
@@ -10,6 +10,8 @@ export const PROVISIONAL = 502
 export const UNSUBMITTED = 503
 export const RUNNING = 504
 export const OTHERS = 505
+/** Completed, assigned, and already decided by another hiring manager. */
+export const DECIDED = 506
 
 const JAVA = 193
 const SPRING = 196
@@ -89,6 +91,19 @@ export function report(interviewId = COMPLETED): InterviewReport {
         overallScore: 4.05,
       }),
     ],
+    hiringDecision: null,
+    canRecordDecision: false,
+  }
+}
+
+/** A decision recorded by another hiring manager, with a reason over two lines. */
+export function decision(overrides: Partial<HiringDecision> = {}): HiringDecision {
+  return {
+    decision: 'NO_HIRE',
+    reason: 'Spring knowledge below the level needed.\nThe mandatory threshold is not met.',
+    decidedBy: { id: 52, firstName: 'Otto', lastName: 'Brandt' },
+    decidedAt: '2026-12-21T14:05:00Z',
+    ...overrides,
   }
 }
 
@@ -118,11 +133,12 @@ function reports(): Map<number, InterviewReport> {
       },
     ],
     [OTHERS, report(OTHERS)],
+    [DECIDED, { ...report(DECIDED), hiringDecision: decision() }],
   ])
 }
 
 /** The hiring manager's assignments: every report but `OTHERS`, and the interview that is still running. */
-const ASSIGNED = [COMPLETED, PROVISIONAL, UNSUBMITTED, RUNNING]
+const ASSIGNED = [COMPLETED, PROVISIONAL, UNSUBMITTED, RUNNING, DECIDED]
 
 /** `count` reports for the list, a day apart, the newest first. */
 export function summaries(count = 3): ReportSummary[] {
@@ -134,19 +150,21 @@ export function summaries(count = 3): ReportSummary[] {
     scheduledAt: new Date(Date.UTC(2026, 11, 20 - index, 9)).toISOString(),
     interviewers: 2,
     submittedEvaluations: index === 0 ? 1 : 2,
+    hiringDecision: index === 0 ? null : index === 1 ? 'HIRE' : 'NO_HIRE',
   }))
 }
 
 /**
  * An in-memory backend with `ReportService`'s rules: HR reads any report, a hiring manager those they are assigned
  * to and gets 404 for the others, also before completion; an interview that is not completed gives 409. Only hiring
- * managers have a list, newest first unless `direction=ASC`, in pages of 20.
+ * managers have a list, newest first unless `direction=ASC`, in pages of 20. With `HiringDecisionService`'s rules, an
+ * assigned hiring manager records the decision of a completed interview once, as the logged-in Ada Lovelace.
  */
 export function reportBackend(
   roles: ApplicationRole[] = ['HIRING_MANAGER'],
   list: ReportSummary[] = summaries(),
   // Answers a request instead, when it returns a response
-  override: (request: RecordedRequest) => Response | undefined = () => undefined,
+  override: (request: RecordedRequest) => Response | Promise<Response> | undefined = () => undefined,
 ) {
   const stored = reports()
   return stubFetch((request) => {
@@ -169,7 +187,42 @@ export function reportBackend(
         return problemResponse(404, `Interview ${id} was not found.`)
       }
       const found = stored.get(id)
-      return found ? jsonResponse(200, found) : problemResponse(409, 'The report is available once the interview is completed.')
+      return found
+        ? jsonResponse(200, { ...found, canRecordDecision: roles.includes('HIRING_MANAGER') && ASSIGNED.includes(id) && !found.hiringDecision })
+        : problemResponse(409, 'The report is available once the interview is completed.')
+    }
+    const decisionPath = /^\/api\/v1\/interviews\/(\d+)\/hiring-decision$/.exec(request.path)
+    if (decisionPath && request.method === 'POST') {
+      const id = Number(decisionPath[1])
+      if (!roles.includes('HIRING_MANAGER')) {
+        return problemResponse(403, 'Access denied.')
+      }
+      if (!ASSIGNED.includes(id)) {
+        return problemResponse(404, `Interview ${id} was not found.`)
+      }
+      const found = stored.get(id)
+      if (!found) {
+        return problemResponse(409, 'A hiring decision can be recorded once the interview is completed.')
+      }
+      if (found.hiringDecision) {
+        return problemResponse(409, 'A hiring decision has already been recorded for this interview.')
+      }
+      const body = request.body as { decision?: string; reason?: string }
+      const errors = [
+        ...(body.decision === 'HIRE' || body.decision === 'NO_HIRE' ? [] : [{ field: 'decision', message: 'must not be null' }]),
+        ...(body.reason?.trim() ? [] : [{ field: 'reason', message: 'must contain visible characters' }]),
+      ]
+      if (errors.length > 0) {
+        return problemResponse(400, 'The request is invalid.', errors)
+      }
+      const recorded: HiringDecision = {
+        decision: body.decision as HiringDecision['decision'],
+        reason: (body.reason ?? '').trim(),
+        decidedBy: { id: 1, firstName: 'Ada', lastName: 'Lovelace' },
+        decidedAt: '2026-12-24T15:20:00Z',
+      }
+      stored.set(id, { ...found, hiringDecision: recorded })
+      return jsonResponse(201, recorded)
     }
     if (request.path === '/api/v1/reports') {
       if (!roles.includes('HIRING_MANAGER')) {

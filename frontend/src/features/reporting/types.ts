@@ -56,6 +56,50 @@ export interface InterviewReport {
   /** Null without a submitted evaluation. */
   mandatoryThresholdsMet: boolean | null
   evaluations: ReportEvaluation[]
+  /** The final human decision; null until one of the interview's hiring managers records it (RPT H7). */
+  hiringDecision: HiringDecision | null
+  /** Whether the caller may record the decision now: one of the interview's hiring managers, while none is recorded. */
+  canRecordDecision: boolean
+}
+
+/** The final hiring decision, made by a hiring manager and never by the scores (RPT H1). */
+export type HiringDecisionChoice = 'HIRE' | 'NO_HIRE'
+
+export const HIRING_DECISIONS: readonly { value: HiringDecisionChoice; label: string }[] = [
+  { value: 'HIRE', label: 'Hire' },
+  { value: 'NO_HIRE', label: 'Do not hire' },
+]
+
+export const HIRING_DECISION_LABELS: Record<HiringDecisionChoice, string> = { HIRE: 'Hire', NO_HIRE: 'Do not hire' }
+
+/** As the backend's limit. */
+export const DECISION_REASON_MAX_LENGTH = 4000
+
+/** A recorded decision, final once recorded (H4); the hiring manager is named even after leaving the interview. */
+export interface HiringDecision {
+  decision: HiringDecisionChoice
+  reason: string
+  decidedBy: { id: number; firstName: string; lastName: string }
+  decidedAt: string
+}
+
+export interface RecordHiringDecisionRequest {
+  decision: HiringDecisionChoice
+  reason: string
+}
+
+/** The form's checks, as the backend's: a decision, and a reason with visible text and at most 4000 characters. */
+export function decisionErrors(decision: string, reason: string): Record<string, string> {
+  const found: Record<string, string> = {}
+  if (!HIRING_DECISIONS.some((option) => option.value === decision)) {
+    found.decision = 'Choose Hire or Do not hire.'
+  }
+  if (reason.trim() === '') {
+    found.reason = 'Give the reason for your decision.'
+  } else if (reason.length > DECISION_REASON_MAX_LENGTH) {
+    found.reason = `Use at most ${DECISION_REASON_MAX_LENGTH} characters (${reason.length} now).`
+  }
+  return found
 }
 
 /** A report in the hiring manager's list. */
@@ -67,6 +111,8 @@ export interface ReportSummary {
   scheduledAt: string | null
   interviewers: number
   submittedEvaluations: number
+  /** Null while it is not recorded. */
+  hiringDecision: HiringDecisionChoice | null
 }
 
 /** Newest first unless `direction` is ASC. */
@@ -79,3 +125,9 @@ export interface ReportQuery {
 export function submittedText(report: Pick<ReportSummary, 'interviewers' | 'submittedEvaluations'>): string {
   return `${report.submittedEvaluations} of ${report.interviewers} submitted`
 }
+
+/**
+ * What the report pages say to a hiring manager when the backend does not find the report: the same words for every
+ * interview the user may not see, unlike the backend's message, which names the ID.
+ */
+export const NOT_FOUND_FOR_HIRING_MANAGER = "This report was not found, or you are not one of the interview's hiring managers."

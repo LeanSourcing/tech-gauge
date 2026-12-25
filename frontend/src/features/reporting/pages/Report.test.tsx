@@ -294,9 +294,9 @@ describe("the hiring manager's reports", () => {
 
     const table = await screen.findByRole('table', { name: 'Your reports, 3 in total' })
     expect(rowTexts(table).slice(1).map((row) => row.slice(1))).toEqual([
-      ['Candidate 1, Technical Screening', 'Senior Software Developer (Senior)', 'Technical Screening', '1 of 2 submitted'],
-      ['Candidate 2, Technical Screening', 'Senior Software Developer (Senior)', 'Technical Screening', '2 of 2 submitted'],
-      ['Candidate 3, Technical Screening', 'Senior Software Developer (Senior)', 'Technical Screening', '2 of 2 submitted'],
+      ['Candidate 1, Technical Screening', 'Senior Software Developer (Senior)', 'Technical Screening', '1 of 2 submitted', 'Not decided'],
+      ['Candidate 2, Technical Screening', 'Senior Software Developer (Senior)', 'Technical Screening', '2 of 2 submitted', 'Hire'],
+      ['Candidate 3, Technical Screening', 'Senior Software Developer (Senior)', 'Technical Screening', '2 of 2 submitted', 'Do not hire'],
     ])
     expect(screen.getByRole('link', { name: 'Candidate 1, Technical Screening' })).toHaveAttribute('href', '/reports/600')
     const sent = requests.find((request) => request.path === LIST)

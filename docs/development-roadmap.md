@@ -749,7 +749,7 @@ Update this section as development progresses.
 | Report screens (Step 44: RPT-04; frontend only) | Done (`c8226dc`); 551 frontend tests; checked live on 2026-12-24 (30 of 30) |
 | PDF export of the report (Step 45: RPT-05; frontend only, the browser's print dialog) | Done (`1362c01`, checked live on 2026-12-24, 15 of 15); a look at the print preview by the developer is recommended |
 | Final hiring decision, backend (Step 46: RPT-06; migration 021) | Done (`fca4797`); 1014 backend tests; checked live on 2026-12-24 (32 of 32) |
-| Final hiring decision, screens (Step 47: RPT-07; frontend only) | Planned |
+| Final hiring decision, screens (Step 47: RPT-07; frontend only) | Implemented and reviewed, review fixes done; 592 frontend tests passing; commit and live check pending |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

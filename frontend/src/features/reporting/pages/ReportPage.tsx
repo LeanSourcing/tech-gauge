@@ -4,11 +4,13 @@ import { Link } from 'react-router'
 import { ApiError } from '../../../shared/api/problem'
 import { DateTime } from '../../../shared/components/DateTime'
 import { ErrorState } from '../../../shared/components/ErrorState'
+import { LiveStatus } from '../../../shared/components/LiveStatus'
 import { LoadingState } from '../../../shared/components/LoadingState'
 import { formatDayOf } from '../../../shared/format/date'
 import { useAsync } from '../../../shared/hooks/useAsync'
 import { useDocumentTitle } from '../../../shared/hooks/useDocumentTitle'
 import { useIdParam } from '../../../shared/hooks/useIdParam'
+import { useNavigationNotice } from '../../../shared/hooks/useNavigationNotice'
 import styles from '../../../shared/styles/pages.module.css'
 import { useAuth, useHasRole } from '../../auth/useAuth'
 import { EvaluationContent } from '../../evaluation/components/EvaluationContent'
@@ -22,9 +24,10 @@ import {
 import evaluationStyles from '../../evaluation/evaluation.module.css'
 import { evaluatorName, formatScore, RECOMMENDATION_LABELS } from '../../evaluation/types'
 import { getReport } from '../api'
+import { HiringDecisionSection } from '../components/HiringDecisionSection'
 import { ReportQuestionScores } from '../components/ReportQuestionScores'
 import reportStyles from '../reporting.module.css'
-import type { InterviewReport, ReportEvaluation } from '../types'
+import { NOT_FOUND_FOR_HIRING_MANAGER, type InterviewReport, type ReportEvaluation } from '../types'
 
 /**
  * The report of a completed interview (RPT-04, R3), for HR and the interview's hiring managers: the interview, the
@@ -34,6 +37,9 @@ import type { InterviewReport, ReportEvaluation } from '../types'
  *
  * Saved as PDF with the browser's print dialog (RPT-05, F1): the print styles leave out the app's frame and what only
  * makes sense on screen, and the tab's title, which the browser suggests as the file name, names the candidate.
+ *
+ * The final hiring decision near the top (RPT H8): the decision once recorded, or the way to record it for the
+ * interview's hiring managers.
  */
 export function ReportPage() {
   const id = useIdParam()
@@ -42,16 +48,18 @@ export function ReportPage() {
   const report = loaded.status !== 'error' && loaded.data?.interviewId === id ? loaded.data : undefined
   const failure = loaded.status === 'error' && loaded.error instanceof ApiError ? loaded.error.status : null
   useDocumentTitle(report ? reportTitle(report) : null)
+  const [notice] = useNavigationNotice()
 
   return (
     <>
       <p className="no-print">{hr ? <Link to={`/interviews/${id}`}>Back to the interview</Link> : <Link to="/reports">All reports</Link>}</p>
       <h1 tabIndex={-1}>{report ? `Interview report: ${report.candidate.fullName}` : 'Interview report'}</h1>
+      <LiveStatus message={notice} className={`${styles.notice} no-print`} />
       {failure === 404 ? (
         // The same words for every interview the user may not see, unlike the backend's message, which names the ID.
         // HR may see every interview: for HR it does not exist.
         <p role="alert" className={styles.error}>
-          {hr ? 'This report was not found.' : "This report was not found, or you are not one of the interview's hiring managers."}
+          {hr ? 'This report was not found.' : NOT_FOUND_FOR_HIRING_MANAGER}
         </p>
       ) : failure === 409 ? (
         <p role="alert">The report is available once the interview is completed.</p>
@@ -99,6 +107,7 @@ function Report({ report, hr }: { report: InterviewReport; hr: boolean }) {
         <dt>Duration</dt>
         <dd>{report.durationMinutes} minutes</dd>
       </dl>
+      <HiringDecisionSection report={report} hr={hr} />
       <InterviewerProgressList results={report} headingLevel={2} />
       {submitted === 0 ? (
         <p className={styles.muted}>No evaluation was submitted for this interview.</p>
