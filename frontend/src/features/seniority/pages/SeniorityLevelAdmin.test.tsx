@@ -311,7 +311,7 @@ describe('changing the status', () => {
 
     finish(jsonResponse(200, seniorityLevel({ active: false, version: 1 })))
     expect(await screen.findByRole('button', { name: 'Activate' })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   test('says when the level does not exist, and tries again on request', async () => {

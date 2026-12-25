@@ -648,7 +648,7 @@ describe('the summary and submitting', () => {
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Submit evaluation' }))
 
     expect(await within(saveBar()).findByRole('button', { name: 'Load the latest version' })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(calls().filter((call) => call.endsWith('/submit'))).toHaveLength(0)
   })
 

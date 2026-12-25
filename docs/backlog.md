@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-25, against commit `5fd6073`.
+**Last synchronized:** 2026-12-25, against commit `e35cc18` (plus the uncommitted FRN-07 fix and AUD-13 changes).
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer; the only Done marker), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -163,9 +163,9 @@ Status: decisions D1-D12 approved by the developer on 2026-12-18. QBK-02 to QBK-
 | QBK-06 | REST API and DTOs per `api-design.md` §5.6; list omits expected answers and rubrics | Critical | 🟢 Done | QBK-05 |
 | QBK-07 | Tests: service, API with the per-role matrix, persistence (every constraint), concurrency (two versions on the same question version), migration rollback | Critical | 🟢 Done | QBK-06 |
 | QBK-08 | Question bank screens | Medium | 🟢 Done | FRN-04 Steps 11 (`b0ebba0`) and 12 (`53bc1de`). |
-| QBK-09 | Bug: the flaky frontend test `frontend/src/features/questionbank/pages/Question.test.tsx` (around line 328), which fails in many full runs. Acceptance: the root cause is identified; the test passes deterministically in repeated full runs (for example 20 consecutive `npm test` runs); production behavior is unchanged unless the cause is a real bug. Recommended before AUD-13, so that CI does not start red or intermittent | Medium | In Review (fixed, reviewed, verified, uncommitted; awaits the developer's commit) | FRN-04 |
+| QBK-09 | Bug: the flaky frontend test `frontend/src/features/questionbank/pages/Question.test.tsx` (around line 328), which fails in many full runs. Acceptance: the root cause is identified; the test passes deterministically in repeated full runs (for example 20 consecutive `npm test` runs); production behavior is unchanged unless the cause is a real bug. Recommended before AUD-13, so that CI does not start red or intermittent | Medium | 🟢 Done (`e35cc18`) | FRN-04 |
 
-Evidence (2026-12-25): fixed in `Question.test.tsx` only; production code unchanged. Root cause: Vitest's 5000 ms test timeout. "creates a draft with every field and opens it" took about 4.4 s alone because of about 200 `user.type` keystrokes, so a busy machine pushed it over the limit, and the timeout leaked into later tests of the `new question` describe. The earlier diagnosis (the status read before `LiveStatus` fills it, §3 Step 42) was wrong: question bank pages do not use `LiveStatus`. Fix: a helper `enter` (click plus `user.paste`) for long fields, which brings the test from about 4.4 s to 1.6 s, and `{ timeout: 15_000 }` on `describe('new question')`. Review: APPROVED WITH COMMENTS, no critical, high or medium findings; optional LOW-1 (narrow the timeout to the three form-filling tests) not applied. Tests: the file alone 45 of 45; the Coder ran 20 consecutive full runs of 623 tests, 17 green and 3 with one failure each in unrelated tests (FRN-07), none in `Question.test.tsx`; `npm run build` and `npm run lint:docker` clean; the main session ran the file alone 45 of 45 and 3 full runs of 623 of 623. Done after the commit.
+Evidence (2026-12-25): fixed in `Question.test.tsx` only; production code unchanged. Root cause: Vitest's 5000 ms test timeout. "creates a draft with every field and opens it" took about 4.4 s alone because of about 200 `user.type` keystrokes, so a busy machine pushed it over the limit, and the timeout leaked into later tests of the `new question` describe. The earlier diagnosis (the status read before `LiveStatus` fills it, §3 Step 42) was wrong: question bank pages do not use `LiveStatus`. Fix: a helper `enter` (click plus `user.paste`) for long fields, which brings the test from about 4.4 s to 1.6 s, and `{ timeout: 15_000 }` on `describe('new question')`. Review: APPROVED WITH COMMENTS, no critical, high or medium findings; optional LOW-1 (narrow the timeout to the three form-filling tests) not applied. Tests: the file alone 45 of 45; the Coder ran 20 consecutive full runs of 623 tests, 17 green and 3 with one failure each in unrelated tests (FRN-07), none in `Question.test.tsx`; `npm run build` and `npm run lint:docker` clean; the main session ran the file alone 45 of 45 and 3 full runs of 623 of 623. Committed in `e35cc18`.
 
 ### TPL – Interview templates (Phase 5)
 
@@ -528,8 +528,10 @@ Not in FRN-05:
 | FRN-04 | Question bank screens (QBK-08) | Medium | 🟢 Done | FRN-03. Plan approved (Steps 11 and 12, Q1-Q9). Steps 11 (`b0ebba0`) and 12 (`53bc1de`) Done. |
 | FRN-05 | Keep open tabs in step with logins and logouts (`BroadcastChannel`, never carrying tokens) | Low | 🟢 Done | FRN-02. Plan approved (Step 13, T1-T7). Step 13 Done (`0270cea`); see §3. |
 | FRN-06 | Show when the options of a list filter cannot be loaded (engineering roles, seniority levels, competencies): today the filter stays empty without a message, in the template, question and candidate lists alike (review of Step 25). The list itself still works | Low | 🔵 Ready | — |
-| FRN-07 | Bug: flaky dialog assertions in `frontend/src/features/seniority/pages/SeniorityLevelAdmin.test.tsx` ("the dialog cannot be closed while the change runs", around lines 313-314) and `frontend/src/features/reporting/pages/HiringDecision.test.tsx` ("waits while the decision is sent, and says when sending fails", around lines 269-270); failed in 1 of 20 and 2 of 20 full runs. Reviewer's assessment: a test race, not a product race: `ConfirmDialog` closes the native dialog in a passive effect cleanup, which can run after `findBy*` resolves, so the synchronous `queryByRole('dialog')` right after it sees the dialog still open; product behavior is correct. Acceptance: those assertions wrapped in `waitFor`; a grep for the same pattern (`queryByRole('dialog')` right after a `findBy*`) with the clear cases fixed; 20 consecutive full `npm test` runs all green; production code unchanged. Recommended before AUD-13 | Medium | 🔵 Ready | FRN-04 |
+| FRN-07 | Bug: flaky dialog assertions in `frontend/src/features/seniority/pages/SeniorityLevelAdmin.test.tsx` ("the dialog cannot be closed while the change runs", around lines 313-314) and `frontend/src/features/reporting/pages/HiringDecision.test.tsx` ("waits while the decision is sent, and says when sending fails", around lines 269-270); failed in 1 of 20 and 2 of 20 full runs. Reviewer's assessment: a test race, not a product race: `ConfirmDialog` closes the native dialog in a passive effect cleanup, which can run after `findBy*` resolves, so the synchronous `queryByRole('dialog')` right after it sees the dialog still open; product behavior is correct. Acceptance: those assertions wrapped in `waitFor`; a grep for the same pattern (`queryByRole('dialog')` right after a `findBy*`) with the clear cases fixed; 20 consecutive full `npm test` runs all green; production code unchanged. Recommended before AUD-13 | Medium | In Review (fixed, reviewed, verified, uncommitted; awaits the developer's commit) | FRN-04 |
 | FRN-08 | Note: under heavy artificial load (3 full suites in parallel), other form-heavy tests also exceed the 5 s default timeout: seen in `InterviewTemplate.test.tsx`, `EvaluationSteps.test.tsx`, `HiringDecision.test.tsx`, `OtherTabs.test.tsx` and `AuthFlow.test.tsx`. Not observed in single sequential runs. A global `testTimeout` in `vite.config.ts` is a configuration decision for the developer; decide whether CI's slower runners make it necessary after the first AUD-13 runs | Low | 🔵 Ready (needs the developer's decision) | QBK-09 |
+
+Evidence for FRN-07 (2026-12-25): tests only, production code unchanged. Four assertions now read `await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())`: `SeniorityLevelAdmin.test.tsx:314`, `HiringDecision.test.tsx:270`, `HiringDecision.test.tsx:187` and `EvaluationSteps.test.tsx:651` (the last two found by the audit). The other 13 `queryByRole('dialog')` occurrences were checked and need no change: the dialog never opened, or it closes synchronously inside an act-wrapped `user.click` or `fireEvent`. Root cause, confirmed by reading the code and not reproduced at runtime: `ConfirmDialog` always renders `<dialog>` and closes it only in a passive effect cleanup, so when the close follows an async response, the preceding `findBy*` can resolve before that cleanup runs. Review: APPROVED WITH COMMENTS, no critical or high findings; a MEDIUM verification gap, handled by the main session's saved-output runs below; an optional LOW (a comment or helper for the repeated pattern) not applied. Tests on the fixed code: the Coder ran the two files 10 times (43 of 43 each) and 20 full runs, 19 green, with run 8 showing one unidentified failure (output not saved), then 12 more full runs, all green; build and `lint:docker` clean. The main session ran 15 full runs with output saved, each 623 of 623. In total 46 of 47 runs were green, the last 27 in a row. The single run-8 failure is unexplained, did not repeat in the 27 runs since (15 with saved output), and is recorded as such. Done after the commit.
 
 ### EVA – Evaluation and scoring (Phase 8)
 
@@ -834,33 +836,49 @@ Step 53: decisions V1-V10 approved by the developer on 2026-12-25 ("approve all 
 | AUD-10 | Production readiness: the logging policy (AUD-01), security review, health checks, configuration per environment, Docker and CI, end-to-end tests, backup and recovery documentation | Critical | Broken down on 2026-12-25 into AUD-11 to AUD-15 with AUD-09 (Steps 52-57) | AUD-08 |
 | AUD-11 | The logging policy (AUD-01) and health checks: refused writes logged by constraint only, liveness and readiness, nothing else of Actuator (U1-U10) | High | 🟢 Done (Step 52, `b5fa424`, `3406ab5`); checked live on 2026-12-25 (39 of 39; the stopped database covered by tests only) | AUD-10 |
 | AUD-12 | Packaging and configuration per environment: the backend image, how the frontend is served (nginx, V2), a production-like Compose stack, the required environment variables, running behind a proxy | High | 🟢 Done (Step 53, `2533ec4`, `bd383bc`, follow-up `5fd6073`); reviewed, checked live on 2026-12-25 (43 of 43) | AUD-11 |
-| AUD-13 | Backend CI: a GitHub Actions workflow with the Gradle build and Testcontainers; the images built | High | 🔵 Ready (Step 54); recommended next, after QBK-09. Draft below | AUD-12 |
+| AUD-13 | Backend CI: a GitHub Actions workflow with the Gradle build and Testcontainers; the images built | High | In Review (implemented, reviewed, verified locally; awaits the developer's commit and push and the first green GitHub run). Breakdown below | AUD-12 |
 | AUD-14 | An end-to-end test of the workflow through the API (HR, interviewers, the report, the hiring decision, the audit entries); browser tests would need a dependency and approval | Medium | 🔵 Ready (Step 56) | AUD-11 |
-| AUD-15 | Security review of the whole codebase and the operations documents (backup and restore, deployment, the database server's log) | Critical | 🟡 Planned (Step 57) | AUD-12, AUD-09 |
+| AUD-15 | Security review of the whole codebase and the operations documents (backup and restore, deployment, the database server's log); SHA pinning of the GitHub actions and Dependabot for `github-actions`, for both workflows (review of Step 54) | Critical | 🟡 Planned (Step 57) | AUD-12, AUD-09 |
 
 AUD-01 to AUD-03 are listed under CAN, INT and RPT where they arose. AUD-03's entry for a recorded decision is done with Step 48; the audited correction of a decision stays open.
 
-#### AUD-13 – Step 54 breakdown (DRAFT, awaiting the developer's decisions)
+#### AUD-13 – Step 54 breakdown (approved 2026-12-25; implemented, uncommitted)
 
-Nothing here is approved. Today `.github/workflows/` holds only `frontend.yml` (lint, tests, build on Node 24); there is no backend job and no Docker build.
+Before this step `.github/workflows/` held only `frontend.yml` (lint, tests, build on Node 24). The developer's decisions of 2026-12-25 ("start AUD-13 with build only and setup-java Temurin 25"):
 
-- Description: add `.github/workflows/backend.yml` next to `frontend.yml`. It runs `./gradlew build` with all tests, Testcontainers included, on `ubuntu-latest` with Java 25 and a Gradle cache; builds both images (backend, frontend) without pushing them; validates `docker compose -f compose.production.yaml config` with dummy variables; uses `permissions: contents: read`; uses no secrets; uploads the test reports when a run fails; and is documented in `docs/operations.md` and the README.
-- Expected outcome: every pull request and push to main that touches the backend or the packaging is built and tested on GitHub, and a broken image build or Compose file fails the run.
-- Draft acceptance criteria:
-  - The workflow runs the full Gradle build, and the Testcontainers tests pass on the runner.
-  - Both Dockerfiles build in the workflow; nothing is pushed to a registry.
-  - `compose.production.yaml` passes `config` with dummy values, which are not secrets.
-  - Permissions are limited to `contents: read`; no secret is read or written.
-  - A failed run uploads the test reports as an artifact.
-  - The Gradle cache is used; the wrapper is executable (`100755`, fixed in `bd383bc`).
-  - `operations.md` and the README describe the workflow.
-  - A first green run on GitHub needs a push, which the developer approves; until then the ticket stays In Review at best.
-- Open decisions for the developer:
-  - (a) Push the images to a registry, or build only. Recommended: build only.
-  - (b) How Java 25 is set up. Recommended: `actions/setup-java` with Temurin 25; any new third-party action needs approval.
-  - (c) Triggers and path filters. Proposed: pull requests and pushes to main that touch `backend/**`, the Dockerfiles, `frontend/nginx/**`, `compose.production.yaml` or the workflow itself.
-  - (d) GitHub Actions minutes for about 1100 tests with Docker.
-  - (e) Fix the flaky frontend test first (QBK-09, then FRN-07). Recommended.
+- (a) Build only; no registry push.
+- (b) `actions/setup-java` with Temurin 25.
+- (c) Path filters as proposed, and (d) the full suite on every matching run, both as recommended.
+- (e) QBK-09 is committed (`e35cc18`); FRN-07 is fixed and awaits the commit.
+
+Implemented (new, untracked, uncommitted): `.github/workflows/backend.yml` with two parallel jobs.
+
+- `build-test`: `./gradlew build --no-daemon` in `backend/`; `actions/setup-java@v5` (Temurin 25, `cache: gradle`); on failure `actions/upload-artifact@v5` with `backend-test-reports`, kept 7 days; a 30-minute timeout.
+- `images`: `docker build` of both images tagged `:ci`, not pushed; `docker compose -f compose.production.yaml config --quiet` with four dummy variables; a 20-minute timeout.
+- `permissions: contents: read`, no secrets, a `concurrency` group with `cancel-in-progress`.
+- Path filters: `backend/**`, `frontend/Dockerfile`, `frontend/.dockerignore`, `frontend/nginx/**`, `compose.production.yaml` and the workflow file. Documented trade-off: a frontend source change alone does not trigger the image build (`frontend.yml` builds that).
+- Docs changed: `README.md` (one bullet); `docs/operations.md` (new §6 "Continuous integration", Logs renumbered to §7, one sentence on digest pinning reworded).
+
+Expected outcome: every pull request and push to main that touches the backend or the packaging is built and tested on GitHub, and a broken image build or Compose file fails the run.
+
+Acceptance criteria (met locally unless marked):
+  - The workflow runs the full Gradle build, and the Testcontainers tests pass. Locally met: `./gradlew build --no-daemon --rerun-tasks` BUILD SUCCESSFUL, 1113 tests, 0 failures, 0 errors. On the runner: NOT YET CHECKED.
+  - Both Dockerfiles build and nothing is pushed. Locally met: both `docker build`s exit 0; the workflow has no push.
+  - `compose.production.yaml` passes `config` with dummy values. Met: it passes without the local `.env` with the four dummy values and fails naming `DB_PASSWORD` when one is missing.
+  - Permissions limited to `contents: read`, no secret. Met in the file.
+  - A failed run uploads the test reports. In the file; NOT YET SEEN on GitHub.
+  - The Gradle cache is used. In the file; NOT YET SEEN on GitHub. The wrapper is executable (`100755`, fixed in `bd383bc`).
+  - `operations.md` and the README describe the workflow. Met.
+  - The first run on GitHub needs the developer's push; not done. The YAML parses locally.
+
+Review (techgauge-reviewer, 2026-12-25): APPROVED WITH COMMENTS, no critical, high or medium findings. LOW items, none applied:
+  1. SHA pinning of the actions and Dependabot for `github-actions` in both workflows: assigned to AUD-15.
+  2. Optional: `cancel-in-progress` only for pull requests, so every commit on main gets a result.
+  3. Optional: add `frontend/package.json` and `frontend/package-lock.json` to the filters (not `frontend/**`).
+  4. Optional: move the README CI bullet to its own top-level item.
+  5. Not verifiable offline: that the tags `setup-java@v5` and `upload-artifact@v5` resolve.
+
+Still to verify at the first GitHub run (needs the push): the action tags resolve, Testcontainers works on the runner, the test count is 1113, and the duration. The ticket becomes Done after that run is green and the files are committed.
 
 ### Later chapters (not started)
 
@@ -1717,8 +1735,9 @@ Ticket breakdown happens when the chapter is the next to start.
 ## 4. Current work
 
 - Committed in `5fd6073` (2026-12-25): the Step 53 follow-up (nginx `proxy_connect_timeout 5s`, `docs/operations.md`) and the expanded agent workflow in `CLAUDE.md` §10-14. The working tree was clean apart from this backlog edit.
-- QBK-09 (flaky `Question.test.tsx`): fixed, reviewed and verified, uncommitted; In Review, awaiting the developer's commit. The 20-run check found other flaky tests: FRN-07 (dialog assertions, Ready, recommended before AUD-13); FRN-08 (Low, a global test timeout, the developer's decision).
-- AUD-13 (Step 54, backend CI): planning; the draft breakdown and its open decisions (a)-(e) are under AUD. It starts after the developer's decisions.
+- QBK-09 (flaky `Question.test.tsx`): Done, committed in `e35cc18`.
+- FRN-07 (flaky dialog assertions, four tests): fixed, reviewed and verified, uncommitted; In Review, awaiting the developer's commit. FRN-08 (Low, a global test timeout) stays a pending decision of the developer.
+- AUD-13 (Step 54, backend CI): implemented, reviewed and verified locally, uncommitted and not yet run on GitHub; In Review. Decisions (a)-(e) are recorded under AUD.
 - Developer's browser checks still recommended: see §9.
 - Local setup (done on 2026-12-20): `.env` sets `TECHGAUGE_JWT_SECRET`, `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD`, and points at the developer's local PostgreSQL (port 5432) instead of the Compose database (5433). The administrator password is read only when no active administrator exists, for example after a database reset; the first login then asks for a new password (SEC design).
 
@@ -1732,7 +1751,7 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 - SEC-09: a per-endpoint authorization test matrix with real tokens (today the mock-user matrix only); the roadmap mentions it only generally.
 - Migration policy: migrations 001 to 005 are executed on the shared database and immutable, so every schema change adds a new migration.
 - OpenAPI documentation check for each new module (Definition of Done requires updated API docs). Swagger UI is `local` profile only.
-- CI pipeline (Phase 10): backend workflow with the Docker-dependent Testcontainers build, tracked as AUD-13 (Step 54); today only `frontend.yml` exists.
+- CI pipeline (Phase 10): the backend workflow with the Docker-dependent Testcontainers build is implemented as AUD-13 (Step 54, `backend.yml`, uncommitted) and awaits its first run on GitHub.
 
 ## 7. Roadmap changes (applied to `development-roadmap.md` on 2026-12-18)
 
@@ -1764,10 +1783,10 @@ Historical record of the roadmap changes of 2026-12-18; later changes are in §3
 
 ## 9. Recommended next ticket
 
-1. The developer commits the QBK-09 fix; it then becomes Done.
-2. FRN-07, the flaky dialog assertions (Medium, Ready).
-3. AUD-13, Step 54, backend CI, after the developer's decisions (a)-(e) under AUD.
-4. Then AUD-09 (Step 55), AUD-14 (Step 56) and AUD-15 (Step 57).
+1. The developer commits FRN-07 and AUD-13 and pushes; then the first GitHub run is checked (the action tags, Testcontainers on the runner, 1113 tests, the duration). The main session can read the run with `gh`, if available, once pushed. FRN-07 and AUD-13 then become Done.
+2. Then AUD-09 (Step 55), AUD-14 (Step 56) and AUD-15 (Step 57, which now includes SHA pinning of the actions and Dependabot).
+
+FRN-08 (a global test timeout) stays a decision for the developer, to be taken after the first CI runs.
 
 Outstanding checks and decisions for the developer:
 

@@ -13,7 +13,7 @@ and restore, the deployment steps and the security notes.
 - Neither image contains a secret, an `.env` file or a setting per environment: everything comes from the environment when the container starts. The `.dockerignore` files keep local files out of the builds.
 - The backend image is built without running the tests: they need Docker (Testcontainers) and run with `./gradlew build` and in CI.
 - The frontend build is the same for every environment, because the application calls `/api` on its own address (no CORS, decision D14).
-- Base images: `nginx` is pinned to its minor version (1.31), `eclipse-temurin` (25) and `node` (24) to their major version, and PostgreSQL to its exact version. A rebuild can therefore bring newer patch releases; pinning by digest with automatic updates is for CI (Step 54).
+- Base images: `nginx` is pinned to its minor version (1.31), `eclipse-temurin` (25) and `node` (24) to their major version, and PostgreSQL to its exact version. A rebuild can therefore bring newer patch releases; pinning by digest with automatic updates is not part of the CI workflow (section 6).
 
 ## 2. Configuration
 
@@ -87,7 +87,23 @@ docker compose -f compose.production.yaml down -v     # deletes the stack's data
 It is not the production deployment: the environment (the orchestrator, HTTPS, the database service, backups) is
 still to be decided (architecture §16).
 
-## 6. Logs
+## 6. Continuous integration
+
+`.github/workflows/backend.yml` (Step 54, AUD-13) runs on GitHub for every push to `main` and every pull request that
+changes `backend/**`, `frontend/Dockerfile`, `frontend/.dockerignore`, `frontend/nginx/**`, `compose.production.yaml` or
+the workflow itself. The frontend's own checks are in `frontend.yml`.
+
+| Job | What it does |
+|---|---|
+| `build-test` | `./gradlew build` in `backend/` on Java 25 (Temurin, Gradle cache): all tests, Testcontainers included, on the runner's Docker. A failed run uploads the test reports (`backend-test-reports`, kept 7 days). |
+| `images` | Builds the backend and frontend images with `docker build` and checks `compose.production.yaml` with `docker compose config`, using dummy values (no `.env` in the repository). |
+
+- Nothing is published: the images are built only to prove that they build, are tagged `:ci`, and are not pushed; there is no registry login.
+- The workflow has read-only access to the repository (`contents: read`), uses no secrets and only GitHub's own actions (`checkout`, `setup-java`, `upload-artifact`). The tests generate their own login key.
+- A newer run on the same branch or pull request cancels the one still running.
+- A change to the frontend's source alone does not start it (`frontend.yml` builds that); a change that only breaks the frontend image's build through the source is therefore found when the image is next built.
+
+## 7. Logs
 
 Every line carries the request ID. Log lines contain IDs and codes, never personal data or secrets (architecture §13).
 The database server's own log can contain refused values; configure it accordingly (Step 57).

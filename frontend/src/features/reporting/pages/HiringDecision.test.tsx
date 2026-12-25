@@ -184,7 +184,7 @@ describe('recording the hiring decision', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('A hiring decision has already been recorded for this interview.')
     expect(await screen.findByRole('link', { name: 'View the decision' })).toHaveAttribute('href', `/reports/${COMPLETED}`)
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     // What was typed stays
     expect(screen.getByLabelText('Reason')).toHaveValue(REASON)
   })
@@ -267,7 +267,7 @@ describe('recording the hiring decision', () => {
     release()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on the server. Try again later.')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'Record decision' })).toBeEnabled()
     expect(screen.getByLabelText('Reason')).toHaveValue(REASON)
   })
