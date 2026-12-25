@@ -511,7 +511,7 @@ Since Step 53 (AUD-12) the application is packaged as two images (`docs/operatio
 ```text
   users --HTTPS--> environment's proxy / load balancer --HTTP--> frontend (nginx)
                                                                   |  static files, security headers
-                                                                  |  /api/ --> backend:8080 (Spring Boot, no profile)
+                                                                  |  /api/ --> TECHGAUGE_BACKEND_URL (Spring Boot, no profile)
                                                                   |                |
                                                                   |                v
                                                                   |            PostgreSQL

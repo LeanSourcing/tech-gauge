@@ -11,8 +11,12 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-FROM nginx:alpine
-COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+# Pinned to the minor version, so that a rebuild gets its fixes but no new behaviour
+FROM nginx:1.31-alpine
+# The image's start script fills in the template (nginx/templates) from these and the container's DNS server
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    TECHGAUGE_BACKEND_URL=http://backend:8080
+COPY nginx/templates /etc/nginx/templates
 COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

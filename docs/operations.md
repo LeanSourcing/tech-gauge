@@ -8,11 +8,12 @@ and restore, the deployment steps and the security notes.
 | Image | Built from | Contents |
 |---|---|---|
 | Backend | `backend/Dockerfile` | The Spring Boot application on `eclipse-temurin:25-jre`, as the unprivileged user `techgauge`, in layers (libraries first, the application last). Listens on 8080. |
-| Frontend | `frontend/Dockerfile` | The built React application served by `nginx:alpine`, which forwards `/api/` to `http://backend:8080`. Listens on 80. |
+| Frontend | `frontend/Dockerfile` | The built React application served by `nginx:1.31-alpine`, which forwards `/api/` to the backend (`TECHGAUGE_BACKEND_URL`). Listens on 80. |
 
 - Neither image contains a secret, an `.env` file or a setting per environment: everything comes from the environment when the container starts. The `.dockerignore` files keep local files out of the builds.
 - The backend image is built without running the tests: they need Docker (Testcontainers) and run with `./gradlew build` and in CI.
 - The frontend build is the same for every environment, because the application calls `/api` on its own address (no CORS, decision D14).
+- Base images: `nginx` is pinned to its minor version (1.31), `eclipse-temurin` (25) and `node` (24) to their major version, and PostgreSQL to its exact version. A rebuild can therefore bring newer patch releases; pinning by digest with automatic updates is for CI (Step 54).
 
 ## 2. Configuration
 
@@ -28,13 +29,23 @@ is exposed. The `local` profile (development only) relaxes these and reads `.env
 | `TECHGAUGE_ADMIN_EMAIL`, `TECHGAUGE_ADMIN_PASSWORD` | Only for the first start | The first technical administrator, created when no administrator is active. The password is temporary and must be changed at the first login. Remove both once the account exists. |
 | `JAVA_TOOL_OPTIONS` | No | JVM settings. The image sets `-XX:MaxRAMPercentage=75`, so the container's memory limit sets the heap. |
 
-In a real environment the values come from its secret store, never from a file in the repository.
+The frontend image has one setting:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TECHGAUGE_BACKEND_URL` | `http://backend:8080` | Where nginx forwards `/api/`, without a path. nginx looks the name up every 10 seconds with the container's DNS server, without search domains, so give the name as that DNS knows it (for example a fully qualified service name). |
+
+In a real environment the values come from its secret store, never from a file in the repository. Environment
+variables can be read by anyone who may inspect the containers (`docker inspect`): limit that access, and remove the
+first administrator's password once the account exists.
 
 ## 3. Network and HTTPS
 
 - Only the frontend's nginx is reachable by users. The backend and the database are reachable inside the environment only.
-- HTTPS is ended in front of nginx by the environment's proxy or load balancer. The application is not offered over plain HTTP: the refresh token cookie is `Secure`, so login only lasts over HTTPS (browsers make an exception for `http://localhost`).
-- The backend trusts no `X-Forwarded-*` headers. Nothing in it uses the client's address or scheme.
+- HTTPS is ended in front of nginx by the environment's proxy or load balancer. The application is not offered over plain HTTP: the refresh token cookie is `Secure`, so login only lasts over HTTPS (browsers make an exception for `http://localhost`). That proxy also adds `Strict-Transport-Security`, which only it can send correctly.
+- The backend trusts no `X-Forwarded-*` headers, and nginx sends none. Nothing in the backend uses the client's address or scheme, so the audit log has no client addresses; adding them would need forwarded headers from trusted proxies only.
+- A restarted or recreated backend with a new address is found within 10 seconds, without restarting nginx.
+- Errors of nginx itself on `/api/` are problem details, like the backend's: 503 when the backend cannot be reached (also for nginx's 502 and 504), 413 for a request over 1 MB. The backend's own responses pass unchanged.
 - The request ID (`X-Request-Id`) passes through nginx. The backend accepts a valid incoming ID and otherwise makes a new one.
 - nginx adds to the frontend's files: `Content-Security-Policy` (`default-src 'self'`, no inline scripts or styles, no framing), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy`. API responses keep the headers of Spring Security.
 - Caching: built files under `/assets/` have the content's hash in their names and are kept for a year; `index.html` is never cached, so a new release loads at once.
@@ -50,10 +61,12 @@ Inside the environment, on the backend directly (port 8080). nginx does not forw
 | `/actuator/health` | Overview | Both, and the disk space. |
 
 Each answers with the status only. The backend image has no curl or wget; the Compose stack asks with bash
-(`compose.production.yaml`).
+(`compose.production.yaml`). The frontend has no health check of its own: nginx answering `/` is enough.
 
-On shutdown, Spring Boot finishes requests that are running for up to 30 seconds. Give the container more than that
-before it is stopped forcibly (`stop_grace_period: 40s` in the stack).
+On shutdown, Spring Boot finishes requests that are running for up to 30 seconds (`server.shutdown=graceful`,
+`spring.lifecycle.timeout-per-shutdown-phase=30s`). Give the container more than that before it is stopped forcibly
+(`stop_grace_period: 40s` in the stack). The backend runs as the container's first process, so it receives the stop
+signal itself.
 
 ## 5. The production-like stack
 

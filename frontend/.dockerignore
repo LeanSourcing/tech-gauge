@@ -1,9 +1,9 @@
 # Step 53, V8: no local installs, builds or environment files in the image
-node_modules
-dist
-coverage
-.env
-.env.*
-*.log
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+**/*.log
 Dockerfile
 .dockerignore
