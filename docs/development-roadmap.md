@@ -757,7 +757,7 @@ Update this section as development progresses.
 | Reading the audit log (Step 50: AUD-07; no migration) | Done (`d58fe97`); 1094 backend tests; checked live on 2026-12-25 (30 of 30) |
 | Audit screens (Step 51: AUD-08; frontend only) | Done (`1986467`); 623 frontend tests; checked live on 2026-12-25 (33 of 33) |
 | Logging policy and health checks (Step 52: AUD-11, AUD-01; backend only) | Done (`b5fa424`, `3406ab5`); 1113 backend tests; checked live on 2026-12-25 (39 of 39) |
-| Packaging and configuration per environment (Step 53: AUD-12; images, nginx, `compose.production.yaml`, `docs/operations.md`) | Done (`2533ec4`), reviewed (APPROVED WITH COMMENTS); fixes to commit; checked through the stack (43 of 43) |
+| Packaging and configuration per environment (Step 53: AUD-12; images, nginx, `compose.production.yaml`, `docs/operations.md`) | Done (`2533ec4`, `bd383bc`); reviewed (APPROVED WITH COMMENTS) and fixed; checked live on 2026-12-25 through the stack (43 of 43); the connect timeout to commit |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

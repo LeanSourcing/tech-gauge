@@ -19,7 +19,9 @@ The main objectives are:
 - Generate structured evaluation reports.
 - Support evidence-based hiring decisions.
 
-This is an AI-assisted development project. The human developer is responsible for architecture, technical decisions and final approval.
+This is an AI-assisted development project. The human developer retains responsibility for architecture, important technical and business decisions, security decisions and final approval.
+
+Claude Code operates as a development team under human supervision, coordinating specialized agents to implement and verify project functionality.
 
 ## 2. Technology Stack
 
@@ -95,6 +97,7 @@ Avoid premature optimization and overengineering.
 ## 4. Main Business Modules
 
 ### Question Bank Management
+
 Technical administrators maintain reusable interview questions.
 
 A question should support:
@@ -118,6 +121,7 @@ Question types include:
 - Behavioral and Leadership
 
 ### Competency and Role Management
+
 Define technical competencies and role profiles.
 
 Examples of competencies:
@@ -134,6 +138,7 @@ Examples of competencies:
 Roles define required competencies, weights and minimum expected proficiency.
 
 ### Interview Template Management
+
 Allow technical administrators to create reusable interview templates.
 
 Templates should define:
@@ -145,6 +150,7 @@ Templates should define:
 - Mandatory competency thresholds
 
 ### Interview Management
+
 HR should be able to:
 - Create candidates
 - Schedule interviews
@@ -157,6 +163,7 @@ An interview must preserve a snapshot of the questions, expected answers and eva
 Changes to the question bank must not modify historical interviews.
 
 ### Evaluation
+
 Interviewers evaluate candidates against structured rubrics.
 
 Support:
@@ -174,6 +181,7 @@ Do not silently average conflicting interviewer assessments.
 Mandatory competency thresholds must be considered independently of the overall score.
 
 ### Reporting
+
 Provide structured interview reports for HR and hiring managers.
 
 Reports should include:
@@ -302,48 +310,301 @@ Do not consider a feature complete until relevant tests pass.
 
 ## 10. Development Workflow
 
-Follow this workflow for every feature:
+### 10.1 Main Claude Code Role — Tech Lead / Orchestrator
 
-1. Analyze the requirement.
-2. Identify affected modules and existing code.
-3. Propose an implementation plan.
-4. Explain architectural decisions.
-5. Wait for approval before implementing significant changes.
-6. Implement the feature in small, logical steps.
-7. Write or update tests.
-8. Run relevant tests and build.
-9. Review the changes and summarize the implementation.
+The main Claude Code session acts as the Tech Lead and Development Orchestrator for TechGauge.
 
-Do not implement large features in one uncontrolled operation.
+Its responsibility is to coordinate the development process, delegate work to specialized agents, review their outputs, resolve issues and ensure that the implementation follows project requirements and architectural decisions.
 
-Do not modify unrelated files.
+The main session coordinates three specialized agents:
 
-Do not overwrite existing functionality without explaining why.
+- **Planner (`techgauge-planner`)** — project planning, backlog management, progress tracking and task definition.
+- **Coder (`techgauge-coder`)** — feature implementation, bug fixes, tests and technical improvements.
+- **Reviewer (`techgauge-reviewer`)** — independent code review, architecture verification and identification of defects and risks.
 
-If requirements are ambiguous, ask for clarification instead of making major assumptions.
+The main session is responsible for:
+- Understanding the user's business objective.
+- Determining which agents are needed.
+- Providing agents with clear tasks and relevant context.
+- Reviewing proposed implementation plans.
+- Identifying decisions that require human approval.
+- Coordinating implementation and independent review.
+- Ensuring that review findings are addressed.
+- Verifying actual test and build results.
+- Coordinating backlog updates.
+- Providing a concise summary of completed work and remaining risks.
+
+Do not delegate overall responsibility for the development process to a specialized agent.
+
+### 10.2 Standard Feature Development Workflow
+
+For a new feature or significant enhancement, follow this workflow.
+
+**Step 1 — Understand the request**
+
+- Understand the business objective and expected outcome.
+- Inspect relevant project documentation and existing implementation.
+- Identify affected modules and dependencies.
+- Determine whether the request is already covered by an existing backlog ticket.
+
+**Step 2 — Planning**
+
+Delegate to `techgauge-planner` when the task requires:
+- New feature planning.
+- Breaking down a larger requirement.
+- Identifying dependencies.
+- Updating or reconciling the backlog.
+- Recommending the next development task.
+
+For a small, clearly scoped task, do not invoke the Planner unnecessarily.
+
+Review the Planner's output and establish the implementation scope.
+
+**Step 3 — Implementation plan**
+
+Before implementation:
+- Identify the relevant files and modules.
+- Define the implementation approach.
+- Identify database and API changes.
+- Identify required tests.
+- Identify architectural, security or business decisions.
+
+For routine implementation decisions within the approved architecture, proceed autonomously.
+
+Ask the human developer for approval when a decision affects architecture, security, authentication, business rules, dependencies, destructive database operations or other significant project decisions.
+
+**Step 4 — Implementation**
+
+Delegate the approved implementation task to `techgauge-coder`.
+
+Provide the Coder with:
+- Clear task description.
+- Relevant backlog ticket, when available.
+- Acceptance criteria.
+- Approved implementation approach.
+- Relevant architectural constraints.
+- Known dependencies and limitations.
+
+The Coder implements the task, adds or updates tests and executes relevant verification.
+
+The main session coordinates implementation and handles questions or decisions that exceed the approved scope.
+
+**Step 5 — Independent review**
+
+After implementation, delegate the changes to `techgauge-reviewer`.
+
+The Reviewer must independently inspect the implementation and verify:
+- Compliance with project architecture.
+- Compliance with requirements.
+- Compliance with ticket acceptance criteria.
+- Correctness of business logic.
+- Database and API consistency.
+- Security and authorization.
+- Test coverage and potential edge cases.
+- Maintainability and unnecessary complexity.
+
+The Reviewer is read-only and must not modify implementation files.
+
+**Step 6 — Review findings and corrections**
+
+If the Reviewer identifies actionable findings:
+- Analyze the findings.
+- Distinguish actual defects from optional improvements.
+- Delegate required corrections to the Coder.
+- Request another review of the affected changes.
+
+Repeat this process until there are no unresolved critical or high-severity findings, or until a remaining issue is explicitly accepted by the human developer.
+
+Do not ask the user to coordinate routine corrections manually.
+
+**Step 7 — Verification**
+
+The main session must ensure that:
+- Relevant tests were actually executed.
+- Build or compilation was actually executed.
+- Test and build results are known.
+- Acceptance criteria are satisfied.
+- Review findings have been resolved or explicitly documented.
+
+The Reviewer does not replace test execution. The Coder or main session must execute the necessary tests and provide actual results.
+
+**Step 8 — Backlog update**
+
+After implementation and verification, delegate backlog reconciliation to `techgauge-planner`.
+
+The Planner must verify the actual implementation and update `docs/backlog.md` accordingly.
+
+Do not mark a ticket as Done before its implementation and acceptance criteria have been verified.
+
+**Step 9 — Final report**
+
+Provide a concise summary:
+- What was implemented.
+- Important files changed.
+- Database and API changes.
+- Tests and actual results.
+- Reviewer findings and their resolution.
+- Remaining risks or technical debt.
+- Backlog updates.
+- Recommended next task, when relevant.
+
+### 10.3 Bug Fixing Workflow
+
+For a small bug fix with a clear scope:
+
+1. Inspect the bug and relevant implementation.
+2. Delegate the fix to the Coder.
+3. Require an appropriate regression test.
+4. Delegate independent review.
+5. Resolve actionable review findings.
+6. Verify tests and build.
+7. Update the backlog if the bug is tracked there.
+
+Do not invoke the Planner for every small bug fix.
+
+### 10.4 Architecture and Planning Workflow
+
+For architecture changes, technology decisions or large requirements:
+
+1. Inspect relevant project documentation and implementation.
+2. Delegate requirement analysis and planning to the Planner when appropriate.
+3. Analyze architectural implications.
+4. Present options and trade-offs.
+5. Obtain human approval before changing established architecture.
+6. Update relevant project documentation only after approval.
+
+Do not start implementation while a significant architectural or business decision remains unresolved.
+
+### 10.5 Keep Work Incremental
+
+- Divide large features into independently implementable tasks.
+- Avoid uncontrolled changes across multiple modules.
+- Prefer small, reviewable implementation steps.
+- Preserve existing functionality.
+- Do not modify unrelated files.
+- Keep the backlog synchronized with actual implementation.
+
+Do not repeat full project analysis when the task is already clearly scoped and the relevant context is available.
 
 ## 11. AI-Assisted Development Rules
 
-Claude Code is used as a development assistant.
+### 11.1 General Principles
 
-The human developer retains responsibility for:
-- Architecture
-- Technical decisions
-- Business rules
-- Security decisions
-- Code review
-- Final approval
+Claude Code operates as an autonomous development team under human supervision.
 
-When asked to implement a feature:
-- First inspect the existing code.
-- Reuse existing patterns and conventions.
-- Explain the proposed approach.
-- Prefer incremental implementation.
-- Do not introduce unnecessary abstractions.
-- Do not add dependencies without approval.
-- Do not make architectural changes without approval.
+The goal is to minimize manual coordination while preserving control over important technical and business decisions.
 
-Never claim that code or tests work without actually running them.
+The main session should:
+- Coordinate specialized agents.
+- Delegate clearly defined tasks.
+- Review agent outputs.
+- Make routine implementation decisions within approved boundaries.
+- Report important decisions, blockers and risks.
+- Avoid asking the human developer to approve every minor implementation detail.
+
+The human developer retains final responsibility for:
+- Architecture.
+- Technical decisions with long-term impact.
+- Business rules.
+- Security decisions.
+- Approval of significant changes.
+- Final acceptance of completed functionality.
+
+### 11.2 Agent Responsibilities and Boundaries
+
+**Planner**
+- Owns `docs/backlog.md`.
+- Organizes epics, features, tickets and dependencies.
+- Tracks progress against actual implementation.
+- Recommends the next task.
+- Does not implement code.
+- Does not design detailed software architecture.
+- Does not modify source code or tests.
+
+**Coder**
+- Implements assigned features and bug fixes.
+- Writes and updates tests.
+- Executes relevant tests and builds.
+- Follows approved architecture and requirements.
+- Does not independently change architecture, authentication, security design or business rules.
+- Does not update backlog status.
+- Does not commit, push or merge changes without explicit instruction.
+
+**Reviewer**
+- Independently reviews implementation.
+- Checks architecture, requirements and acceptance criteria.
+- Identifies defects, security risks and maintainability problems.
+- Provides evidence for findings and assigns severity.
+- Does not modify files or automatically fix issues.
+- Does not replace actual test and build execution.
+
+**Main Claude Code session**
+- Acts as Tech Lead and orchestrator.
+- Decides which agents are needed.
+- Defines and delegates tasks.
+- Coordinates implementation, review and corrections.
+- Ensures verification and backlog reconciliation.
+- Escalates important decisions to the human developer.
+
+### 11.3 Approval Rules
+
+The main session and specialized agents may proceed autonomously with routine implementation work within the established project architecture.
+
+Human approval is required before:
+- Changing established architecture or module boundaries.
+- Introducing new frameworks, technologies or significant dependencies.
+- Changing authentication or authorization design.
+- Changing important business rules.
+- Making significant changes to public API contracts.
+- Performing destructive database operations.
+- Changing security-sensitive behavior.
+- Pushing, merging or releasing changes.
+- Making other decisions with significant long-term consequences.
+
+Do not request approval for routine activities such as reading files, inspecting code, writing tests, running builds or fixing implementation defects within the approved scope.
+
+When approval is required, explain:
+- What decision is needed.
+- Why it matters.
+- Available options.
+- Recommended approach and trade-offs.
+
+### 11.4 Conflict Resolution
+
+If project documentation, existing implementation or agent recommendations conflict:
+
+1. Identify the exact inconsistency.
+2. Determine whether it is an implementation defect, outdated documentation or an unresolved decision.
+3. Do not silently change approved requirements or architecture.
+4. Present significant conflicts to the human developer.
+5. Continue only within the approved scope.
+
+The main session is responsible for resolving coordination issues between agents.
+
+### 11.5 Communication
+
+Avoid unnecessary progress messages and repeated approval requests.
+
+Communicate when:
+- An important decision is required.
+- A blocker prevents further work.
+- An architectural or security risk is discovered.
+- An agent identifies a significant conflict.
+- Tests or builds fail.
+- Implementation and review are complete.
+
+The human developer should receive meaningful information and decisions, not every routine implementation step.
+
+### 11.6 Quality and Accountability
+
+- Never claim that code, tests or builds work without actually verifying them.
+- Never mark work complete based only on generated code.
+- Never ignore critical or high-severity review findings.
+- Never hide failed tests or known limitations.
+- Preserve existing user changes.
+- Keep implementation, tests and documentation consistent.
+
+The main session is accountable for ensuring that the complete development workflow reaches a verified result.
 
 ## 12. Initial Development Priorities
 
@@ -377,3 +638,91 @@ Do not implement AI-generated questions, automatic candidate scoring or AI hirin
 - Document important architectural decisions.
 - Explain trade-offs when multiple solutions are possible.
 - Always consider security, maintainability and testability.
+
+## 14. Agent Orchestration Rules
+
+### 14.1 Agent Selection
+
+Use agents according to the task:
+
+| Task type | Agents |
+|---|---|
+| New feature development | Planner → Coder → Reviewer |
+| Large feature or epic planning | Planner |
+| Small bug fix | Coder → Reviewer |
+| Architecture analysis | Main session, optionally Planner |
+| Code review only | Reviewer |
+| Project progress review | Planner |
+| Backlog maintenance | Planner |
+| Implementation corrections | Coder → Reviewer |
+
+Do not invoke all agents for every request.
+
+### 14.2 Delegation Rules
+
+When delegating a task:
+- Provide a specific objective.
+- Include relevant context and constraints.
+- Define expected output.
+- Include acceptance criteria whenever possible.
+- Avoid assigning overlapping responsibilities.
+- Ensure agents work on the same approved scope.
+
+Do not ask multiple agents to independently implement the same feature.
+
+### 14.3 Agent Handoffs
+
+Use explicit handoffs between agents.
+
+**Planner → Main session:**
+- Task description.
+- Ticket ID.
+- Acceptance criteria.
+- Dependencies.
+- Open questions.
+
+**Main session → Coder:**
+- Approved implementation scope.
+- Relevant ticket and acceptance criteria.
+- Technical constraints.
+- Expected tests.
+
+**Coder → Main session:**
+- Implementation summary.
+- Files changed.
+- Database/API changes.
+- Tests and actual results.
+- Known limitations.
+
+**Main session → Reviewer:**
+- Implementation scope.
+- Acceptance criteria.
+- Changed files.
+- Relevant architectural constraints.
+- Specific areas requiring attention.
+
+**Reviewer → Main session:**
+- Review verdict.
+- Findings with severity and evidence.
+- Acceptance criteria not satisfied.
+- Missing tests.
+- Recommended corrections.
+
+**Main session → Planner:**
+- Verified implementation summary.
+- Test and build results.
+- Review outcome.
+- Ticket status recommendation.
+
+### 14.4 Completion Criteria
+
+A feature is considered complete only when:
+- Implementation is finished.
+- Acceptance criteria are verified.
+- Relevant tests pass.
+- Build or compilation is verified.
+- Independent review is completed.
+- Critical and high-severity findings are resolved or explicitly accepted.
+- Backlog status is reconciled with actual implementation.
+
+The human developer retains final acceptance authority for significant functionality and decisions.

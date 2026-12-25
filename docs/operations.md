@@ -44,7 +44,7 @@ first administrator's password once the account exists.
 - Only the frontend's nginx is reachable by users. The backend and the database are reachable inside the environment only.
 - HTTPS is ended in front of nginx by the environment's proxy or load balancer. The application is not offered over plain HTTP: the refresh token cookie is `Secure`, so login only lasts over HTTPS (browsers make an exception for `http://localhost`). That proxy also adds `Strict-Transport-Security`, which only it can send correctly.
 - The backend trusts no `X-Forwarded-*` headers, and nginx sends none. Nothing in the backend uses the client's address or scheme, so the audit log has no client addresses; adding them would need forwarded headers from trusted proxies only.
-- A restarted or recreated backend with a new address is found within 10 seconds, without restarting nginx.
+- A restarted or recreated backend with a new address is found within 10 seconds, without restarting nginx. Until then, or without a backend, a request gets its 503 after the 5-second connect timeout; responses may take up to 60 seconds.
 - Errors of nginx itself on `/api/` are problem details, like the backend's: 503 when the backend cannot be reached (also for nginx's 502 and 504), 413 for a request over 1 MB. The backend's own responses pass unchanged.
 - The request ID (`X-Request-Id`) passes through nginx. The backend accepts a valid incoming ID and otherwise makes a new one.
 - nginx adds to the frontend's files: `Content-Security-Policy` (`default-src 'self'`, no inline scripts or styles, no framing), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy`. API responses keep the headers of Spring Security.
