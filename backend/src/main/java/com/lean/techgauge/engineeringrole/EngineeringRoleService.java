@@ -1,5 +1,8 @@
 package com.lean.techgauge.engineeringrole;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditDetails;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ChangeStatusRequest;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.InvalidFieldException;
@@ -13,7 +16,9 @@ import com.lean.techgauge.competency.CompetencyReference;
 import com.lean.techgauge.seniority.SeniorityLevelLookup;
 import com.lean.techgauge.seniority.SeniorityLevelReference;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -42,12 +47,14 @@ class EngineeringRoleService {
     private final EngineeringRoleRepository repository;
     private final SeniorityLevelLookup seniorityLevels;
     private final CompetencyLookup competencies;
+    private final AuditTrail audit;
 
-    EngineeringRoleService(
-            EngineeringRoleRepository repository, SeniorityLevelLookup seniorityLevels, CompetencyLookup competencies) {
+    EngineeringRoleService(EngineeringRoleRepository repository, SeniorityLevelLookup seniorityLevels,
+            CompetencyLookup competencies, AuditTrail audit) {
         this.repository = repository;
         this.seniorityLevels = seniorityLevels;
         this.competencies = competencies;
+        this.audit = audit;
     }
 
     public PageResponse<EngineeringRoleSummaryResponse> list(
@@ -66,28 +73,41 @@ class EngineeringRoleService {
     }
 
     @Transactional
-    public EngineeringRoleResponse create(CreateEngineeringRoleRequest request) {
+    public EngineeringRoleResponse create(CreateEngineeringRoleRequest request, Long actorId) {
         requireSelectableLevel(request.seniorityLevelId(), null);
-        return save(new EngineeringRole(request.name().strip(), normalize(request.description()),
-                request.seniorityLevelId(), request.defaultDurationMinutes()));
+        EngineeringRoleResponse created = save(new EngineeringRole(request.name().strip(),
+                normalize(request.description()), request.seniorityLevelId(), request.defaultDurationMinutes()));
+        audit.record(actorId, AuditAction.ENGINEERING_ROLE_CREATED, created.id(),
+                AuditDetails.create().with("seniorityLevelId", request.seniorityLevelId()));
+        return created;
     }
 
     @Transactional
-    public EngineeringRoleResponse update(Long id, UpdateEngineeringRoleRequest request) {
+    public EngineeringRoleResponse update(Long id, UpdateEngineeringRoleRequest request, Long actorId) {
         EngineeringRole role = findForUpdate(id, request.version());
         requireSelectableLevel(request.seniorityLevelId(), role.getSeniorityLevelId());
         String name = request.name().strip();
         if (role.isActive() && repository.existsOtherActiveWithName(name, id)) {
             throw duplicateName(name);
         }
-        role.update(name, normalize(request.description()), request.seniorityLevelId(),
-                request.defaultDurationMinutes());
-        return save(role);
+        String description = normalize(request.description());
+        AuditDetails changes = AuditDetails.create()
+                .compare("name", role.getName(), name)
+                .compare("description", role.getDescription(), description)
+                .compare("seniorityLevelId", role.getSeniorityLevelId(), request.seniorityLevelId())
+                .compare("defaultDurationMinutes", role.getDefaultDurationMinutes(), request.defaultDurationMinutes());
+        role.update(name, description, request.seniorityLevelId(), request.defaultDurationMinutes());
+        EngineeringRoleResponse saved = save(role);
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.ENGINEERING_ROLE_UPDATED, id, changes);
+        }
+        return saved;
     }
 
     @Transactional
-    public EngineeringRoleResponse changeStatus(Long id, ChangeStatusRequest request) {
+    public EngineeringRoleResponse changeStatus(Long id, ChangeStatusRequest request, Long actorId) {
         EngineeringRole role = findForUpdate(id, request.version());
+        boolean before = role.isActive();
         if (request.active() && !role.isActive()) {
             if (role.totalWeight() != REQUIRED_TOTAL_WEIGHT) {
                 throw new ConflictException("A role can be activated only when its competency weights total %d; "
@@ -98,15 +118,22 @@ class EngineeringRoleService {
             }
         }
         role.setActive(request.active());
-        return save(role);
+        EngineeringRoleResponse saved = save(role);
+        if (before != request.active()) {
+            audit.record(actorId, AuditAction.ENGINEERING_ROLE_STATUS_CHANGED, id,
+                    AuditDetails.create().fromTo(before, request.active()));
+        }
+        return saved;
     }
 
     /** Replaces the whole set. The role's version is checked and incremented, also when only a weight changes. */
     @Transactional
-    public EngineeringRoleResponse replaceCompetencies(Long id, ReplaceRoleCompetenciesRequest request) {
+    public EngineeringRoleResponse replaceCompetencies(Long id, ReplaceRoleCompetenciesRequest request,
+            Long actorId) {
         EngineeringRole role = findForUpdate(id, request.version());
         List<RoleCompetencyRequest> items = request.competencies();
         validateCompetencies(role, items);
+        Map<Long, Settings> before = settings(role.getCompetencies());
 
         List<RoleCompetency> replacement = new ArrayList<>();
         for (int index = 0; index < items.size(); index++) {
@@ -115,7 +142,25 @@ class EngineeringRoleService {
                     item.minimumScore(), item.expectedScore(), index));
         }
         role.replaceCompetencies(replacement);
-        return save(role);
+        EngineeringRoleResponse saved = save(role);
+        AuditDetails changes = AuditDetails.create().listChanges(before, settings(replacement));
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.ROLE_COMPETENCIES_CHANGED, id, changes);
+        }
+        return saved;
+    }
+
+    /** A competency's settings in a role, in their order, compared but not stored in the audit entry. */
+    private record Settings(int weight, boolean mandatory, Integer minimumScore, Integer expectedScore) {
+    }
+
+    private static Map<Long, Settings> settings(List<RoleCompetency> items) {
+        Map<Long, Settings> settings = new LinkedHashMap<>();
+        items.stream()
+                .sorted(Comparator.comparingInt(RoleCompetency::getDisplayOrder))
+                .forEach(item -> settings.put(item.getCompetencyId(), new Settings(item.getWeight(),
+                        item.isMandatory(), item.getMinimumScore(), item.getExpectedScore())));
+        return settings;
     }
 
     private void validateCompetencies(EngineeringRole role, List<RoleCompetencyRequest> items) {

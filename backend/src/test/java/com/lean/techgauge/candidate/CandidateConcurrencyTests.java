@@ -56,11 +56,13 @@ class CandidateConcurrencyTests {
 
     private CandidateTestData data;
     private Long role;
+    private Long hr;
 
     @BeforeEach
     void setUp() {
         data = new CandidateTestData(jdbcTemplate);
         role = data.role("Senior Java Developer", data.seniorityLevel("SENIOR"), true);
+        hr = data.user("hr@example.com", "HR");
     }
 
     @AfterEach
@@ -129,9 +131,9 @@ class CandidateConcurrencyTests {
         transaction.executeWithoutResult(status -> action.run());
     }
 
-    private static MockHttpServletRequestBuilder asHr(MockHttpServletRequestBuilder request) {
+    private MockHttpServletRequestBuilder asHr(MockHttpServletRequestBuilder request) {
         return request.contentType(MediaType.APPLICATION_JSON)
                 .with(csrf())
-                .with(user("hr").roles("HR"));
+                .with(user(String.valueOf(hr)).roles("HR"));
     }
 }

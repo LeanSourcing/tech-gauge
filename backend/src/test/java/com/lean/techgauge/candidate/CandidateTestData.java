@@ -49,10 +49,27 @@ final class CandidateTestData {
                 """, Long.class, candidate, role, status);
     }
 
+    /** A user with the given roles, who acts in the requests: the audit log names them (AUD A1). */
+    Long user(String email, String... roles) {
+        Long id = jdbcTemplate.queryForObject("""
+                insert into app_user (email, first_name, last_name, password_hash, must_change_password,
+                    password_changed_at, failed_login_attempts, active, version, created_at, updated_at)
+                values (?, 'Test', 'User', '{noop}unused', false, now(), 0, true, 0, now(), now())
+                returning id
+                """, Long.class, email);
+        for (String role : roles) {
+            jdbcTemplate.update("insert into app_user_role (user_id, role) values (?, ?)", id, role);
+        }
+        return id;
+    }
+
     void deleteAll() {
+        jdbcTemplate.update("delete from audit_log");
         jdbcTemplate.update("delete from candidate_application");
         jdbcTemplate.update("delete from candidate");
         jdbcTemplate.update("delete from engineering_role");
         jdbcTemplate.update("delete from seniority_level");
+        jdbcTemplate.update("delete from app_user_role");
+        jdbcTemplate.update("delete from app_user");
     }
 }

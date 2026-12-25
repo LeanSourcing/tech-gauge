@@ -58,11 +58,13 @@ class InterviewTransactionTests {
 
     private InterviewTestData data;
     private InterviewTestData.Setup setup;
+    private Long hr;
 
     @BeforeEach
     void setUp() {
         data = new InterviewTestData(jdbcTemplate);
         setup = data.standard();
+        hr = data.user("Linus", "Hr", true, "HR");
     }
 
     @AfterEach
@@ -157,9 +159,9 @@ class InterviewTransactionTests {
         transaction.executeWithoutResult(status -> action.run());
     }
 
-    private static MockHttpServletRequestBuilder asHr(MockHttpServletRequestBuilder request) {
+    private MockHttpServletRequestBuilder asHr(MockHttpServletRequestBuilder request) {
         return request.contentType(MediaType.APPLICATION_JSON)
                 .with(csrf())
-                .with(user("hr").roles("HR"));
+                .with(user(String.valueOf(hr)).roles("HR"));
     }
 }

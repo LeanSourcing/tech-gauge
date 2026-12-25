@@ -1,5 +1,6 @@
 package com.lean.techgauge.interview;
 
+import com.lean.techgauge.common.CurrentUser;
 import com.lean.techgauge.common.HrOnly;
 import com.lean.techgauge.common.PageQuery;
 import com.lean.techgauge.common.PageResponse;
@@ -9,6 +10,7 @@ import java.time.Instant;
 import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -76,32 +78,34 @@ class InterviewController {
     }
 
     @PostMapping
-    public ResponseEntity<InterviewResponse> create(@Valid @RequestBody CreateInterviewRequest request) {
-        InterviewResponse created = service.create(request);
+    public ResponseEntity<InterviewResponse> create(@Valid @RequestBody CreateInterviewRequest request,
+            Authentication caller) {
+        InterviewResponse created = service.create(request, CurrentUser.id(caller));
         return ResponseEntity.created(URI.create(PATH + "/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
-    public InterviewResponse update(@PathVariable Long id, @Valid @RequestBody UpdateInterviewRequest request) {
-        return service.update(id, request);
+    public InterviewResponse update(@PathVariable Long id, @Valid @RequestBody UpdateInterviewRequest request,
+            Authentication caller) {
+        return service.update(id, request, CurrentUser.id(caller));
     }
 
     @PutMapping("/{id}/interviewers")
     public InterviewResponse replaceInterviewers(@PathVariable Long id,
-            @Valid @RequestBody ReplaceInterviewersRequest request) {
-        return service.replaceInterviewers(id, request);
+            @Valid @RequestBody ReplaceInterviewersRequest request, Authentication caller) {
+        return service.replaceInterviewers(id, request, CurrentUser.id(caller));
     }
 
     /** In any status but cancelled (RPT P4). */
     @PutMapping("/{id}/hiring-managers")
     public InterviewResponse replaceHiringManagers(@PathVariable Long id,
-            @Valid @RequestBody ReplaceHiringManagersRequest request) {
-        return service.replaceHiringManagers(id, request);
+            @Valid @RequestBody ReplaceHiringManagersRequest request, Authentication caller) {
+        return service.replaceHiringManagers(id, request, CurrentUser.id(caller));
     }
 
     @PatchMapping("/{id}/status")
     public InterviewResponse changeStatus(@PathVariable Long id,
-            @Valid @RequestBody ChangeInterviewStatusRequest request) {
-        return service.changeStatus(id, request);
+            @Valid @RequestBody ChangeInterviewStatusRequest request, Authentication caller) {
+        return service.changeStatus(id, request, CurrentUser.id(caller));
     }
 }

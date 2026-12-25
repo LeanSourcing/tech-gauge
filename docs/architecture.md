@@ -289,6 +289,8 @@ Use explicit mapping between persistence models and API contracts.
 - Entity references.
 - Change history.
 
+Implemented in Step 48 (AUD A1-A10): `AuditTrail.record(actorId, action, entityId, details)` writes an entry in the caller's transaction (propagation `MANDATORY`, so a change cannot be saved without its entry); `AuditAction` names each operation and the kind of record it concerns (`AuditEntity`); `AuditDetails` builds the details from IDs, codes and the names of changed fields. The module depends only on `common`; the modules whose changes are audited depend on it. The request ID (`RequestId`, `RequestIdFilter`) lives in `common`. Step 49 added the catalogue modules (seniority, competency, engineering role, question bank, template) and the interviewer workspace's reads; replaced lists are recorded with `AuditDetails.listChanges` (IDs added, removed and changed, and whether they were reordered).
+
 ## 6. Module Boundaries and Dependencies
 
 Modules should have clear responsibilities.
@@ -477,7 +479,7 @@ Use Spring Boot Actuator for health and operational endpoints.
 
 Logging should:
 - Use structured, meaningful messages.
-- Include correlation information where practical.
+- Include correlation information where practical. Since Step 48 every log line carries the request's ID (`logging.pattern.level`, from the logging context set by `RequestIdFilter`), which is also returned in `X-Request-Id` and stored with audit entries.
 - Avoid logging passwords, tokens or confidential candidate data.
 - Include sufficient context for troubleshooting.
 

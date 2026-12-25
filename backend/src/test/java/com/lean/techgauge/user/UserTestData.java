@@ -31,7 +31,21 @@ final class UserTestData {
         return user(email, "Admin", email.substring(0, email.indexOf('@')), true, ApplicationRole.TECHNICAL_ADMIN);
     }
 
+    /**
+     * The administrator who acts in the requests, at a fixed ID: the audit log refers to them (AUD A1). Inactive and
+     * without roles, so that the rules about the last active administrator do not count them.
+     */
+    void actor(Long id) {
+        jdbcTemplate.update("""
+                insert into app_user (id, email, first_name, last_name, password_hash, must_change_password,
+                    password_changed_at, failed_login_attempts, active, version, created_at, updated_at)
+                overriding system value
+                values (?, 'acting-admin@example.com', 'Acting', 'Admin', ?, false, now(), 0, false, 0, now(), now())
+                """, id, UNUSABLE_HASH);
+    }
+
     void deleteAll() {
+        jdbcTemplate.update("delete from audit_log");
         jdbcTemplate.update("delete from refresh_token");
         jdbcTemplate.update("delete from app_user_role");
         jdbcTemplate.update("delete from app_user");

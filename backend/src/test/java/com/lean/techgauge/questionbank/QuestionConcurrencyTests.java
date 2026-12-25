@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lean.techgauge.TestcontainersConfiguration;
+import com.lean.techgauge.common.TestActors;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
@@ -67,6 +68,8 @@ class QuestionConcurrencyTests {
 
     @BeforeEach
     void setUp() {
+        actors = new TestActors(jdbcTemplate);
+        admin = actors.technicalAdministrator();
         data = new QuestionTestData(jdbcTemplate);
         level = data.seniorityLevel("SENIOR", 3, true);
         competency = data.competency("Java", true);
@@ -76,9 +79,13 @@ class QuestionConcurrencyTests {
                 new QuestionContent("Text", "Answer", List.of("1", "2", "3", "4", "5"), null, List.of())));
     }
 
+    private TestActors actors;
+    private String admin;
+
     @AfterEach
     void cleanUp() {
         data.deleteAll();
+        actors.deleteAll();
     }
 
     @Test
@@ -112,7 +119,7 @@ class QuestionConcurrencyTests {
                                  "seniorityLevelIds": ["%s"], "version": 0}
                                 """.formatted(competency, level))
                         .with(csrf())
-                        .with(user("admin").roles("TECHNICAL_ADMIN")))
+                        .with(user(admin).roles("TECHNICAL_ADMIN")))
                 .andExpect(status().isConflict());
         assertThat(versionNumbers()).containsExactly(1, 2);
         assertThat(jdbcTemplate.queryForObject(
@@ -151,7 +158,7 @@ class QuestionConcurrencyTests {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(NEW_VERSION)
                 .with(csrf())
-                .with(user("admin").roles("TECHNICAL_ADMIN")));
+                .with(user(admin).roles("TECHNICAL_ADMIN")));
     }
 
     private List<Integer> versionNumbers() {

@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.lean.techgauge.TestcontainersConfiguration;
+import com.lean.techgauge.audit.AuditEntries;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -58,6 +59,7 @@ class InterviewerWorkspaceApiTests {
     private Long grace;
     private Long alan;
     private Long barbara;
+    private Long hr;
 
     @BeforeEach
     void setUp() {
@@ -66,6 +68,7 @@ class InterviewerWorkspaceApiTests {
         grace = setup.interviewer();
         alan = data.user("Alan", "Turing", true, "INTERVIEWER", "HR");
         barbara = data.user("Barbara", "Liskov", true, "INTERVIEWER");
+        hr = data.user("Linus", "Hr", true, "HR");
     }
 
     @AfterEach
@@ -99,6 +102,49 @@ class InterviewerWorkspaceApiTests {
         }
         mockMvc.perform(get(actualPath).with(user(String.valueOf(grace)).authorities(List.of())))
                 .andExpect(status().isForbidden());
+    }
+
+    // Audit of the reads (AUD-02, B7)
+
+    @Test
+    void recordsEachOpeningByTheInterviewerWithoutTheContent() throws Exception {
+        Long id = scheduled(List.of(grace), SOONER);
+        Long draft = create(List.of(grace), LATER);
+        AuditEntries entries = new AuditEntries(jdbcTemplate);
+        int before = entries.all().size();
+
+        mockMvc.perform(get(PATH + "/" + id + "/workspace").with(user(String.valueOf(grace)).roles("INTERVIEWER")))
+                .andExpect(status().isOk());
+        mockMvc.perform(get(PATH + "/" + id + "/workspace").with(user(String.valueOf(grace)).roles("INTERVIEWER")))
+                .andExpect(status().isOk());
+        // Not recorded: the list, an interview of others, a draft, and refusals
+        mockMvc.perform(get(ASSIGNED).with(user(String.valueOf(grace)).roles("INTERVIEWER")))
+                .andExpect(status().isOk());
+        mockMvc.perform(get(PATH + "/" + id + "/workspace").with(user(String.valueOf(barbara)).roles("INTERVIEWER")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get(PATH + "/" + draft + "/workspace").with(user(String.valueOf(grace)).roles("INTERVIEWER")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get(PATH + "/" + id + "/workspace").with(user(String.valueOf(hr)).roles("HR")))
+                .andExpect(status().isForbidden());
+
+        List<AuditEntries.Entry> reads = entries.all().subList(before, entries.all().size());
+        assertThat(reads).hasSize(2).allSatisfy(entry -> {
+            assertThat(entry.actorUserId()).isEqualTo(grace);
+            assertThat(entry.action()).isEqualTo("INTERVIEW_WORKSPACE_VIEWED");
+            assertThat(entry.entityType()).isEqualTo("INTERVIEW");
+            assertThat(entry.entityId()).isEqualTo(id);
+            assertThat(entry.rawDetails()).isNull();
+        });
+    }
+
+    @Test
+    void showsNoWorkspaceWithoutItsAuditEntry() throws Exception {
+        Long id = scheduled(List.of(grace), SOONER);
+
+        AuditEntries.refuseAction(jdbcTemplate, "INTERVIEW_WORKSPACE_VIEWED", () -> mockMvc.perform(
+                        get(PATH + "/" + id + "/workspace").with(user(String.valueOf(grace)).roles("INTERVIEWER")))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().string(not(containsString("expectedAnswer")))));
     }
 
     @Test
@@ -385,7 +431,7 @@ class InterviewerWorkspaceApiTests {
     }
 
     private ResultActions hr(MockHttpServletRequestBuilder request) throws Exception {
-        return mockMvc.perform(request.with(csrf()).with(user("hr").roles("HR")));
+        return mockMvc.perform(request.with(csrf()).with(user(String.valueOf(hr)).roles("HR")));
     }
 
     private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {

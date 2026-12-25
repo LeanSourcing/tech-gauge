@@ -1,5 +1,8 @@
 package com.lean.techgauge.evaluation;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditDetails;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.InvalidFieldException;
 import com.lean.techgauge.common.InvalidFieldException.Violation;
@@ -44,10 +47,12 @@ class EvaluationService {
 
     private final EvaluationRepository repository;
     private final InterviewLookup interviews;
+    private final AuditTrail audit;
 
-    EvaluationService(EvaluationRepository repository, InterviewLookup interviews) {
+    EvaluationService(EvaluationRepository repository, InterviewLookup interviews, AuditTrail audit) {
         this.repository = repository;
         this.interviews = interviews;
+        this.audit = audit;
     }
 
     @Transactional
@@ -119,6 +124,8 @@ class EvaluationService {
         requireComplete(evaluation, interview);
         evaluation.submit(Instant.now());
         Evaluation saved = repository.saveAndFlush(evaluation);
+        audit.record(userId, AuditAction.EVALUATION_SUBMITTED, id,
+                AuditDetails.create().with("interviewId", saved.getInterviewId()));
         log.info("Evaluation {} of interview {} submitted by {}", id, saved.getInterviewId(), userId);
         return toResponse(saved, interview);
     }

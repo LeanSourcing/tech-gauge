@@ -213,8 +213,8 @@ class EvaluationPersistenceTests {
         assertThat(service.submit(setup.grace(), id, new SubmitEvaluationRequest(1L)).status())
                 .isEqualTo(EvaluationStatus.SUBMITTED);
         // The evaluation and its scores, the locked interview with its competencies and question IDs, the update,
-        // the question marks for the response
-        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(7);
+        // the audit entry (AUD A6), the question marks for the response
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(8);
 
         statistics.clear();
         EvaluationResponse read = service.get(setup.grace(), id);

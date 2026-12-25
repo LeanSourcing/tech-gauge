@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ChangeStatusRequest;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.InvalidFieldException;
@@ -28,6 +29,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class EngineeringRoleServiceTests {
 
+    private static final Long ACTOR = 1L;
+
     private static final Long ID = 1L;
     private static final Long LEVEL = 2L;
     private static final Long COMPETENCY = 3L;
@@ -41,6 +44,9 @@ class EngineeringRoleServiceTests {
     @Mock
     private CompetencyLookup competencies;
 
+    @Mock
+    private AuditTrail audit;
+
     @InjectMocks
     private EngineeringRoleService service;
 
@@ -49,7 +55,7 @@ class EngineeringRoleServiceTests {
         EngineeringRole role = existing(1);
         role.replaceCompetencies(List.of(new RoleCompetency(COMPETENCY, 99, false, null, null, 0)));
 
-        assertThatThrownBy(() -> service.changeStatus(ID, new ChangeStatusRequest(true, 1L)))
+        assertThatThrownBy(() -> service.changeStatus(ID, new ChangeStatusRequest(true, 1L), ACTOR))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("they total 99");
         assertThat(role.isActive()).isFalse();
@@ -60,7 +66,7 @@ class EngineeringRoleServiceTests {
     void doesNotSelectAnInactiveSeniorityLevel() {
         when(seniorityLevels.find(LEVEL)).thenReturn(Optional.of(new SeniorityLevelReference(LEVEL, "OLD", "Old", 1, false)));
 
-        assertThatThrownBy(() -> service.create(new CreateEngineeringRoleRequest("Role", null, LEVEL, 60)))
+        assertThatThrownBy(() -> service.create(new CreateEngineeringRoleRequest("Role", null, LEVEL, 60), ACTOR))
                 .isInstanceOf(InvalidFieldException.class)
                 .extracting("field").isEqualTo("seniorityLevelId");
         verify(repository, never()).saveAndFlush(any());
@@ -73,7 +79,7 @@ class EngineeringRoleServiceTests {
                 Map.of(COMPETENCY, new CompetencyReference(COMPETENCY, "Java", CompetencyCategory.BACKEND, true)));
 
         assertThatThrownBy(() -> service.replaceCompetencies(ID, new ReplaceRoleCompetenciesRequest(List.of(
-                new RoleCompetencyRequest(COMPETENCY, 50, false, 2, null)), 1L)))
+                new RoleCompetencyRequest(COMPETENCY, 50, false, 2, null)), 1L), ACTOR))
                 .isInstanceOf(InvalidFieldException.class)
                 .extracting("field").isEqualTo("competencies[0].minimumScore");
         assertThat(role.getCompetencies()).isEmpty();
@@ -84,7 +90,8 @@ class EngineeringRoleServiceTests {
     void rejectsChangesBasedOnAnOutdatedVersion() {
         existing(3);
 
-        assertThatThrownBy(() -> service.replaceCompetencies(ID, new ReplaceRoleCompetenciesRequest(List.of(), 2L)))
+        assertThatThrownBy(() -> service.replaceCompetencies(ID, new ReplaceRoleCompetenciesRequest(List.of(), 2L),
+                ACTOR))
                 .isInstanceOf(ConflictException.class);
         verify(repository, never()).saveAndFlush(any());
     }

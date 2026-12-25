@@ -1,0 +1,93 @@
+databaseChangeLog:
+  - changeSet:
+      id: 022-create-audit-log-table
+      author: techgauge
+      comment: >-
+        The audit log (AUD A1-A4): who did what to which record, and when. Written in the transaction of the change it
+        records, never changed. The details hold IDs, codes and the names of changed fields, never personal data. The
+        entity ID has no foreign key: entries refer to many tables. The action and entity type are only required not
+        to be blank, not checked against a list, so that new actions (Step 49 and later) need no migration; the
+        application's enums are the list.
+      changes:
+        - createTable:
+            tableName: audit_log
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_audit_log
+                    nullable: false
+              - column:
+                  name: occurred_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: actor_user_id
+                  type: bigint
+                  constraints:
+                    nullable: true
+                    foreignKeyName: fk_audit_log_actor_user
+                    referencedTableName: app_user
+                    referencedColumnNames: id
+              - column:
+                  name: action
+                  type: varchar(60)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entity_type
+                  type: varchar(40)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entity_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: request_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: details
+                  type: jsonb
+                  constraints:
+                    nullable: true
+        - createIndex:
+            tableName: audit_log
+            indexName: ix_audit_log_entity
+            columns:
+              - column:
+                  name: entity_type
+              - column:
+                  name: entity_id
+              - column:
+                  name: occurred_at
+        - createIndex:
+            tableName: audit_log
+            indexName: ix_audit_log_actor_user
+            columns:
+              - column:
+                  name: actor_user_id
+              - column:
+                  name: occurred_at
+        - createIndex:
+            tableName: audit_log
+            indexName: ix_audit_log_occurred_at
+            columns:
+              - column:
+                  name: occurred_at
+        - sql:
+            sql: >-
+              alter table audit_log
+              add constraint ck_audit_log_action check (btrim(action) <> ''),
+              add constraint ck_audit_log_entity_type check (btrim(entity_type) <> ''),
+              add constraint ck_audit_log_details check (details is null or jsonb_typeof(details) = 'object')
+      rollback:
+        - dropTable:
+            tableName: audit_log

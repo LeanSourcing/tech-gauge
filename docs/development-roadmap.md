@@ -492,6 +492,8 @@ Provide structured candidate assessment reports.
 
 ## 13. Phase 10 – Audit and Production Readiness
 
+Planned on 2026-12-25 (decisions A1-A10 and tickets AUD-04 to AUD-10 in `backlog.md` under AUD). The audit log first: 48 the foundation (migration 022, the `audit` module, the request ID) with the operations of users, candidates, interviews, evaluation submission and hiring decisions; 49 the technical administrator's catalogue and reads of expected answers; 50 reading the log; 51 its screens. Production readiness follows (AUD-10).
+
 ### Goal
 
 Prepare the MVP for controlled internal use.
@@ -750,6 +752,8 @@ Update this section as development progresses.
 | PDF export of the report (Step 45: RPT-05; frontend only, the browser's print dialog) | Done (`1362c01`, checked live on 2026-12-24, 15 of 15); a look at the print preview by the developer is recommended |
 | Final hiring decision, backend (Step 46: RPT-06; migration 021) | Done (`fca4797`); 1014 backend tests; checked live on 2026-12-24 (32 of 32) |
 | Final hiring decision, screens (Step 47: RPT-07; frontend only) | Done (`c900477`); 592 frontend tests; checked live on 2026-12-25 (27 of 27) |
+| Audit log foundation (Step 48: AUD-05; migration 022) | Implemented and reviewed; 1061 backend tests; checked live on 2026-12-25 (26 of 26); commit pending |
+| Audit of the catalogue and of workspace reads (Step 49: AUD-06, AUD-02; no migration) | Implemented and reviewed, review fixes done; 1081 backend tests passing; commit and live check pending |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

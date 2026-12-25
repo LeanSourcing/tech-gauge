@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.lean.techgauge.TestcontainersConfiguration;
+import com.lean.techgauge.common.TestActors;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,15 +64,21 @@ class QuestionApiTests {
 
     @BeforeEach
     void setUp() {
+        actors = new TestActors(jdbcTemplate);
+        admin = actors.technicalAdministrator();
         data = new QuestionTestData(jdbcTemplate);
         mid = data.seniorityLevel("MID", 2, true);
         senior = data.seniorityLevel("SENIOR", 3, true);
         java = data.competency("Java and JVM", true);
     }
 
+    private TestActors actors;
+    private String admin;
+
     @AfterEach
     void cleanUp() {
         data.deleteAll();
+        actors.deleteAll();
     }
 
     // Authentication and authorization
@@ -536,7 +543,7 @@ class QuestionApiTests {
         return request.contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
-    private static MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder request) {
-        return request.with(csrf()).with(user("admin").roles("TECHNICAL_ADMIN"));
+    private MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder request) {
+        return request.with(csrf()).with(user(admin).roles("TECHNICAL_ADMIN"));
     }
 }

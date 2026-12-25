@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.lean.techgauge.TestcontainersConfiguration;
 import com.lean.techgauge.common.ConflictException;
+import com.lean.techgauge.common.TestActors;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
@@ -72,6 +73,8 @@ class InterviewTemplateApiTests {
      */
     @BeforeEach
     void setUp() {
+        actors = new TestActors(jdbcTemplate);
+        admin = actors.technicalAdministrator();
         data = new TemplateTestData(jdbcTemplate);
         senior = data.seniorityLevel("SENIOR");
         java = data.competency("Java and JVM", true);
@@ -88,9 +91,13 @@ class InterviewTemplateApiTests {
         injection = data.question("Injection", security, "ACTIVE");
     }
 
+    private TestActors actors;
+    private String admin;
+
     @AfterEach
     void cleanUp() {
         data.deleteAll();
+        actors.deleteAll();
     }
 
     // Authentication and authorization
@@ -697,7 +704,7 @@ class InterviewTemplateApiTests {
         return request.contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
-    private static MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder request) {
-        return request.with(csrf()).with(user("admin").roles("TECHNICAL_ADMIN"));
+    private MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder request) {
+        return request.with(csrf()).with(user(admin).roles("TECHNICAL_ADMIN"));
     }
 }

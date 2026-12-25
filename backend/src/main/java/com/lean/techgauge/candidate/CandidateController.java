@@ -1,5 +1,6 @@
 package com.lean.techgauge.candidate;
 
+import com.lean.techgauge.common.CurrentUser;
 import com.lean.techgauge.common.HrOnly;
 import com.lean.techgauge.common.PageQuery;
 import com.lean.techgauge.common.PageResponse;
@@ -7,6 +8,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -53,32 +55,34 @@ class CandidateController {
     }
 
     @PostMapping
-    public ResponseEntity<CandidateResponse> create(@Valid @RequestBody CreateCandidateRequest request) {
-        CandidateResponse created = service.create(request);
+    public ResponseEntity<CandidateResponse> create(@Valid @RequestBody CreateCandidateRequest request,
+            Authentication caller) {
+        CandidateResponse created = service.create(request, CurrentUser.id(caller));
         return ResponseEntity.created(URI.create(PATH + "/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
-    public CandidateResponse update(@PathVariable Long id, @Valid @RequestBody UpdateCandidateRequest request) {
-        return service.update(id, request);
+    public CandidateResponse update(@PathVariable Long id, @Valid @RequestBody UpdateCandidateRequest request,
+            Authentication caller) {
+        return service.update(id, request, CurrentUser.id(caller));
     }
 
     /** Returns the whole candidate, whose version also covers its applications. */
     @PostMapping("/{id}/applications")
     public CandidateResponse addApplication(@PathVariable Long id,
-            @Valid @RequestBody AddApplicationRequest request) {
-        return service.addApplication(id, request);
+            @Valid @RequestBody AddApplicationRequest request, Authentication caller) {
+        return service.addApplication(id, request, CurrentUser.id(caller));
     }
 
     @PutMapping("/{id}/applications/{applicationId}")
     public CandidateResponse updateApplication(@PathVariable Long id, @PathVariable Long applicationId,
-            @Valid @RequestBody UpdateApplicationRequest request) {
-        return service.updateApplication(id, applicationId, request);
+            @Valid @RequestBody UpdateApplicationRequest request, Authentication caller) {
+        return service.updateApplication(id, applicationId, request, CurrentUser.id(caller));
     }
 
     @PatchMapping("/{id}/applications/{applicationId}/status")
     public CandidateResponse changeApplicationStatus(@PathVariable Long id, @PathVariable Long applicationId,
-            @Valid @RequestBody ChangeApplicationStatusRequest request) {
-        return service.changeApplicationStatus(id, applicationId, request);
+            @Valid @RequestBody ChangeApplicationStatusRequest request, Authentication caller) {
+        return service.changeApplicationStatus(id, applicationId, request, CurrentUser.id(caller));
     }
 }

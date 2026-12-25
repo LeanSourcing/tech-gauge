@@ -1,5 +1,8 @@
 package com.lean.techgauge.reporting;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditDetails;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.ResourceNotFoundException;
 import com.lean.techgauge.interview.InterviewLookup;
@@ -28,11 +31,14 @@ class HiringDecisionService {
     private final HiringDecisionRepository repository;
     private final InterviewLookup interviews;
     private final UserAccountLookup users;
+    private final AuditTrail audit;
 
-    HiringDecisionService(HiringDecisionRepository repository, InterviewLookup interviews, UserAccountLookup users) {
+    HiringDecisionService(HiringDecisionRepository repository, InterviewLookup interviews, UserAccountLookup users,
+            AuditTrail audit) {
         this.repository = repository;
         this.interviews = interviews;
         this.users = users;
+        this.audit = audit;
     }
 
     /**
@@ -52,6 +58,9 @@ class HiringDecisionService {
         }
         HiringDecision saved = repository.save(new HiringDecision(interviewId, request.decision(),
                 request.reason().strip(), callerId));
+        // The reason stays in the decision (AUD A4)
+        audit.record(callerId, AuditAction.HIRING_DECISION_RECORDED, interviewId,
+                AuditDetails.create().with("decision", saved.getDecision()));
         log.info("Hiring decision {} recorded for interview {} by {}", saved.getDecision(), interviewId, callerId);
         return toResponse(saved);
     }

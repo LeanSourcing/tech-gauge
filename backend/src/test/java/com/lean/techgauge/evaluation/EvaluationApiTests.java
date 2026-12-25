@@ -18,8 +18,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.lean.techgauge.TestcontainersConfiguration;
+import com.lean.techgauge.audit.AuditEntries;
 import com.lean.techgauge.common.ConflictException;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -396,6 +398,21 @@ class EvaluationApiTests {
                 evaluation)).isEqualTo("DRAFT");
     }
 
+    @Test
+    void keepsTheDraftWhenItsAuditEntryCannotBeWritten() throws Exception {
+        Long interview = data.interview(setup, "IN_PROGRESS", List.of(grace));
+        Long evaluation = start(interview, grace);
+        save(evaluation, grace, complete(0)).andExpect(status().isOk());
+        AuditEntries.refuseAction(jdbcTemplate, "EVALUATION_SUBMITTED", () ->
+                as(json(post(EVALUATIONS + evaluation + "/submit"), "{\"version\": 1}"), grace)
+                        .andExpect(status().isInternalServerError()));
+
+        // The submission and its entry are one transaction (AUD A3)
+        assertThat(jdbcTemplate.queryForObject("select status || ':' || version from evaluation where id = ?",
+                String.class, evaluation)).isEqualTo("DRAFT:1");
+        assertThat(new AuditEntries(jdbcTemplate).all()).isEmpty();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"IN_PROGRESS", "COMPLETED"})
     void submitsACompleteEvaluationAndMakesItFinal(String interviewStatus) throws Exception {
@@ -424,6 +441,13 @@ class EvaluationApiTests {
                 .andExpect(jsonPath("$.generalFeedback").value("Explained the trade-offs."));
         // Submitting never changes the interview
         assertThat(data.interviewStatus(interview)).isEqualTo(interviewStatus);
+        // Audited once by the interviewer: starting, saving and the refused second submission are not (AUD A6)
+        AuditEntries.Entry entry = new AuditEntries(jdbcTemplate).single();
+        assertThat(entry.actorUserId()).isEqualTo(grace);
+        assertThat(entry.action()).isEqualTo("EVALUATION_SUBMITTED");
+        assertThat(entry.entityType()).isEqualTo("EVALUATION");
+        assertThat(entry.entityId()).isEqualTo(evaluation);
+        assertThat(entry.details()).isEqualTo(Map.of("interviewId", interview.intValue()));
     }
 
     @Test

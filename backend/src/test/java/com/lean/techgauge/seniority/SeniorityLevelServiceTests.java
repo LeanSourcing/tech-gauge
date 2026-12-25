@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ChangeStatusRequest;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.ResourceNotFoundException;
@@ -21,10 +22,15 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class SeniorityLevelServiceTests {
 
+    private static final Long ACTOR = 1L;
+
     private static final Long ID = 1L;
 
     @Mock
     private SeniorityLevelRepository repository;
+
+    @Mock
+    private AuditTrail audit;
 
     @InjectMocks
     private SeniorityLevelService service;
@@ -33,7 +39,7 @@ class SeniorityLevelServiceTests {
     void rejectsDuplicateCodes() {
         when(repository.existsByCode("SENIOR")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.create(new CreateSeniorityLevelRequest("SENIOR", "Senior", null, 1)))
+        assertThatThrownBy(() -> service.create(new CreateSeniorityLevelRequest("SENIOR", "Senior", null, 1), ACTOR))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("SENIOR");
         verify(repository, never()).saveAndFlush(any());
@@ -45,7 +51,7 @@ class SeniorityLevelServiceTests {
         when(repository.saveAndFlush(level)).thenReturn(level);
 
         SeniorityLevelResponse response =
-                service.update(ID, new UpdateSeniorityLevelRequest("  Principal ", "  ", 7, 3L));
+                service.update(ID, new UpdateSeniorityLevelRequest("  Principal ", "  ", 7, 3L), ACTOR);
 
         assertThat(response.name()).isEqualTo("Principal");
         assertThat(response.description()).isNull();
@@ -56,9 +62,9 @@ class SeniorityLevelServiceTests {
     void rejectsUpdatesBasedOnAnOutdatedVersion() {
         existingLevel(3);
 
-        assertThatThrownBy(() -> service.update(ID, new UpdateSeniorityLevelRequest("Other", null, 1, 2L)))
+        assertThatThrownBy(() -> service.update(ID, new UpdateSeniorityLevelRequest("Other", null, 1, 2L), ACTOR))
                 .isInstanceOf(ConflictException.class);
-        assertThatThrownBy(() -> service.changeStatus(ID, new ChangeStatusRequest(false, 2L)))
+        assertThatThrownBy(() -> service.changeStatus(ID, new ChangeStatusRequest(false, 2L), ACTOR))
                 .isInstanceOf(ConflictException.class);
         verify(repository, never()).saveAndFlush(any());
     }

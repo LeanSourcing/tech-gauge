@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ChangeStatusRequest;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.ResourceNotFoundException;
@@ -22,10 +23,15 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class CompetencyServiceTests {
 
+    private static final Long ACTOR = 1L;
+
     private static final Long ID = 1L;
 
     @Mock
     private CompetencyRepository repository;
+
+    @Mock
+    private AuditTrail audit;
 
     @InjectMocks
     private CompetencyService service;
@@ -35,7 +41,7 @@ class CompetencyServiceTests {
         when(repository.existsActiveWithName("Java")).thenReturn(true);
 
         assertThatThrownBy(() -> service.create(
-                new CreateCompetencyRequest(" Java ", null, CompetencyCategory.BACKEND, "Criteria")))
+                new CreateCompetencyRequest(" Java ", null, CompetencyCategory.BACKEND, "Criteria"), ACTOR))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("Java");
         verify(repository, never()).saveAndFlush(any());
@@ -47,7 +53,7 @@ class CompetencyServiceTests {
         when(repository.saveAndFlush(competency)).thenReturn(competency);
 
         CompetencyResponse response = service.update(ID, new UpdateCompetencyRequest(
-                "  Spring ", " ", CompetencyCategory.BACKEND, "\n Criteria \n", 3L));
+                "  Spring ", " ", CompetencyCategory.BACKEND, "\n Criteria \n", 3L), ACTOR);
 
         assertThat(response.name()).isEqualTo("Spring");
         assertThat(response.description()).isNull();
@@ -60,7 +66,7 @@ class CompetencyServiceTests {
         when(repository.existsOtherActiveWithName("Spring", ID)).thenReturn(true);
 
         assertThatThrownBy(() -> service.update(ID, new UpdateCompetencyRequest(
-                "Spring", null, CompetencyCategory.BACKEND, "Criteria", 3L)))
+                "Spring", null, CompetencyCategory.BACKEND, "Criteria", 3L), ACTOR))
                 .isInstanceOf(ConflictException.class);
         verify(repository, never()).saveAndFlush(any());
     }
@@ -70,7 +76,8 @@ class CompetencyServiceTests {
         Competency competency = existing(false, 3);
         when(repository.saveAndFlush(competency)).thenReturn(competency);
 
-        service.update(ID, new UpdateCompetencyRequest("Spring", null, CompetencyCategory.BACKEND, "Criteria", 3L));
+        service.update(ID, new UpdateCompetencyRequest("Spring", null, CompetencyCategory.BACKEND, "Criteria", 3L),
+                ACTOR);
 
         verify(repository, never()).existsOtherActiveWithName(anyString(), any());
     }
@@ -80,12 +87,12 @@ class CompetencyServiceTests {
         existing(false, 3);
         when(repository.existsOtherActiveWithName("Java", ID)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.changeStatus(ID, new ChangeStatusRequest(true, 3L)))
+        assertThatThrownBy(() -> service.changeStatus(ID, new ChangeStatusRequest(true, 3L), ACTOR))
                 .isInstanceOf(ConflictException.class);
 
         Competency active = existing(true, 3);
         when(repository.saveAndFlush(active)).thenReturn(active);
-        service.changeStatus(ID, new ChangeStatusRequest(false, 3L));
+        service.changeStatus(ID, new ChangeStatusRequest(false, 3L), ACTOR);
         assertThat(active.isActive()).isFalse();
     }
 
@@ -94,9 +101,9 @@ class CompetencyServiceTests {
         existing(true, 3);
 
         assertThatThrownBy(() -> service.update(ID, new UpdateCompetencyRequest(
-                "Java", null, CompetencyCategory.BACKEND, "Criteria", 2L)))
+                "Java", null, CompetencyCategory.BACKEND, "Criteria", 2L), ACTOR))
                 .isInstanceOf(ConflictException.class);
-        assertThatThrownBy(() -> service.changeStatus(ID, new ChangeStatusRequest(false, 2L)))
+        assertThatThrownBy(() -> service.changeStatus(ID, new ChangeStatusRequest(false, 2L), ACTOR))
                 .isInstanceOf(ConflictException.class);
         verify(repository, never()).saveAndFlush(any());
     }

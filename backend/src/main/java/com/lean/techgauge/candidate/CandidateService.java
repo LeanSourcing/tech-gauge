@@ -1,5 +1,8 @@
 package com.lean.techgauge.candidate;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditDetails;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.EmailRules;
 import com.lean.techgauge.common.InvalidFieldException;
@@ -14,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
  * REJECTED, WITHDRAWN) cannot be changed or reopened. An application's role can change only while it is NEW.
  * Applications are part of the candidate: every change checks and increments the candidate's version.
  *
- * <p>Personal data never appears in messages: a duplicate email is reported without the address.
+ * <p>Personal data never appears in messages: a duplicate email is reported without the address. Every change is
+ * audited by the acting user (AUD A6), with the names of changed fields but not their values; an update that changes
+ * nothing is not.
  */
 @Service
 @Transactional(readOnly = true)
@@ -43,10 +49,12 @@ class CandidateService {
 
     private final CandidateRepository repository;
     private final EngineeringRoleLookup roles;
+    private final AuditTrail audit;
 
-    CandidateService(CandidateRepository repository, EngineeringRoleLookup roles) {
+    CandidateService(CandidateRepository repository, EngineeringRoleLookup roles, AuditTrail audit) {
         this.repository = repository;
         this.roles = roles;
+        this.audit = audit;
     }
 
     public PageResponse<CandidateSummaryResponse> list(String search, Long engineeringRoleId, ApplicationStatus status,
@@ -71,37 +79,61 @@ class CandidateService {
     }
 
     @Transactional
-    public CandidateResponse create(CreateCandidateRequest request) {
+    public CandidateResponse create(CreateCandidateRequest request, Long actorId) {
         String email = EmailRules.normalize(request.email());
         requireUnusedEmail(email, NO_CANDIDATE);
-        return save(new Candidate(request.fullName().strip(), email, normalize(request.phone()),
+        CandidateResponse created = save(new Candidate(request.fullName().strip(), email, normalize(request.phone()),
                 normalize(request.profileReference()), normalize(request.internalNotes())));
+        audit.record(actorId, AuditAction.CANDIDATE_CREATED, created.id());
+        return created;
     }
 
     @Transactional
-    public CandidateResponse update(Long id, UpdateCandidateRequest request) {
+    public CandidateResponse update(Long id, UpdateCandidateRequest request, Long actorId) {
         Candidate candidate = findForUpdate(id, request.version());
         String email = EmailRules.normalize(request.email());
         requireUnusedEmail(email, id);
-        candidate.update(request.fullName().strip(), email, normalize(request.phone()),
-                normalize(request.profileReference()), normalize(request.internalNotes()));
-        return save(candidate);
+        String fullName = request.fullName().strip();
+        String phone = normalize(request.phone());
+        String profileReference = normalize(request.profileReference());
+        String internalNotes = normalize(request.internalNotes());
+        AuditDetails changes = AuditDetails.create()
+                .compare("fullName", candidate.getFullName(), fullName)
+                .compare("email", candidate.getEmail(), email)
+                .compare("phone", candidate.getPhone(), phone)
+                .compare("profileReference", candidate.getProfileReference(), profileReference)
+                .compare("internalNotes", candidate.getInternalNotes(), internalNotes);
+        candidate.update(fullName, email, phone, profileReference, internalNotes);
+        CandidateResponse saved = save(candidate);
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.CANDIDATE_UPDATED, id, changes);
+        }
+        return saved;
     }
 
     @Transactional
-    public CandidateResponse addApplication(Long id, AddApplicationRequest request) {
+    public CandidateResponse addApplication(Long id, AddApplicationRequest request, Long actorId) {
         Candidate candidate = findForUpdate(id, request.version());
         EngineeringRoleReference role = requireActiveRole(request.engineeringRoleId());
         requireNoOtherOpenApplication(candidate, role, null);
         LocalDate appliedOn = request.appliedOn() != null ? request.appliedOn() : LocalDate.now();
         requirePlausibleDate(appliedOn);
+        Set<Long> existing = candidate.getApplications().stream().map(CandidateApplication::getId)
+                .collect(Collectors.toSet());
         candidate.addApplication(new CandidateApplication(role.id(), normalize(request.recruitmentReference()),
                 appliedOn));
-        return save(candidate);
+        CandidateResponse saved = save(candidate);
+        // Saving may copy the new application, so its ID is read from the response
+        Long applicationId = saved.applications().stream().map(CandidateApplicationResponse::id)
+                .filter(newId -> !existing.contains(newId)).findFirst().orElseThrow();
+        audit.record(actorId, AuditAction.APPLICATION_ADDED, applicationId,
+                AuditDetails.create().with("candidateId", id).with("engineeringRoleId", role.id()));
+        return saved;
     }
 
     @Transactional
-    public CandidateResponse updateApplication(Long id, Long applicationId, UpdateApplicationRequest request) {
+    public CandidateResponse updateApplication(Long id, Long applicationId, UpdateApplicationRequest request,
+            Long actorId) {
         Candidate candidate = findForUpdate(id, request.version());
         CandidateApplication application = findOpenApplication(candidate, applicationId);
         if (!application.getEngineeringRoleId().equals(request.engineeringRoleId())) {
@@ -112,16 +144,25 @@ class CandidateService {
             requireNoOtherOpenApplication(candidate, role, applicationId);
         }
         requirePlausibleDate(request.appliedOn());
-        application.update(request.engineeringRoleId(), normalize(request.recruitmentReference()),
-                request.appliedOn());
+        String recruitmentReference = normalize(request.recruitmentReference());
+        AuditDetails changes = AuditDetails.create()
+                .with("candidateId", id)
+                .compare("engineeringRoleId", application.getEngineeringRoleId(), request.engineeringRoleId())
+                .compare("recruitmentReference", application.getRecruitmentReference(), recruitmentReference)
+                .compare("appliedOn", application.getAppliedOn(), request.appliedOn());
+        application.update(request.engineeringRoleId(), recruitmentReference, request.appliedOn());
         candidate.markChanged();
-        return save(candidate);
+        CandidateResponse saved = save(candidate);
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.APPLICATION_UPDATED, applicationId, changes);
+        }
+        return saved;
     }
 
     /** Setting the current status again succeeds without changing the candidate. */
     @Transactional
     public CandidateResponse changeApplicationStatus(Long id, Long applicationId,
-            ChangeApplicationStatusRequest request) {
+            ChangeApplicationStatusRequest request, Long actorId) {
         Candidate candidate = findForUpdate(id, request.version());
         CandidateApplication application = findApplication(candidate, applicationId);
         ApplicationStatus target = request.status();
@@ -132,9 +173,13 @@ class CandidateService {
             throw new ConflictException("An application cannot change from %s to %s."
                     .formatted(application.getStatus(), target));
         }
+        ApplicationStatus before = application.getStatus();
         application.setStatus(target);
         candidate.markChanged();
-        return save(candidate);
+        CandidateResponse saved = save(candidate);
+        audit.record(actorId, AuditAction.APPLICATION_STATUS_CHANGED, applicationId,
+                AuditDetails.create().with("candidateId", id).fromTo(before, target));
+        return saved;
     }
 
     private void requireUnusedEmail(String email, Long excludedId) {

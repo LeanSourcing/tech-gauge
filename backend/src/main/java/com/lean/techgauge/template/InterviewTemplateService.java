@@ -1,5 +1,8 @@
 package com.lean.techgauge.template;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditDetails;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.InvalidFieldException;
 import com.lean.techgauge.common.InvalidFieldException.Violation;
@@ -20,6 +23,7 @@ import com.lean.techgauge.seniority.SeniorityLevelLookup;
 import com.lean.techgauge.seniority.SeniorityLevelReference;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -59,14 +63,17 @@ class InterviewTemplateService {
     private final SeniorityLevelLookup seniorityLevels;
     private final CompetencyLookup competencies;
     private final QuestionLookup questions;
+    private final AuditTrail audit;
 
     InterviewTemplateService(InterviewTemplateRepository repository, EngineeringRoleLookup roles,
-            SeniorityLevelLookup seniorityLevels, CompetencyLookup competencies, QuestionLookup questions) {
+            SeniorityLevelLookup seniorityLevels, CompetencyLookup competencies, QuestionLookup questions,
+            AuditTrail audit) {
         this.repository = repository;
         this.roles = roles;
         this.seniorityLevels = seniorityLevels;
         this.competencies = competencies;
         this.questions = questions;
+        this.audit = audit;
     }
 
     public PageResponse<InterviewTemplateSummaryResponse> list(Long engineeringRoleId, Long seniorityLevelId,
@@ -97,7 +104,7 @@ class InterviewTemplateService {
     }
 
     @Transactional
-    public InterviewTemplateResponse create(CreateInterviewTemplateRequest request) {
+    public InterviewTemplateResponse create(CreateInterviewTemplateRequest request, Long actorId) {
         EngineeringRoleReference role = requireSelectableRole(request.engineeringRoleId(), null);
         String name = request.name().strip();
         if (repository.existsOtherCurrentWithName(name, NO_TEMPLATE)) {
@@ -108,25 +115,37 @@ class InterviewTemplateService {
                 : role.defaultDurationMinutes();
         InterviewTemplate template = new InterviewTemplate(name, normalize(request.description()), role.id(), duration);
         template.replaceCompetencies(copyActiveCompetencies(role.id()));
-        return save(template);
+        InterviewTemplateResponse created = save(template);
+        audit.record(actorId, AuditAction.TEMPLATE_CREATED, created.id(),
+                AuditDetails.create().with("engineeringRoleId", role.id()));
+        return created;
     }
 
     @Transactional
-    public InterviewTemplateResponse update(Long id, UpdateInterviewTemplateRequest request) {
+    public InterviewTemplateResponse update(Long id, UpdateInterviewTemplateRequest request, Long actorId) {
         InterviewTemplate template = findEditable(id, request.version());
         requireSelectableRole(request.engineeringRoleId(), template.getEngineeringRoleId());
         String name = request.name().strip();
         if (repository.existsOtherCurrentWithName(name, id)) {
             throw duplicateName(name);
         }
-        template.update(name, normalize(request.description()), request.engineeringRoleId(),
-                request.durationMinutes());
-        return save(template);
+        String description = normalize(request.description());
+        AuditDetails changes = AuditDetails.create()
+                .compare("name", template.getName(), name)
+                .compare("description", template.getDescription(), description)
+                .compare("engineeringRoleId", template.getEngineeringRoleId(), request.engineeringRoleId())
+                .compare("durationMinutes", template.getDurationMinutes(), request.durationMinutes());
+        template.update(name, description, request.engineeringRoleId(), request.durationMinutes());
+        InterviewTemplateResponse saved = save(template);
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.TEMPLATE_UPDATED, id, changes);
+        }
+        return saved;
     }
 
     /** Setting the current status again succeeds without changing the template. */
     @Transactional
-    public InterviewTemplateResponse changeStatus(Long id, ChangeTemplateStatusRequest request) {
+    public InterviewTemplateResponse changeStatus(Long id, ChangeTemplateStatusRequest request, Long actorId) {
         InterviewTemplate template = findForUpdate(id, request.version());
         TemplateStatus target = request.status();
         if (template.getStatus() == target) {
@@ -146,16 +165,21 @@ class InterviewTemplateService {
                 throw duplicateName(template.getName());
             }
         }
+        TemplateStatus before = template.getStatus();
         template.setStatus(target);
-        return save(template);
+        InterviewTemplateResponse saved = save(template);
+        audit.record(actorId, AuditAction.TEMPLATE_STATUS_CHANGED, id, AuditDetails.create().fromTo(before, target));
+        return saved;
     }
 
     /** Replaces the whole set. The template's version is checked and incremented, also when only a weight changes. */
     @Transactional
-    public InterviewTemplateResponse replaceCompetencies(Long id, ReplaceTemplateCompetenciesRequest request) {
+    public InterviewTemplateResponse replaceCompetencies(Long id, ReplaceTemplateCompetenciesRequest request,
+            Long actorId) {
         InterviewTemplate template = findEditable(id, request.version());
         List<TemplateCompetencyRequest> items = request.competencies();
         validateCompetencies(template, items);
+        Map<Long, CompetencySettings> before = competencySettings(template.getCompetencies());
 
         List<TemplateCompetency> replacement = new ArrayList<>();
         for (int index = 0; index < items.size(); index++) {
@@ -165,13 +189,20 @@ class InterviewTemplateService {
         }
         template.replaceCompetencies(replacement);
         requireActiveTemplateStaysComplete(template, "competencies");
-        return save(template);
+        InterviewTemplateResponse saved = save(template);
+        AuditDetails changes = AuditDetails.create().listChanges(before, competencySettings(replacement));
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.TEMPLATE_COMPETENCIES_CHANGED, id, changes);
+        }
+        return saved;
     }
 
     /** Replaces the whole list. The template's version is checked and incremented. */
     @Transactional
-    public InterviewTemplateResponse replaceQuestions(Long id, ReplaceTemplateQuestionsRequest request) {
+    public InterviewTemplateResponse replaceQuestions(Long id, ReplaceTemplateQuestionsRequest request,
+            Long actorId) {
         InterviewTemplate template = findEditable(id, request.version());
+        Map<Long, QuestionSettings> before = questionSettings(template.getQuestions());
         List<TemplateQuestionRequest> items = request.questions();
         Map<Long, QuestionReference> found = questions.findAll(
                 items.stream().map(TemplateQuestionRequest::questionId).toList());
@@ -217,7 +248,35 @@ class InterviewTemplateService {
         }
         template.replaceQuestions(replacement);
         requireActiveTemplateStaysComplete(template, "questions");
-        return save(template);
+        InterviewTemplateResponse saved = save(template);
+        AuditDetails changes = AuditDetails.create().listChanges(before, questionSettings(replacement));
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.TEMPLATE_QUESTIONS_CHANGED, id, changes);
+        }
+        return saved;
+    }
+
+    /** A competency's settings in a template, compared but not stored in the audit entry. */
+    private record CompetencySettings(int weight, boolean mandatory, Integer minimumScore) {
+    }
+
+    /** A question's settings in a template, compared but not stored in the audit entry. */
+    private record QuestionSettings(Long questionVersionId, Integer allocatedDurationMinutes) {
+    }
+
+    /** In the template's order: the lists are loaded and replaced in their display order. */
+    private static Map<Long, CompetencySettings> competencySettings(List<TemplateCompetency> items) {
+        Map<Long, CompetencySettings> settings = new LinkedHashMap<>();
+        items.forEach(item -> settings.put(item.getCompetencyId(),
+                new CompetencySettings(item.getWeight(), item.isMandatory(), item.getMinimumScore())));
+        return settings;
+    }
+
+    private static Map<Long, QuestionSettings> questionSettings(List<TemplateQuestion> items) {
+        Map<Long, QuestionSettings> settings = new LinkedHashMap<>();
+        items.forEach(item -> settings.put(item.getQuestionId(),
+                new QuestionSettings(item.getQuestionVersionId(), item.getAllocatedDurationMinutes())));
+        return settings;
     }
 
     private void validateCompetencies(InterviewTemplate template, List<TemplateCompetencyRequest> items) {

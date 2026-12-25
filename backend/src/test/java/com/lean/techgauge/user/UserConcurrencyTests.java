@@ -113,6 +113,7 @@ class UserConcurrencyTests {
 
     @Test
     void rejectsAChangeWhenAnotherChangeToTheUserCommitsFirst() throws Exception {
+        data.actor(Long.MAX_VALUE - 99);
         Long ada = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
         doAnswer(invocation -> {
             TransactionTemplate transaction = new TransactionTemplate(transactionManager);
@@ -135,6 +136,7 @@ class UserConcurrencyTests {
     /** Only changed columns are written, so an administrator's edit keeps failed logins counted meanwhile. */
     @Test
     void anAdministratorsEditKeepsFailedLoginsCountedDuringTheEdit() throws Exception {
+        data.actor(Long.MAX_VALUE - 99);
         Long ada = data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR);
         doAnswer(invocation -> {
             TransactionTemplate transaction = new TransactionTemplate(transactionManager);
@@ -147,7 +149,7 @@ class UserConcurrencyTests {
                         "{\"email\": \"ada@example.com\", \"firstName\": \"Augusta\", \"lastName\": \"Lovelace\", "
                                 + "\"version\": 0}"))
                 .andExpect(status().isOk());
-        assertThat(jdbcTemplate.queryForMap("select first_name, failed_login_attempts from app_user"))
+        assertThat(jdbcTemplate.queryForMap("select first_name, failed_login_attempts from app_user where id = ?", ada))
                 .containsEntry("first_name", "Augusta")
                 .containsEntry("failed_login_attempts", 1);
     }

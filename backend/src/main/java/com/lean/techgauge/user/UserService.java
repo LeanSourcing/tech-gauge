@@ -1,5 +1,8 @@
 package com.lean.techgauge.user;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditDetails;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ChangeStatusRequest;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.EmailRules;
@@ -22,7 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Rules: emails are unique and stored in lowercase. Every user has at least one role. Passwords set by an
  * administrator are temporary. At least one active technical administrator always remains, and administrators
- * cannot deactivate themselves or remove their own administrator role.
+ * cannot deactivate themselves or remove their own administrator role. Every change is audited (AUD A6); an update
+ * that changes nothing is not.
  */
 @Service
 @Transactional(readOnly = true)
@@ -35,10 +39,12 @@ class UserService {
 
     private final UserAccountRepository repository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditTrail audit;
 
-    UserService(UserAccountRepository repository, PasswordEncoder passwordEncoder) {
+    UserService(UserAccountRepository repository, PasswordEncoder passwordEncoder, AuditTrail audit) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
+        this.audit = audit;
     }
 
     public PageResponse<UserResponse> list(UserFilter filter, PageQuery pageQuery) {
@@ -65,6 +71,8 @@ class UserService {
         }
         UserAccount user = save(new UserAccount(email, request.firstName().strip(), request.lastName().strip(),
                 request.roles(), passwordEncoder.encode(request.temporaryPassword())));
+        audit.record(actorId, AuditAction.USER_CREATED, user.getId(),
+                AuditDetails.create().withAll("roles", user.getRoles()));
         log.info("User {} created with roles {} by {}", user.getId(), user.getRoles(), actorId);
         return UserResponse.from(user, Instant.now());
     }
@@ -76,8 +84,17 @@ class UserService {
         if (repository.existsByEmailAndIdNot(email, id)) {
             throw duplicateEmail(email);
         }
-        user.update(email, request.firstName().strip(), request.lastName().strip());
+        String firstName = request.firstName().strip();
+        String lastName = request.lastName().strip();
+        AuditDetails changes = AuditDetails.create()
+                .compare("email", user.getEmail(), email)
+                .compare("firstName", user.getFirstName(), firstName)
+                .compare("lastName", user.getLastName(), lastName);
+        user.update(email, firstName, lastName);
         UserAccount saved = save(user);
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.USER_UPDATED, id, changes);
+        }
         log.info("User {} updated by {}", id, actorId);
         return UserResponse.from(saved, Instant.now());
     }
@@ -94,8 +111,13 @@ class UserService {
                 requireAnotherActiveAdministrator();
             }
         }
+        Set<ApplicationRole> before = Set.copyOf(user.getRoles());
         user.replaceRoles(request.roles());
         UserAccount saved = save(user);
+        if (!before.equals(saved.getRoles())) {
+            audit.record(actorId, AuditAction.USER_ROLES_CHANGED, id,
+                    AuditDetails.create().fromTo(before, saved.getRoles()));
+        }
         log.info("Roles of user {} set to {} by {}", id, saved.getRoles(), actorId);
         return UserResponse.from(saved, Instant.now());
     }
@@ -118,6 +140,7 @@ class UserService {
         }
         user.setActive(request.active());
         UserAccount saved = save(user);
+        audit.record(actorId, saved.isActive() ? AuditAction.USER_ACTIVATED : AuditAction.USER_DEACTIVATED, id);
         log.info("User {} {} by {}", id, saved.isActive() ? "activated" : "deactivated", actorId);
         return UserResponse.from(saved, Instant.now());
     }
@@ -129,6 +152,7 @@ class UserService {
         requireValidPassword("temporaryPassword", request.temporaryPassword(), user.getEmail());
         user.setTemporaryPassword(passwordEncoder.encode(request.temporaryPassword()));
         UserResponse response = UserResponse.from(save(user), Instant.now());
+        audit.record(actorId, AuditAction.USER_PASSWORD_RESET, id);
         // Also clears failed logins counted after the account was loaded; ends this persistence context
         repository.clearFailedLogins(id);
         log.info("Password of user {} reset by {}", id, actorId);
@@ -166,6 +190,7 @@ class UserService {
         requireValidPassword("password", password, normalized);
         UserAccount user = save(new UserAccount(normalized, firstName, lastName,
                 Set.of(ApplicationRole.TECHNICAL_ADMIN), passwordEncoder.encode(password)));
+        audit.record(null, AuditAction.FIRST_ADMINISTRATOR_CREATED, user.getId());
         log.info("First technical administrator {} created", user.getId());
         return true;
     }

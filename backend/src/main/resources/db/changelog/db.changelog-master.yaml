@@ -41,3 +41,5 @@ databaseChangeLog:
       file: db/changelog/changes/020-create-interview-hiring-manager-table.yaml
   - include:
       file: db/changelog/changes/021-create-hiring-decision-table.yaml
+  - include:
+      file: db/changelog/changes/022-create-audit-log-table.yaml

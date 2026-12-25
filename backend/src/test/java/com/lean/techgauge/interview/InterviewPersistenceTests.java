@@ -41,11 +41,13 @@ class InterviewPersistenceTests {
 
     private InterviewTestData data;
     private InterviewTestData.Setup setup;
+    private Long hr;
 
     @BeforeEach
     void setUp() {
         data = new InterviewTestData(jdbcTemplate);
         setup = data.standard();
+        hr = data.user("Linus", "Hr", true, "HR");
     }
 
     @AfterEach
@@ -173,7 +175,7 @@ class InterviewPersistenceTests {
             Long candidate = data.candidate("Candidate " + index, "candidate" + index + "@example.com");
             Long application = data.application(candidate, setup.role(), "NEW");
             service.create(new CreateInterviewRequest(application, setup.template(),
-                    Instant.now().plus(index + 1, ChronoUnit.DAYS), null, List.of(setup.interviewer(), another)));
+                    Instant.now().plus(index + 1, ChronoUnit.DAYS), null, List.of(setup.interviewer(), another)), hr);
         }
         Statistics statistics = statistics();
 
@@ -188,7 +190,7 @@ class InterviewPersistenceTests {
     @Test
     void readsTheDetailsWithABoundedNumberOfQueries() {
         Long id = service.create(new CreateInterviewRequest(setup.application(), setup.template(), null, null,
-                List.of(setup.interviewer()))).id();
+                List.of(setup.interviewer())), hr).id();
         Statistics statistics = statistics();
 
         InterviewResponse interview = service.get(id);
@@ -234,14 +236,14 @@ class InterviewPersistenceTests {
         assertThat(workspace.questions()).extracting(WorkspaceQuestionResponse::followUpQuestions)
                 .containsExactly(List.of("A follow-up"), List.of());
         // The interview, its interviewers, competencies, questions and their follow-ups (one batch), the candidate,
-        // role and user lookups
-        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(8);
+        // role and user lookups, and the audit entry of the read (AUD-02)
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(9);
     }
 
     private Long scheduled(Long application, List<Long> interviewers, int daysAhead) {
         Long id = service.create(new CreateInterviewRequest(application, setup.template(),
-                Instant.now().plus(daysAhead, ChronoUnit.DAYS), null, interviewers)).id();
-        service.changeStatus(id, new ChangeInterviewStatusRequest(InterviewStatus.SCHEDULED, 0L));
+                Instant.now().plus(daysAhead, ChronoUnit.DAYS), null, interviewers), hr).id();
+        service.changeStatus(id, new ChangeInterviewStatusRequest(InterviewStatus.SCHEDULED, 0L), hr);
         return id;
     }
 

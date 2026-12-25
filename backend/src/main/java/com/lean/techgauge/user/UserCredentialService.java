@@ -1,5 +1,7 @@
 package com.lean.techgauge.user;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.InvalidFieldException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -14,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Login checks and password changes.
@@ -23,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Password hashing is slow on purpose, so it runs outside any database transaction: a flood of login attempts
  * must not hold database connections. The account is read first, and each write is a single short statement or
- * an optimistically locked save.
+ * an optimistically locked save. A password change is saved with its audit entry in one short transaction (AUD A3).
  */
 @Service
 class UserCredentialService implements UserCredentials, UserAccountLookup {
@@ -33,10 +36,15 @@ class UserCredentialService implements UserCredentials, UserAccountLookup {
     private final UserAccountRepository repository;
     private final PasswordEncoder passwordEncoder;
     private final String unknownUserHash;
+    private final AuditTrail audit;
+    private final TransactionTemplate transaction;
 
-    UserCredentialService(UserAccountRepository repository, PasswordEncoder passwordEncoder) {
+    UserCredentialService(UserAccountRepository repository, PasswordEncoder passwordEncoder, AuditTrail audit,
+            TransactionTemplate transaction) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
+        this.audit = audit;
+        this.transaction = transaction;
         this.unknownUserHash = passwordEncoder.encode("not the password of any user");
     }
 
@@ -106,7 +114,11 @@ class UserCredentialService implements UserCredentials, UserAccountLookup {
         }
         user.changePassword(passwordEncoder.encode(newPassword));
         // A concurrent change to the account (for example a second password change) fails with a version conflict
-        UserAccount saved = repository.saveAndFlush(user);
+        UserAccount saved = transaction.execute(status -> {
+            UserAccount changed = repository.saveAndFlush(user);
+            audit.record(userId, AuditAction.USER_PASSWORD_CHANGED, userId);
+            return changed;
+        });
         log.info("User {} changed their password", userId);
         return UserAccountReference.from(saved);
     }

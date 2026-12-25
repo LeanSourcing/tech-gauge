@@ -62,6 +62,7 @@ class CandidateApiTests {
     private Long developer;
     private Long architect;
     private Long retired;
+    private Long hr;
 
     @BeforeEach
     void setUp() {
@@ -70,6 +71,7 @@ class CandidateApiTests {
         developer = data.role("Senior Software Developer", senior, true);
         architect = data.role("Software Architect", data.seniorityLevel("LEAD"), true);
         retired = data.role("Retired role", senior, false);
+        hr = data.user("hr@example.com", "HR");
     }
 
     @AfterEach
@@ -133,7 +135,8 @@ class CandidateApiTests {
     @Test
     void hrRoleIsEnoughAlongsideOtherRoles() throws Exception {
         mockMvc.perform(json(post(PATH), candidateBody("Ada Lovelace", "ada@example.com"))
-                        .with(csrf()).with(user("both").roles("TECHNICAL_ADMIN", "HR")))
+                        .with(csrf()).with(user(String.valueOf(data.user("both@example.com", "TECHNICAL_ADMIN", "HR")))
+                                .roles("TECHNICAL_ADMIN", "HR")))
                 .andExpect(status().isCreated());
     }
 
@@ -631,7 +634,7 @@ class CandidateApiTests {
         return request.contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
-    private static MockHttpServletRequestBuilder asHr(MockHttpServletRequestBuilder request) {
-        return request.with(csrf()).with(user("hr").roles("HR"));
+    private MockHttpServletRequestBuilder asHr(MockHttpServletRequestBuilder request) {
+        return request.with(csrf()).with(user(String.valueOf(hr)).roles("HR"));
     }
 }

@@ -1,5 +1,6 @@
 package com.lean.techgauge.template;
 
+import com.lean.techgauge.common.CurrentUser;
 import com.lean.techgauge.common.PageQuery;
 import com.lean.techgauge.common.PageResponse;
 import com.lean.techgauge.common.TechnicalAdminOnly;
@@ -7,6 +8,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -52,32 +54,34 @@ class InterviewTemplateController {
 
     @PostMapping
     public ResponseEntity<InterviewTemplateResponse> create(
-            @Valid @RequestBody CreateInterviewTemplateRequest request) {
-        InterviewTemplateResponse created = service.create(request);
+            @Valid @RequestBody CreateInterviewTemplateRequest request, Authentication caller) {
+        InterviewTemplateResponse created = service.create(request, CurrentUser.id(caller));
         return ResponseEntity.created(URI.create(PATH + "/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
     public InterviewTemplateResponse update(
-            @PathVariable Long id, @Valid @RequestBody UpdateInterviewTemplateRequest request) {
-        return service.update(id, request);
+            @PathVariable Long id, @Valid @RequestBody UpdateInterviewTemplateRequest request, Authentication caller) {
+        return service.update(id, request, CurrentUser.id(caller));
     }
 
     @PatchMapping("/{id}/status")
     public InterviewTemplateResponse changeStatus(
-            @PathVariable Long id, @Valid @RequestBody ChangeTemplateStatusRequest request) {
-        return service.changeStatus(id, request);
+            @PathVariable Long id, @Valid @RequestBody ChangeTemplateStatusRequest request, Authentication caller) {
+        return service.changeStatus(id, request, CurrentUser.id(caller));
     }
 
     @PutMapping("/{id}/competencies")
     public InterviewTemplateResponse replaceCompetencies(
-            @PathVariable Long id, @Valid @RequestBody ReplaceTemplateCompetenciesRequest request) {
-        return service.replaceCompetencies(id, request);
+            @PathVariable Long id, @Valid @RequestBody ReplaceTemplateCompetenciesRequest request,
+            Authentication caller) {
+        return service.replaceCompetencies(id, request, CurrentUser.id(caller));
     }
 
     @PutMapping("/{id}/questions")
     public InterviewTemplateResponse replaceQuestions(
-            @PathVariable Long id, @Valid @RequestBody ReplaceTemplateQuestionsRequest request) {
-        return service.replaceQuestions(id, request);
+            @PathVariable Long id, @Valid @RequestBody ReplaceTemplateQuestionsRequest request,
+            Authentication caller) {
+        return service.replaceQuestions(id, request, CurrentUser.id(caller));
     }
 }

@@ -1,5 +1,8 @@
 package com.lean.techgauge.interview;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditDetails;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.candidate.CandidateApplicationReference;
 import com.lean.techgauge.candidate.CandidateLookup;
 import com.lean.techgauge.candidate.CandidateReference;
@@ -20,6 +23,7 @@ import com.lean.techgauge.user.ApplicationRole;
 import com.lean.techgauge.user.UserAccountLookup;
 import com.lean.techgauge.user.UserAccountReference;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -49,7 +53,7 @@ import org.springframework.transaction.annotation.Transactional;
  * changing the interviewers do not, so HR can keep arranging an interview while the application is on hold.
  * An application can have several interviews, also from the same template. Hiring managers, who read the interview's
  * report, can be changed in any status but cancelled: active users with the HIRING_MANAGER role, at most five, each
- * once (RPT P4).
+ * once (RPT P4). Every change is audited by the acting user (AUD A6); an update that changes nothing is not.
  */
 @Service
 @Transactional(readOnly = true)
@@ -76,10 +80,12 @@ class InterviewService {
     private final CompetencyLookup competencies;
     private final EngineeringRoleLookup roles;
     private final UserAccountLookup users;
+    private final AuditTrail audit;
 
     InterviewService(InterviewRepository repository, InterviewQuestionSummaryRepository questionSummaries,
             CandidateLookup candidates, InterviewTemplateLookup templates, QuestionContentLookup questionContents,
-            CompetencyLookup competencies, EngineeringRoleLookup roles, UserAccountLookup users) {
+            CompetencyLookup competencies, EngineeringRoleLookup roles, UserAccountLookup users,
+            AuditTrail audit) {
         this.repository = repository;
         this.questionSummaries = questionSummaries;
         this.candidates = candidates;
@@ -88,6 +94,7 @@ class InterviewService {
         this.competencies = competencies;
         this.roles = roles;
         this.users = users;
+        this.audit = audit;
     }
 
     public PageResponse<InterviewSummaryResponse> list(InterviewStatus status, Long candidateId,
@@ -140,7 +147,7 @@ class InterviewService {
      * the checks and the copy.
      */
     @Transactional
-    public InterviewResponse create(CreateInterviewRequest request) {
+    public InterviewResponse create(CreateInterviewRequest request, Long actorId) {
         CandidateApplicationReference application = candidates.lockApplication(request.candidateApplicationId())
                 .orElseThrow(() -> new InvalidFieldException("candidateApplicationId",
                         "does not refer to an existing application"));
@@ -156,21 +163,35 @@ class InterviewService {
                 : template.template().durationMinutes();
         Interview interview = new Interview(snapshot(application, template), request.scheduledAt(), duration,
                 interviewerIds);
-        return save(interview);
+        InterviewResponse created = save(interview);
+        audit.record(actorId, AuditAction.INTERVIEW_CREATED, created.id(), AuditDetails.create()
+                .with("candidateApplicationId", application.id())
+                .with("interviewTemplateId", template.template().id())
+                .withAll("interviewerIds", interviewerIds));
+        return created;
     }
 
     @Transactional
-    public InterviewResponse update(Long id, UpdateInterviewRequest request) {
+    public InterviewResponse update(Long id, UpdateInterviewRequest request, Long actorId) {
         Interview interview = findEditable(id, request.version());
-        Instant scheduledAt = request.scheduledAt();
+        // As the database stores it, to the microsecond, so that the same time sent again changes nothing
+        Instant scheduledAt = request.scheduledAt() == null ? null
+                : request.scheduledAt().truncatedTo(ChronoUnit.MICROS);
         if (scheduledAt == null && interview.getStatus() == InterviewStatus.SCHEDULED) {
             throw new InvalidFieldException("scheduledAt", "is required for a scheduled interview");
         }
         if (scheduledAt != null && !scheduledAt.equals(interview.getScheduledAt())) {
             requireFuture(scheduledAt);
         }
+        AuditDetails changes = AuditDetails.create()
+                .compare("scheduledAt", interview.getScheduledAt(), scheduledAt)
+                .compare("durationMinutes", interview.getDurationMinutes(), request.durationMinutes());
         interview.reschedule(scheduledAt, request.durationMinutes());
-        return save(interview);
+        InterviewResponse saved = save(interview);
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.INTERVIEW_UPDATED, id, changes);
+        }
+        return saved;
     }
 
     /** The active users who can be assigned as hiring managers, by name. */
@@ -182,32 +203,38 @@ class InterviewService {
     }
 
     @Transactional
-    public InterviewResponse replaceHiringManagers(Long id, ReplaceHiringManagersRequest request) {
+    public InterviewResponse replaceHiringManagers(Long id, ReplaceHiringManagersRequest request, Long actorId) {
         Interview interview = findForUpdate(id, request.version());
         if (interview.getStatus() == InterviewStatus.CANCELLED) {
             throw new ConflictException("The hiring managers of a cancelled interview cannot be changed.");
         }
         requireAssignable("hiringManagerIds", ApplicationRole.HIRING_MANAGER, request.hiringManagerIds(),
                 interview.getHiringManagerIds());
+        Set<Long> before = Set.copyOf(interview.getHiringManagerIds());
         interview.replaceHiringManagers(request.hiringManagerIds());
-        return save(interview);
+        InterviewResponse saved = save(interview);
+        recordReplaced(actorId, AuditAction.HIRING_MANAGERS_CHANGED, id, before, request.hiringManagerIds());
+        return saved;
     }
 
     @Transactional
-    public InterviewResponse replaceInterviewers(Long id, ReplaceInterviewersRequest request) {
+    public InterviewResponse replaceInterviewers(Long id, ReplaceInterviewersRequest request, Long actorId) {
         Interview interview = findEditable(id, request.version());
         if (request.interviewerIds().isEmpty() && interview.getStatus() == InterviewStatus.SCHEDULED) {
             throw new InvalidFieldException("interviewerIds", "must not be empty for a scheduled interview");
         }
         requireAssignable("interviewerIds", ApplicationRole.INTERVIEWER, request.interviewerIds(),
                 interview.getInterviewerIds());
+        Set<Long> before = Set.copyOf(interview.getInterviewerIds());
         interview.replaceInterviewers(request.interviewerIds());
-        return save(interview);
+        InterviewResponse saved = save(interview);
+        recordReplaced(actorId, AuditAction.INTERVIEWERS_CHANGED, id, before, request.interviewerIds());
+        return saved;
     }
 
     /** Setting the current status again succeeds without changing the interview. */
     @Transactional
-    public InterviewResponse changeStatus(Long id, ChangeInterviewStatusRequest request) {
+    public InterviewResponse changeStatus(Long id, ChangeInterviewStatusRequest request, Long actorId) {
         Interview interview = findForUpdate(id, request.version());
         InterviewStatus target = request.status();
         if (interview.getStatus() == target) {
@@ -226,8 +253,18 @@ class InterviewService {
                     .orElseThrow(() -> new IllegalStateException("Interview %d has no application".formatted(id)));
             requireInProgress(application);
         }
+        InterviewStatus before = interview.getStatus();
         interview.setStatus(target);
-        return save(interview);
+        InterviewResponse saved = save(interview);
+        audit.record(actorId, AuditAction.INTERVIEW_STATUS_CHANGED, id, AuditDetails.create().fromTo(before, target));
+        return saved;
+    }
+
+    /** Audits a new list of interviewers or hiring managers, unless it holds the same users. */
+    private void recordReplaced(Long actorId, AuditAction action, Long id, Set<Long> before, List<Long> after) {
+        if (!before.equals(Set.copyOf(after))) {
+            audit.record(actorId, action, id, AuditDetails.create().addedRemoved(before, after));
+        }
     }
 
     private static void requireInProgress(CandidateApplicationReference application) {

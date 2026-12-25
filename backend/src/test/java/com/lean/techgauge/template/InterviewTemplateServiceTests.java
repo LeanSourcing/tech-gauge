@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.InvalidFieldException;
 import com.lean.techgauge.competency.CompetencyCategory;
@@ -33,6 +34,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class InterviewTemplateServiceTests {
 
+    private static final Long ACTOR = 1L;
+
     private static final Long ID = 1L;
     private static final Long ROLE = 2L;
     private static final Long COMPETENCY = 3L;
@@ -54,6 +57,9 @@ class InterviewTemplateServiceTests {
     @Mock
     private QuestionLookup questions;
 
+    @Mock
+    private AuditTrail audit;
+
     @InjectMocks
     private InterviewTemplateService service;
 
@@ -64,7 +70,8 @@ class InterviewTemplateServiceTests {
         when(questions.findAll(any())).thenReturn(Map.of(QUESTION, question(QuestionStatus.ACTIVE)));
         when(competencies.findAll(any())).thenReturn(Map.of(COMPETENCY, competency()));
 
-        assertThatThrownBy(() -> service.changeStatus(ID, new ChangeTemplateStatusRequest(TemplateStatus.ACTIVE, 1L)))
+        assertThatThrownBy(() -> service.changeStatus(ID,
+                new ChangeTemplateStatusRequest(TemplateStatus.ACTIVE, 1L), ACTOR))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("The template cannot be activated: the engineering role Old role is inactive.");
         assertThat(template.getStatus()).isEqualTo(TemplateStatus.DRAFT);
@@ -78,7 +85,7 @@ class InterviewTemplateServiceTests {
         when(questions.findAll(any())).thenReturn(Map.of(QUESTION, question(QuestionStatus.DRAFT)));
 
         assertThatThrownBy(() -> service.replaceQuestions(ID, new ReplaceTemplateQuestionsRequest(
-                List.of(new TemplateQuestionRequest(QUESTION, null, null)), 1L)))
+                List.of(new TemplateQuestionRequest(QUESTION, null, null)), 1L), ACTOR))
                 .isInstanceOf(InvalidFieldException.class)
                 .extracting("field").isEqualTo("questions[0].questionId");
         assertThat(template.getQuestions()).isEmpty();
@@ -90,7 +97,7 @@ class InterviewTemplateServiceTests {
         complete().setStatus(TemplateStatus.ARCHIVED);
 
         assertThatThrownBy(() -> service.replaceCompetencies(ID, new ReplaceTemplateCompetenciesRequest(
-                List.of(), 1L)))
+                List.of(), 1L), ACTOR))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("An archived template cannot be changed. Reactivate it first.");
         verify(repository, never()).saveAndFlush(any());

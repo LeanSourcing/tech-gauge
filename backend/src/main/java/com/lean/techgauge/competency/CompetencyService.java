@@ -1,5 +1,8 @@
 package com.lean.techgauge.competency;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditDetails;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ChangeStatusRequest;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.PageQuery;
@@ -23,9 +26,11 @@ class CompetencyService {
     private static final Set<String> SORTABLE_FIELDS = Set.of(DEFAULT_SORT, "category", "createdAt");
 
     private final CompetencyRepository repository;
+    private final AuditTrail audit;
 
-    CompetencyService(CompetencyRepository repository) {
+    CompetencyService(CompetencyRepository repository, AuditTrail audit) {
         this.repository = repository;
+        this.audit = audit;
     }
 
     public PageResponse<CompetencySummaryResponse> list(
@@ -40,36 +45,55 @@ class CompetencyService {
     }
 
     @Transactional
-    public CompetencyResponse create(CreateCompetencyRequest request) {
+    public CompetencyResponse create(CreateCompetencyRequest request, Long actorId) {
         String name = request.name().strip();
         if (repository.existsActiveWithName(name)) {
             throw duplicateName(name);
         }
-        return save(new Competency(name, normalize(request.description()), request.category(),
+        CompetencyResponse created = save(new Competency(name, normalize(request.description()), request.category(),
                 request.evaluationCriteria().strip()));
+        audit.record(actorId, AuditAction.COMPETENCY_CREATED, created.id(),
+                AuditDetails.create().with("category", request.category()));
+        return created;
     }
 
     @Transactional
-    public CompetencyResponse update(Long id, UpdateCompetencyRequest request) {
+    public CompetencyResponse update(Long id, UpdateCompetencyRequest request, Long actorId) {
         Competency competency = findForUpdate(id, request.version());
         String name = request.name().strip();
         if (competency.isActive() && repository.existsOtherActiveWithName(name, id)) {
             throw duplicateName(name);
         }
-        competency.update(name, normalize(request.description()), request.category(),
-                request.evaluationCriteria().strip());
-        return save(competency);
+        String description = normalize(request.description());
+        String criteria = request.evaluationCriteria().strip();
+        AuditDetails changes = AuditDetails.create()
+                .compare("name", competency.getName(), name)
+                .compare("description", competency.getDescription(), description)
+                .compare("category", competency.getCategory(), request.category())
+                .compare("evaluationCriteria", competency.getEvaluationCriteria(), criteria);
+        competency.update(name, description, request.category(), criteria);
+        CompetencyResponse saved = save(competency);
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.COMPETENCY_UPDATED, id, changes);
+        }
+        return saved;
     }
 
     @Transactional
-    public CompetencyResponse changeStatus(Long id, ChangeStatusRequest request) {
+    public CompetencyResponse changeStatus(Long id, ChangeStatusRequest request, Long actorId) {
         Competency competency = findForUpdate(id, request.version());
+        boolean before = competency.isActive();
         if (request.active() && !competency.isActive()
                 && repository.existsOtherActiveWithName(competency.getName(), id)) {
             throw duplicateName(competency.getName());
         }
         competency.setActive(request.active());
-        return save(competency);
+        CompetencyResponse saved = save(competency);
+        if (before != request.active()) {
+            audit.record(actorId, AuditAction.COMPETENCY_STATUS_CHANGED, id,
+                    AuditDetails.create().fromTo(before, request.active()));
+        }
+        return saved;
     }
 
     private Competency find(Long id) {

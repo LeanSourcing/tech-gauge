@@ -1,5 +1,7 @@
 package com.lean.techgauge.interview;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.candidate.CandidateLookup;
 import com.lean.techgauge.candidate.CandidateReference;
 import com.lean.techgauge.common.InvalidFieldException;
@@ -44,13 +46,15 @@ class InterviewerWorkspaceService {
     private final CandidateLookup candidates;
     private final EngineeringRoleLookup roles;
     private final UserAccountLookup users;
+    private final AuditTrail audit;
 
     InterviewerWorkspaceService(InterviewRepository repository, CandidateLookup candidates,
-            EngineeringRoleLookup roles, UserAccountLookup users) {
+            EngineeringRoleLookup roles, UserAccountLookup users, AuditTrail audit) {
         this.repository = repository;
         this.candidates = candidates;
         this.roles = roles;
         this.users = users;
+        this.audit = audit;
     }
 
     /**
@@ -72,11 +76,17 @@ class InterviewerWorkspaceService {
                 references.interviewers(interview))));
     }
 
+    /**
+     * Records that the interviewer opened the workspace, which shows the expected answers and rubrics (AUD-02, B7): who
+     * and which interview, not the content. Writing the entry needs a transaction that is not read only.
+     */
+    @Transactional
     public InterviewWorkspaceResponse workspace(Long userId, Long interviewId) {
         Interview interview = repository
                 .findAssignedById(interviewId, userId, InterviewStatus.VISIBLE_TO_INTERVIEWERS)
                 .orElseThrow(() -> new ResourceNotFoundException("Interview", interviewId));
         References references = references(List.of(interview));
+        audit.record(userId, AuditAction.INTERVIEW_WORKSPACE_VIEWED, interviewId);
         return new InterviewWorkspaceResponse(interview.getId(), references.candidate(interview),
                 references.role(interview), interview.getTemplateName(), interview.getTemplateVersion(),
                 interview.getScheduledAt(), interview.getDurationMinutes(), interview.getStatus(),

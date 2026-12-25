@@ -1,5 +1,8 @@
 package com.lean.techgauge.questionbank;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditDetails;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.InvalidFieldException;
 import com.lean.techgauge.common.InvalidFieldException.Violation;
@@ -47,13 +50,15 @@ class QuestionService {
     private final QuestionVersionRepository versions;
     private final CompetencyLookup competencies;
     private final SeniorityLevelLookup seniorityLevels;
+    private final AuditTrail audit;
 
     QuestionService(QuestionRepository questions, QuestionVersionRepository versions, CompetencyLookup competencies,
-            SeniorityLevelLookup seniorityLevels) {
+            SeniorityLevelLookup seniorityLevels, AuditTrail audit) {
         this.questions = questions;
         this.versions = versions;
         this.competencies = competencies;
         this.seniorityLevels = seniorityLevels;
+        this.audit = audit;
     }
 
     public PageResponse<QuestionSummaryResponse> list(QuestionFilter filter, PageQuery pageQuery) {
@@ -83,49 +88,73 @@ class QuestionService {
     }
 
     @Transactional
-    public QuestionResponse create(CreateQuestionRequest request) {
+    public QuestionResponse create(CreateQuestionRequest request, Long actorId) {
         requireSelectableReferences(request.competencyId(), request.seniorityLevelIds(), null);
         Question question = questions.saveAndFlush(new Question(request.title().strip(), request.competencyId(),
                 request.type(), request.difficulty(), request.estimatedDurationMinutes(),
                 Set.copyOf(request.seniorityLevelIds()), normalizeTags(request.tags())));
         QuestionVersion first = versions.saveAndFlush(
                 new QuestionVersion(question.getId(), question.getCurrentVersionNumber(), normalize(request.content())));
+        audit.record(actorId, AuditAction.QUESTION_CREATED, question.getId(), AuditDetails.create()
+                .with("competencyId", question.getCompetencyId())
+                .withAll("seniorityLevelIds", question.getSeniorityLevelIds())
+                .with("type", question.getType())
+                .with("versionNumber", first.getVersionNumber()));
         return toResponse(question, first);
     }
 
     @Transactional
-    public QuestionResponse update(Long id, UpdateQuestionRequest request) {
+    public QuestionResponse update(Long id, UpdateQuestionRequest request, Long actorId) {
         Question question = findEditable(id, request.version());
         requireSelectableReferences(request.competencyId(), request.seniorityLevelIds(), question);
-        question.update(request.title().strip(), request.competencyId(), request.type(), request.difficulty(),
-                request.estimatedDurationMinutes(), Set.copyOf(request.seniorityLevelIds()),
-                normalizeTags(request.tags()));
+        String title = request.title().strip();
+        Set<Long> levelIds = Set.copyOf(request.seniorityLevelIds());
+        Set<String> tags = normalizeTags(request.tags());
+        AuditDetails changes = AuditDetails.create()
+                .compare("title", question.getTitle(), title)
+                .compare("competencyId", question.getCompetencyId(), request.competencyId())
+                .compare("type", question.getType(), request.type())
+                .compare("difficulty", question.getDifficulty(), request.difficulty())
+                .compare("estimatedDurationMinutes", question.getEstimatedDurationMinutes(),
+                        request.estimatedDurationMinutes())
+                .compare("seniorityLevelIds", Set.copyOf(question.getSeniorityLevelIds()), levelIds)
+                .compare("tags", Set.copyOf(question.getTags()), tags);
+        question.update(title, request.competencyId(), request.type(), request.difficulty(),
+                request.estimatedDurationMinutes(), levelIds, tags);
         Question saved = questions.saveAndFlush(question);
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.QUESTION_UPDATED, id, changes);
+        }
         return toResponse(saved, currentVersion(saved));
     }
 
     /** Adds a content version and makes it current. */
     @Transactional
-    public QuestionResponse createVersion(Long id, CreateQuestionVersionRequest request) {
+    public QuestionResponse createVersion(Long id, CreateQuestionVersionRequest request, Long actorId) {
         Question question = findEditable(id, request.version());
         int number = question.advanceVersion();
         Question saved = questions.saveAndFlush(question);
         QuestionVersion version = versions.saveAndFlush(new QuestionVersion(id, number, normalize(request.content())));
+        audit.record(actorId, AuditAction.QUESTION_VERSION_CREATED, id, AuditDetails.create()
+                .with("versionNumber", number)
+                .with("questionVersionId", version.getId()));
         return toResponse(saved, version);
     }
 
     /** Setting the current status again succeeds without changing the question. */
     @Transactional
-    public QuestionResponse changeStatus(Long id, ChangeQuestionStatusRequest request) {
+    public QuestionResponse changeStatus(Long id, ChangeQuestionStatusRequest request, Long actorId) {
         Question question = findForUpdate(id, request.version());
         QuestionStatus target = request.status();
-        if (question.getStatus() != target) {
-            if (!question.getStatus().canChangeTo(target)) {
-                throw new ConflictException("A question cannot change from %s to %s."
-                        .formatted(question.getStatus(), target));
+        QuestionStatus before = question.getStatus();
+        if (before != target) {
+            if (!before.canChangeTo(target)) {
+                throw new ConflictException("A question cannot change from %s to %s.".formatted(before, target));
             }
             question.setStatus(target);
             question = questions.saveAndFlush(question);
+            audit.record(actorId, AuditAction.QUESTION_STATUS_CHANGED, id,
+                    AuditDetails.create().fromTo(before, target));
         }
         return toResponse(question, currentVersion(question));
     }

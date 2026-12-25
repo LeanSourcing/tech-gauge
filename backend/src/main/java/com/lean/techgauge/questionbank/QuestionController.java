@@ -1,5 +1,6 @@
 package com.lean.techgauge.questionbank;
 
+import com.lean.techgauge.common.CurrentUser;
 import com.lean.techgauge.common.PageQuery;
 import com.lean.techgauge.common.PageResponse;
 import com.lean.techgauge.common.TechnicalAdminOnly;
@@ -7,6 +8,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,20 +44,22 @@ class QuestionController {
     }
 
     @PostMapping
-    public ResponseEntity<QuestionResponse> create(@Valid @RequestBody CreateQuestionRequest request) {
-        QuestionResponse created = service.create(request);
+    public ResponseEntity<QuestionResponse> create(@Valid @RequestBody CreateQuestionRequest request,
+            Authentication caller) {
+        QuestionResponse created = service.create(request, CurrentUser.id(caller));
         return ResponseEntity.created(URI.create(PATH + "/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
-    public QuestionResponse update(@PathVariable Long id, @Valid @RequestBody UpdateQuestionRequest request) {
-        return service.update(id, request);
+    public QuestionResponse update(@PathVariable Long id, @Valid @RequestBody UpdateQuestionRequest request,
+            Authentication caller) {
+        return service.update(id, request, CurrentUser.id(caller));
     }
 
     @PatchMapping("/{id}/status")
     public QuestionResponse changeStatus(
-            @PathVariable Long id, @Valid @RequestBody ChangeQuestionStatusRequest request) {
-        return service.changeStatus(id, request);
+            @PathVariable Long id, @Valid @RequestBody ChangeQuestionStatusRequest request, Authentication caller) {
+        return service.changeStatus(id, request, CurrentUser.id(caller));
     }
 
     @GetMapping("/{id}/versions")
@@ -72,8 +76,8 @@ class QuestionController {
     /** Returns the question with the new version as its current version. */
     @PostMapping("/{id}/versions")
     public ResponseEntity<QuestionResponse> createVersion(
-            @PathVariable Long id, @Valid @RequestBody CreateQuestionVersionRequest request) {
-        QuestionResponse updated = service.createVersion(id, request);
+            @PathVariable Long id, @Valid @RequestBody CreateQuestionVersionRequest request, Authentication caller) {
+        QuestionResponse updated = service.createVersion(id, request, CurrentUser.id(caller));
         URI location = URI.create(PATH + "/" + id + "/versions/" + updated.currentVersion().id());
         return ResponseEntity.created(location).body(updated);
     }

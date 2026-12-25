@@ -13,9 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lean.techgauge.TestcontainersConfiguration;
+import com.lean.techgauge.common.TestActors;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -26,6 +28,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -52,9 +55,22 @@ class SeniorityLevelApiTests {
     @Autowired
     private SeniorityLevelRepository repository;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    private TestActors actors;
+    private String admin;
+
+    @BeforeEach
+    void setUpActor() {
+        actors = new TestActors(jdbcTemplate);
+        admin = actors.technicalAdministrator();
+    }
+
     @AfterEach
     void cleanUp() {
         repository.deleteAll();
+        actors.deleteAll();
     }
 
     // Authentication and authorization
@@ -379,7 +395,7 @@ class SeniorityLevelApiTests {
         return request.contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
-    private static MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder request) {
-        return request.with(csrf()).with(user("admin").roles("TECHNICAL_ADMIN"));
+    private MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder request) {
+        return request.with(csrf()).with(user(admin).roles("TECHNICAL_ADMIN"));
     }
 }

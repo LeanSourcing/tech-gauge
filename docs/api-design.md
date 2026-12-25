@@ -114,6 +114,10 @@ Invalid query parameters and path variables (for example a malformed ID) use the
 
 Names and descriptions are trimmed; codes are not and must match their pattern exactly. Names must contain visible characters and no control, invisible formatting (such as zero-width spaces) or unpaired surrogate characters. Descriptions may contain tabs and line breaks but no other control characters or unpaired surrogates. Required multi-line text, such as evaluation criteria, follows the description rules and must also contain visible characters. Search terms must not contain control characters or unpaired surrogates.
 
+### Request ID
+
+Every response carries an `X-Request-Id` header (Step 48, AUD A5). A request may send its own, for example from a proxy; it is kept only when it matches `[A-Za-z0-9._-]{1,64}`, otherwise a new UUID replaces it, so that callers cannot write text of their choice into the logs. The same ID is in every log line of the request and in the audit entries the request writes, also for refused requests (401, 403).
+
 ## 4. HTTP Method Conventions
 
 | Method | Purpose |
@@ -401,7 +405,7 @@ Implemented in Step 28 (INT decisions I11-I18 in `backlog.md`). Read-only.
 - Of the candidate, only the ID and full name are shown: no email, phone, profile reference, notes or application. Other interviewers are shown by name only.
 - `assigned-to-me`: paged; optional `status` (`SCHEDULED`, `IN_PROGRESS` or `COMPLETED`; any other status: 400); sort by `scheduledAt` (default, soonest first) or `updatedAt`. Items carry the candidate's name, the role, the template's name, the time, the duration, the status and the interviewers' names; no competencies or questions.
 - `workspace`: the interview (candidate's name, role, template's name and version at creation, time, duration, status, interviewers' names), the copied competencies in order (name, category, weight, mandatory, minimum score) and the copied questions in order with their full content: question and version IDs, version number, competency, title, type, difficulty, estimated and allocated minutes, text, expected answer, the five rubric levels (`rubric`, for the scores 1 to 5), practical scenario and follow-up questions. The content is the interview's own copy (§5.9), so later changes to the question bank or the template do not change it.
-- Expected answers and rubrics are shown to assigned interviewers before and during the interview, so that they can prepare (`requirements.md` Workflow C). Interviewers change nothing in this phase; starting and completing an interview stay with HR. Viewing is not yet logged (AUD-02 in `backlog.md`).
+- Expected answers and rubrics are shown to assigned interviewers before and during the interview, so that they can prepare (`requirements.md` Workflow C). Interviewers change nothing in this phase; starting and completing an interview stay with HR. Since Step 49 every successful opening of the workspace writes an audit entry (`INTERVIEW_WORKSPACE_VIEWED`: the interviewer, the interview and the time, not the content; AUD-02); the list writes none. If the entry cannot be written, the workspace is not shown (500).
 
 ### 5.11 Evaluations
 
@@ -468,6 +472,8 @@ GET /api/v1/audit-logs/{auditLogId}
 ```
 
 Access should be restricted to authorized administrators.
+
+Not implemented yet: the endpoints follow in Step 50 (Phase 10, decisions A1-A10 in `backlog.md` under AUD). Since Step 48 the entries are recorded: actor, action, entity type and ID, time, request ID and details (IDs, codes and the names of changed fields, never personal data); see `database-design.md` §11.1 for the operations recorded.
 
 Support filtering by:
 - Actor.

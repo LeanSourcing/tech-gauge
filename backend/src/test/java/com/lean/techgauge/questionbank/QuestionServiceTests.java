@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.InvalidFieldException;
 import com.lean.techgauge.competency.CompetencyCategory;
@@ -30,6 +31,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class QuestionServiceTests {
 
+    private static final Long ACTOR = 1L;
+
     private static final Long ID = 1L;
     private static final Long LEVEL = 2L;
     private static final Long COMPETENCY = 3L;
@@ -48,6 +51,9 @@ class QuestionServiceTests {
     @Mock
     private SeniorityLevelLookup seniorityLevels;
 
+    @Mock
+    private AuditTrail audit;
+
     @InjectMocks
     private QuestionService service;
 
@@ -64,7 +70,7 @@ class QuestionServiceTests {
     void doesNotChangeAnArchivedQuestion() {
         Question question = existing(QuestionStatus.ARCHIVED);
 
-        assertThatThrownBy(() -> service.createVersion(ID, new CreateQuestionVersionRequest(CONTENT, 2L)))
+        assertThatThrownBy(() -> service.createVersion(ID, new CreateQuestionVersionRequest(CONTENT, 2L), ACTOR))
                 .isInstanceOf(ConflictException.class);
         assertThat(question.getCurrentVersionNumber()).isOne();
         verify(questions, never()).saveAndFlush(any());
@@ -79,7 +85,7 @@ class QuestionServiceTests {
                 new SeniorityLevelReference(LEVEL, "SENIOR", "Senior", 3, true)));
 
         assertThatThrownBy(() -> service.create(new CreateQuestionRequest("Title", COMPETENCY,
-                QuestionType.CODING, QuestionDifficulty.BASIC, 15, List.of(LEVEL), null, CONTENT)))
+                QuestionType.CODING, QuestionDifficulty.BASIC, 15, List.of(LEVEL), null, CONTENT), ACTOR))
                 .isInstanceOf(InvalidFieldException.class)
                 .extracting("field").isEqualTo("competencyId");
         verify(questions, never()).saveAndFlush(any());
@@ -89,7 +95,8 @@ class QuestionServiceTests {
     void rejectsChangesBasedOnAnOutdatedVersion() {
         existing(QuestionStatus.ACTIVE);
 
-        assertThatThrownBy(() -> service.changeStatus(ID, new ChangeQuestionStatusRequest(QuestionStatus.ARCHIVED, 1L)))
+        assertThatThrownBy(() -> service.changeStatus(ID,
+                new ChangeQuestionStatusRequest(QuestionStatus.ARCHIVED, 1L), ACTOR))
                 .isInstanceOf(ConflictException.class);
         verify(questions, never()).saveAndFlush(any());
     }

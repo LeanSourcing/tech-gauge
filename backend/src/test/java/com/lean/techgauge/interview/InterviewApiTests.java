@@ -166,7 +166,7 @@ class InterviewApiTests {
     @Test
     void hrRoleIsEnoughAlongsideOtherRoles() throws Exception {
         mockMvc.perform(json(post(PATH), createBody(application, template, null, null, null))
-                        .with(csrf()).with(user("both").roles("INTERVIEWER", "HR")))
+                        .with(csrf()).with(user(String.valueOf(alan)).roles("INTERVIEWER", "HR")))
                 .andExpect(status().isCreated());
     }
 
@@ -900,7 +900,7 @@ class InterviewApiTests {
         return request.contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
-    private static MockHttpServletRequestBuilder asHr(MockHttpServletRequestBuilder request) {
-        return request.with(csrf()).with(user("hr").roles("HR"));
+    private MockHttpServletRequestBuilder asHr(MockHttpServletRequestBuilder request) {
+        return request.with(csrf()).with(user(String.valueOf(hrOnly)).roles("HR"));
     }
 }

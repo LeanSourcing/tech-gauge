@@ -1,6 +1,7 @@
 package com.lean.techgauge.seniority;
 
 import com.lean.techgauge.common.ChangeStatusRequest;
+import com.lean.techgauge.common.CurrentUser;
 import com.lean.techgauge.common.PageQuery;
 import com.lean.techgauge.common.PageResponse;
 import com.lean.techgauge.common.AnyApplicationRole;
@@ -9,6 +10,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -48,22 +50,23 @@ class SeniorityLevelController {
 
     @PostMapping
     @TechnicalAdminOnly
-    public ResponseEntity<SeniorityLevelResponse> create(@Valid @RequestBody CreateSeniorityLevelRequest request) {
-        SeniorityLevelResponse created = service.create(request);
+    public ResponseEntity<SeniorityLevelResponse> create(@Valid @RequestBody CreateSeniorityLevelRequest request,
+            Authentication caller) {
+        SeniorityLevelResponse created = service.create(request, CurrentUser.id(caller));
         return ResponseEntity.created(URI.create(PATH + "/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
     @TechnicalAdminOnly
     public SeniorityLevelResponse update(
-            @PathVariable Long id, @Valid @RequestBody UpdateSeniorityLevelRequest request) {
-        return service.update(id, request);
+            @PathVariable Long id, @Valid @RequestBody UpdateSeniorityLevelRequest request, Authentication caller) {
+        return service.update(id, request, CurrentUser.id(caller));
     }
 
     @PatchMapping("/{id}/status")
     @TechnicalAdminOnly
     public SeniorityLevelResponse changeStatus(
-            @PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request) {
-        return service.changeStatus(id, request);
+            @PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request, Authentication caller) {
+        return service.changeStatus(id, request, CurrentUser.id(caller));
     }
 }

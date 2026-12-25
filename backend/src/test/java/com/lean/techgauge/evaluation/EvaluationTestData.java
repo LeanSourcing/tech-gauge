@@ -192,6 +192,7 @@ public final class EvaluationTestData {
         jdbcTemplate.update("delete from competency");
         jdbcTemplate.update("delete from engineering_role");
         jdbcTemplate.update("delete from seniority_level");
+        jdbcTemplate.update("delete from audit_log");
         jdbcTemplate.update("delete from refresh_token");
         jdbcTemplate.update("delete from app_user_role");
         jdbcTemplate.update("delete from app_user");

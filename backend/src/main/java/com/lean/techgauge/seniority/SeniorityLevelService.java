@@ -1,5 +1,8 @@
 package com.lean.techgauge.seniority;
 
+import com.lean.techgauge.audit.AuditAction;
+import com.lean.techgauge.audit.AuditDetails;
+import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.ChangeStatusRequest;
 import com.lean.techgauge.common.ConflictException;
 import com.lean.techgauge.common.PageQuery;
@@ -19,9 +22,11 @@ class SeniorityLevelService {
     private static final Set<String> SORTABLE_FIELDS = Set.of(DEFAULT_SORT, "code", "name", "createdAt");
 
     private final SeniorityLevelRepository repository;
+    private final AuditTrail audit;
 
-    SeniorityLevelService(SeniorityLevelRepository repository) {
+    SeniorityLevelService(SeniorityLevelRepository repository, AuditTrail audit) {
         this.repository = repository;
+        this.audit = audit;
     }
 
     public PageResponse<SeniorityLevelResponse> list(Boolean active, String search, PageQuery pageQuery) {
@@ -35,26 +40,45 @@ class SeniorityLevelService {
     }
 
     @Transactional
-    public SeniorityLevelResponse create(CreateSeniorityLevelRequest request) {
+    public SeniorityLevelResponse create(CreateSeniorityLevelRequest request, Long actorId) {
         if (repository.existsByCode(request.code())) {
             throw new ConflictException("A seniority level with code %s already exists.".formatted(request.code()));
         }
-        return save(new SeniorityLevel(request.code(), request.name().strip(),
+        SeniorityLevelResponse created = save(new SeniorityLevel(request.code(), request.name().strip(),
                 normalize(request.description()), request.displayOrder()));
+        audit.record(actorId, AuditAction.SENIORITY_LEVEL_CREATED, created.id(),
+                AuditDetails.create().with("code", created.code()));
+        return created;
     }
 
     @Transactional
-    public SeniorityLevelResponse update(Long id, UpdateSeniorityLevelRequest request) {
+    public SeniorityLevelResponse update(Long id, UpdateSeniorityLevelRequest request, Long actorId) {
         SeniorityLevel level = findForUpdate(id, request.version());
-        level.update(request.name().strip(), normalize(request.description()), request.displayOrder());
-        return save(level);
+        String name = request.name().strip();
+        String description = normalize(request.description());
+        AuditDetails changes = AuditDetails.create()
+                .compare("name", level.getName(), name)
+                .compare("description", level.getDescription(), description)
+                .compare("displayOrder", level.getDisplayOrder(), request.displayOrder());
+        level.update(name, description, request.displayOrder());
+        SeniorityLevelResponse saved = save(level);
+        if (changes.hasChanges()) {
+            audit.record(actorId, AuditAction.SENIORITY_LEVEL_UPDATED, id, changes);
+        }
+        return saved;
     }
 
     @Transactional
-    public SeniorityLevelResponse changeStatus(Long id, ChangeStatusRequest request) {
+    public SeniorityLevelResponse changeStatus(Long id, ChangeStatusRequest request, Long actorId) {
         SeniorityLevel level = findForUpdate(id, request.version());
+        boolean before = level.isActive();
         level.setActive(request.active());
-        return save(level);
+        SeniorityLevelResponse saved = save(level);
+        if (before != request.active()) {
+            audit.record(actorId, AuditAction.SENIORITY_LEVEL_STATUS_CHANGED, id,
+                    AuditDetails.create().fromTo(before, request.active()));
+        }
+        return saved;
     }
 
     private SeniorityLevel find(Long id) {

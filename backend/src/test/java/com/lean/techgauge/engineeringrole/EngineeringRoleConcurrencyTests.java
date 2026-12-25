@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lean.techgauge.TestcontainersConfiguration;
+import com.lean.techgauge.common.TestActors;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,14 +58,20 @@ class EngineeringRoleConcurrencyTests {
 
     @BeforeEach
     void setUp() {
+        actors = new TestActors(jdbcTemplate);
+        admin = actors.technicalAdministrator();
         data = new RoleTestData(jdbcTemplate);
         level = data.seniorityLevel("SENIOR", true);
         competency = data.competency("Java", true);
     }
 
+    private TestActors actors;
+    private String admin;
+
     @AfterEach
     void cleanUp() {
         data.deleteAll();
+        actors.deleteAll();
     }
 
     @Test
@@ -132,9 +139,9 @@ class EngineeringRoleConcurrencyTests {
         transaction.executeWithoutResult(status -> action.run());
     }
 
-    private static MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder request) {
+    private MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder request) {
         return request.contentType(MediaType.APPLICATION_JSON)
                 .with(csrf())
-                .with(user("admin").roles("TECHNICAL_ADMIN"));
+                .with(user(admin).roles("TECHNICAL_ADMIN"));
     }
 }

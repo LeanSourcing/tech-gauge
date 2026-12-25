@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.lean.techgauge.TestcontainersConfiguration;
+import com.lean.techgauge.audit.AuditEntries;
 import com.lean.techgauge.evaluation.EvaluationResultsLookup;
 import com.lean.techgauge.evaluation.EvaluationResultsResponse;
 import com.lean.techgauge.evaluation.EvaluationTestData;
@@ -37,6 +38,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.List;
+import java.util.Map;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.AfterEach;
@@ -398,6 +400,17 @@ class ReportApiTests {
                 .andExpect(jsonPath("$.content[0].hiringDecision").value("HIRE"));
         // The application's status stays HR's to change (H5)
         assertThat(applicationStatusOf(interview)).isEqualTo(applicationStatus).isNotIn("HIRED", "REJECTED");
+        // Audited by the hiring manager, with the decision but not the reason (AUD A4, A6)
+        List<AuditEntries.Entry> decisions = new AuditEntries(jdbcTemplate).all().stream()
+                .filter(audited -> audited.entityType().equals("HIRING_DECISION")).toList();
+        assertThat(decisions).hasSize(1);
+        AuditEntries.Entry entry = decisions.getFirst();
+        assertThat(entry.actorUserId()).isEqualTo(hana);
+        assertThat(entry.action()).isEqualTo("HIRING_DECISION_RECORDED");
+        assertThat(entry.entityType()).isEqualTo("HIRING_DECISION");
+        assertThat(entry.entityId()).isEqualTo(interview);
+        assertThat(entry.details()).isEqualTo(Map.of("decision", "HIRE"));
+        assertThat(entry.rawDetails()).doesNotContain("Strong", "Java");
     }
 
     @Test

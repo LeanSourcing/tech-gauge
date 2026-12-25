@@ -1,6 +1,7 @@
 package com.lean.techgauge.engineeringrole;
 
 import com.lean.techgauge.common.ChangeStatusRequest;
+import com.lean.techgauge.common.CurrentUser;
 import com.lean.techgauge.common.PageQuery;
 import com.lean.techgauge.common.PageResponse;
 import com.lean.techgauge.common.AnyApplicationRole;
@@ -9,6 +10,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,29 +51,30 @@ class EngineeringRoleController {
 
     @PostMapping
     @TechnicalAdminOnly
-    public ResponseEntity<EngineeringRoleResponse> create(@Valid @RequestBody CreateEngineeringRoleRequest request) {
-        EngineeringRoleResponse created = service.create(request);
+    public ResponseEntity<EngineeringRoleResponse> create(@Valid @RequestBody CreateEngineeringRoleRequest request,
+            Authentication caller) {
+        EngineeringRoleResponse created = service.create(request, CurrentUser.id(caller));
         return ResponseEntity.created(URI.create(PATH + "/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
     @TechnicalAdminOnly
     public EngineeringRoleResponse update(
-            @PathVariable Long id, @Valid @RequestBody UpdateEngineeringRoleRequest request) {
-        return service.update(id, request);
+            @PathVariable Long id, @Valid @RequestBody UpdateEngineeringRoleRequest request, Authentication caller) {
+        return service.update(id, request, CurrentUser.id(caller));
     }
 
     @PatchMapping("/{id}/status")
     @TechnicalAdminOnly
     public EngineeringRoleResponse changeStatus(
-            @PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request) {
-        return service.changeStatus(id, request);
+            @PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request, Authentication caller) {
+        return service.changeStatus(id, request, CurrentUser.id(caller));
     }
 
     @PutMapping("/{id}/competencies")
     @TechnicalAdminOnly
     public EngineeringRoleResponse replaceCompetencies(
-            @PathVariable Long id, @Valid @RequestBody ReplaceRoleCompetenciesRequest request) {
-        return service.replaceCompetencies(id, request);
+            @PathVariable Long id, @Valid @RequestBody ReplaceRoleCompetenciesRequest request, Authentication caller) {
+        return service.replaceCompetencies(id, request, CurrentUser.id(caller));
     }
 }

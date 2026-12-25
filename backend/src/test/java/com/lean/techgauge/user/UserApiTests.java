@@ -51,6 +51,7 @@ class UserApiTests {
     private static final String PASSWORD = "correct horse battery";
     /** The ID of the calling administrator, who is not a stored user. */
     private static final Long ADMIN_ID = Long.valueOf(Long.MAX_VALUE - 99);
+    private static final String BESIDES_THE_ACTOR = " where id <> " + ADMIN_ID;
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Autowired
@@ -70,6 +71,7 @@ class UserApiTests {
     @BeforeEach
     void setUp() {
         data = new UserTestData(jdbcTemplate);
+        data.actor(ADMIN_ID);
     }
 
     @AfterEach
@@ -97,7 +99,7 @@ class UserApiTests {
         mockMvc.perform(request.with(csrf()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
-        assertThat(repository.count()).isZero();
+        assertThat(storedUsers()).isZero();
     }
 
     @ParameterizedTest
@@ -106,7 +108,7 @@ class UserApiTests {
         mockMvc.perform(request.with(csrf()).with(user("test").authorities(List.of())))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
-        assertThat(repository.count()).isZero();
+        assertThat(storedUsers()).isZero();
     }
 
     @ParameterizedTest
@@ -121,7 +123,7 @@ class UserApiTests {
             mockMvc.perform(request.with(csrf()).with(user("test").roles(role)))
                     .andExpect(status().isForbidden());
         }
-        assertThat(repository.count()).isOne();
+        assertThat(storedUsers()).isOne();
         assertThat(repository.findById(id).orElseThrow().isActive()).isTrue();
     }
 
@@ -144,7 +146,7 @@ class UserApiTests {
                     .andExpect(status().isForbidden())
                     .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
         }
-        assertThat(repository.count()).isEqualTo(2);
+        assertThat(storedUsers()).isEqualTo(2);
         assertThat(jdbcTemplate.queryForObject("select count(*) from app_user where version = 0 and active",
                 Integer.class)).isEqualTo(2);
     }
@@ -175,7 +177,8 @@ class UserApiTests {
                 .andExpect(jsonPath("$.version").value(0))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
 
-        String hash = jdbcTemplate.queryForObject("select password_hash from app_user", String.class);
+        String hash = jdbcTemplate.queryForObject("select password_hash from app_user" + BESIDES_THE_ACTOR,
+                String.class);
         assertThat(hash).startsWith("{bcrypt}").doesNotContain(PASSWORD);
         assertThat(passwordEncoder.matches(PASSWORD, hash)).isTrue();
     }
@@ -199,14 +202,14 @@ class UserApiTests {
         mockMvc.perform(asAdmin(json(post(PATH), JSON.writeValueAsString(createBody(email, "HR")))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("email"));
-        assertThat(repository.count()).isZero();
+        assertThat(storedUsers()).isZero();
     }
 
     @Test
     void rejectsUnknownRoles() throws Exception {
         mockMvc.perform(asAdmin(json(post(PATH), JSON.writeValueAsString(createBody("ada@example.com", "ADMIN")))))
                 .andExpect(status().isBadRequest());
-        assertThat(repository.count()).isZero();
+        assertThat(storedUsers()).isZero();
     }
 
     @ParameterizedTest
@@ -223,7 +226,7 @@ class UserApiTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("temporaryPassword"))
                 .andExpect(jsonPath("$.errors[0].message").value(message));
-        assertThat(repository.count()).isZero();
+        assertThat(storedUsers()).isZero();
     }
 
     @Test
@@ -261,7 +264,7 @@ class UserApiTests {
         mockMvc.perform(asAdmin(json(post(PATH), JSON.writeValueAsString(createBody("ADA@example.com", "HR")))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("A user with the email ada@example.com already exists."));
-        assertThat(repository.count()).isOne();
+        assertThat(storedUsers()).isOne();
     }
 
     // Update
@@ -312,7 +315,7 @@ class UserApiTests {
         changeStatus(id, false, 0).andExpect(status().isConflict());
         resetPassword(id, 0).andExpect(status().isConflict());
         assertThat(jdbcTemplate.queryForList("select role from app_user_role", String.class)).containsExactly("HR");
-        assertThat(jdbcTemplate.queryForObject("select password_hash from app_user", String.class))
+        assertThat(jdbcTemplate.queryForObject("select password_hash from app_user" + BESIDES_THE_ACTOR, String.class))
                 .isEqualTo(UserTestData.UNUSABLE_HASH);
     }
 
@@ -383,7 +386,7 @@ class UserApiTests {
                 .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.version").value(2));
         assertThat(tokensValidFrom()).isEqualTo(deactivatedAt);
-        assertThat(repository.count()).isOne();
+        assertThat(storedUsers()).isOne();
     }
 
     // Administrator rules
@@ -439,7 +442,7 @@ class UserApiTests {
                     password_changed_at = now() - interval '1 day'
                 where id = ?""", id);
         Timestamp changedBefore = jdbcTemplate.queryForObject(
-                "select password_changed_at from app_user", Timestamp.class);
+                "select password_changed_at from app_user" + BESIDES_THE_ACTOR, Timestamp.class);
         mockMvc.perform(asAdmin(get(PATH + "/" + id))).andExpect(jsonPath("$.locked").value(true));
 
         resetPassword(id, 0)
@@ -450,7 +453,7 @@ class UserApiTests {
                 .andExpect(jsonPath("$.temporaryPassword").doesNotExist());
 
         Map<String, Object> row = jdbcTemplate.queryForMap("select password_hash, failed_login_attempts, "
-                + "locked_until, password_changed_at, tokens_valid_from from app_user");
+                + "locked_until, password_changed_at, tokens_valid_from from app_user" + BESIDES_THE_ACTOR);
         assertThat(passwordEncoder.matches(PASSWORD, (String) row.get("password_hash"))).isTrue();
         assertThat(row.get("failed_login_attempts")).isEqualTo(0);
         assertThat(row.get("locked_until")).isNull();
@@ -459,7 +462,8 @@ class UserApiTests {
     }
 
     private Timestamp tokensValidFrom() {
-        return jdbcTemplate.queryForObject("select tokens_valid_from from app_user", Timestamp.class);
+        return jdbcTemplate.queryForObject("select tokens_valid_from from app_user" + BESIDES_THE_ACTOR,
+                Timestamp.class);
     }
 
     @Test
@@ -472,7 +476,7 @@ class UserApiTests {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errors[*].field").value(contains("temporaryPassword")));
         }
-        assertThat(jdbcTemplate.queryForObject("select password_hash from app_user", String.class))
+        assertThat(jdbcTemplate.queryForObject("select password_hash from app_user" + BESIDES_THE_ACTOR, String.class))
                 .isEqualTo(UserTestData.UNUSABLE_HASH);
     }
 
@@ -480,6 +484,8 @@ class UserApiTests {
 
     @Test
     void listsAndFiltersUsers() throws Exception {
+        // Not listed: reading writes no audit entry
+        jdbcTemplate.update("delete from app_user where id = ?", ADMIN_ID);
         data.user("ada@example.com", "Ada", "Lovelace", true, ApplicationRole.HR, ApplicationRole.INTERVIEWER);
         data.user("grace@example.com", "Grace", "Hopper", false, ApplicationRole.INTERVIEWER);
         data.user("alan@sample.org", "Alan", "Turing", true, ApplicationRole.TECHNICAL_ADMIN);
@@ -563,6 +569,11 @@ class UserApiTests {
     }
 
     /** An administrator who is not one of the test's stored users. */
+    /** The users stored by the test, without the acting administrator. */
+    private long storedUsers() {
+        return repository.count() - 1;
+    }
+
     private static MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder request) {
         return request.with(csrf()).with(user(ADMIN_ID.toString()).roles("TECHNICAL_ADMIN"));
     }
