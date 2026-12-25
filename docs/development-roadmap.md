@@ -756,7 +756,8 @@ Update this section as development progresses.
 | Audit of the catalogue and of workspace reads (Step 49: AUD-06, AUD-02; no migration) | Done (`528aa3e`); 1081 backend tests; checked live on 2026-12-25 (46 of 46) |
 | Reading the audit log (Step 50: AUD-07; no migration) | Done (`d58fe97`); 1094 backend tests; checked live on 2026-12-25 (30 of 30) |
 | Audit screens (Step 51: AUD-08; frontend only) | Done (`1986467`); 623 frontend tests; checked live on 2026-12-25 (33 of 33) |
-| Logging policy and health checks (Step 52: AUD-11, AUD-01; backend only) | Implemented and reviewed (APPROVED WITH COMMENTS, fixed); 1113 backend tests; commit and live check pending |
+| Logging policy and health checks (Step 52: AUD-11, AUD-01; backend only) | Done (`b5fa424`, `3406ab5`); 1113 backend tests; checked live on 2026-12-25 (39 of 39) |
+| Packaging and configuration per environment (Step 53: AUD-12; images, nginx, `compose.production.yaml`, `docs/operations.md`) | Implemented; checked through the stack (43 of 43); review and commit pending |
 | Other business modules | Not started |
 
 Do not treat a task as completed until it has been verified in the actual project.

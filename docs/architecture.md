@@ -108,7 +108,7 @@ Additional frontend libraries should be introduced only when a concrete requirem
 
 ### Infrastructure
 
-- Docker for local and deployed containerization.
+- Docker for local and deployed containerization: a backend image (`eclipse-temurin` JRE) and a frontend image (nginx), Step 53.
 - Git for version control.
 - CI/CD pipeline to be defined according to deployment environment.
 
@@ -506,7 +506,24 @@ Initial development uses local processes:
 
 Docker should be used to make local database setup and later deployment reproducible.
 
-Production deployment topology is not yet defined.
+Since Step 53 (AUD-12) the application is packaged as two images (`docs/operations.md`):
+
+```text
+  users --HTTPS--> environment's proxy / load balancer --HTTP--> frontend (nginx)
+                                                                  |  static files, security headers
+                                                                  |  /api/ --> backend:8080 (Spring Boot, no profile)
+                                                                  |                |
+                                                                  |                v
+                                                                  |            PostgreSQL
+  orchestrator --> backend:8080/actuator/health/{liveness,readiness}
+```
+
+- The frontend's nginx serves the built application (every unknown path is `index.html`) and forwards `/api/` to the backend, as the Vite proxy does in development; so the browser sees one origin and no CORS is needed (D14). It does not forward `/actuator`.
+- The backend has no settings per environment in its image: the database, the token key and the first administrator come from environment variables. Without a profile it is safe by default; the `local` profile is for development only.
+- HTTPS is ended in front of nginx; the backend trusts no forwarded headers.
+- `compose.production.yaml` runs the images with their own PostgreSQL to try a release locally.
+
+The production environment (orchestrator, HTTPS, database service, backups) is not yet defined.
 
 Do not introduce Kubernetes, message brokers, Redis or distributed infrastructure into the MVP without a demonstrated requirement.
 
@@ -523,7 +540,7 @@ Do not introduce Kubernetes, message brokers, Redis or distributed infrastructur
 | API | REST |
 | Authentication | Own accounts with JWT access tokens (HS256, 15 minutes) and rotated refresh tokens (8 hours, `HttpOnly` cookie), decided 2026-12-18 and implemented in Steps 5 and 6. Stateless; every endpoint except health, login, refresh, logout (and local API docs) requires a token |
 | Testing | Unit + integration + frontend tests |
-| Deployment | Docker planned |
+| Deployment | Docker images for the backend and the frontend (nginx), Step 53; the environment is still open |
 | Messaging | Not required initially |
 | Caching | Not required initially |
 | AI integration | Future phase |

@@ -1,0 +1,8 @@
+# Only the wrapper, the build files and the sources go into the image (Step 53, V8)
+*
+!gradlew
+!gradle/
+!settings.gradle
+!build.gradle
+!src/
+src/test/

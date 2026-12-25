@@ -14,7 +14,8 @@ See [docs](docs) for requirements, architecture, database, API and roadmap.
 1. Copy `.env.example` to `.env` and set `DB_PASSWORD`, `TECHGAUGE_JWT_SECRET` (for example the output of
    `openssl rand -base64 32`), and `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` for the first administrator.
    The file is ignored by Git.
-2. Start PostgreSQL on port 5433: `docker compose up -d`
+2. Start PostgreSQL on port 5433: `docker compose up -d`. To use another local PostgreSQL instead, set `DB_HOST`,
+   `DB_PORT` and the credentials in `.env` to it.
 3. Start the backend: `cd backend`, then `./gradlew bootRun`
 4. Start the frontend: `cd frontend`, then `npm install` and `npm run dev`
 
@@ -32,6 +33,14 @@ temporary: the app asks for a new one at the first login. See `frontend/README.m
 
 PostgreSQL applies the `.env` credentials only when its volume is first created. After changing them,
 run `docker compose down -v`, which deletes the local data.
+
+## Run the production-like stack
+
+`docker compose -f compose.production.yaml up -d --build` builds the backend and frontend images and runs them with
+their own PostgreSQL, without a Spring profile and without development data, at http://localhost:8088. It reads the
+database credentials, `TECHGAUGE_JWT_SECRET` and the first administrator from `.env`, and keeps its data apart from
+local development. See [docs/operations.md](docs/operations.md) for the images, the variables, the health checks and
+HTTPS.
 
 ## Build and test
 
