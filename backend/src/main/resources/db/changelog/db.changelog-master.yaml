@@ -43,3 +43,5 @@ databaseChangeLog:
       file: db/changelog/changes/021-create-hiring-decision-table.yaml
   - include:
       file: db/changelog/changes/022-create-audit-log-table.yaml
+  - include:
+      file: db/changelog/changes/023-grant-application-role-privileges.yaml

@@ -1,0 +1,48 @@
+databaseChangeLog:
+  - changeSet:
+      id: 023-grant-application-role-privileges
+      author: techgauge
+      dbms: postgresql
+      comment: >-
+        The application's restricted database role (AUD-09, decision A9). The role is created outside Liquibase (a role
+        is cluster-wide and needs a password; docs/operations.md and db/init), and its name comes in as the parameter
+        appRole (spring.liquibase.parameters.appRole). This changeset runs as the owner and grants: everything on the
+        tables and sequences, except on audit_log, which can be read and added to but not updated, deleted from or
+        truncated; nothing on Liquibase's own tables. Tables created later by the owner are usable without a grant;
+        an append-only table added later needs its own REVOKE.
+      preConditions:
+        - onFail: HALT
+        - onFailMessage: >-
+            The database role "${appRole}" does not exist. Create it before starting the application (see
+            docs/operations.md, "The application's database role"), and set DB_APP_USERNAME to its name.
+        - sqlCheck:
+            expectedResult: "1"
+            sql: select count(*) from pg_roles where rolname = '${appRole}'
+      changes:
+        - sql:
+            sql: GRANT USAGE ON SCHEMA public TO "${appRole}"
+        - sql:
+            sql: GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "${appRole}"
+        - sql:
+            sql: GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "${appRole}"
+        - sql:
+            sql: REVOKE ALL ON TABLE audit_log FROM "${appRole}"
+        - sql:
+            sql: GRANT SELECT, INSERT ON TABLE audit_log TO "${appRole}"
+        - sql:
+            sql: REVOKE ALL ON TABLE databasechangelog, databasechangeloglock FROM "${appRole}"
+        - sql:
+            sql: ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "${appRole}"
+        - sql:
+            sql: ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO "${appRole}"
+      rollback:
+        - sql:
+            sql: ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM "${appRole}"
+        - sql:
+            sql: ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM "${appRole}"
+        - sql:
+            sql: REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM "${appRole}"
+        - sql:
+            sql: REVOKE ALL ON ALL TABLES IN SCHEMA public FROM "${appRole}"
+        - sql:
+            sql: REVOKE USAGE ON SCHEMA public FROM "${appRole}"

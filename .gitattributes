@@ -1,0 +1,2 @@
+# The init script runs inside the PostgreSQL container: LF line endings on every platform
+*.sh text eol=lf

@@ -11,7 +11,7 @@ See [docs](docs) for requirements, architecture, database, API and roadmap.
 
 ## Run locally
 
-1. Copy `.env.example` to `.env` and set `DB_PASSWORD`, `TECHGAUGE_JWT_SECRET` (for example the output of
+1. Copy `.env.example` to `.env` and set `DB_PASSWORD`, `DB_APP_PASSWORD` (the application's restricted database account), `TECHGAUGE_JWT_SECRET` (for example the output of
    `openssl rand -base64 32`), and `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD` for the first administrator.
    The file is ignored by Git.
 2. Start PostgreSQL on port 5433: `docker compose up -d`. To use another local PostgreSQL instead, set `DB_HOST`,
@@ -31,7 +31,7 @@ set the active profile to `local` in the run configuration.
 Open http://localhost:5173 and log in as the first administrator. The administrator password from `.env` is
 temporary: the app asks for a new one at the first login. See `frontend/README.md`.
 
-PostgreSQL applies the `.env` credentials only when its volume is first created. After changing them,
+PostgreSQL applies the `.env` credentials, and creates the application's restricted account (`DB_APP_USERNAME`), only when its volume is first created. For a database that already exists, create that account by hand first (docs/operations.md, section 2.1). After changing them,
 run `docker compose down -v`, which deletes the local data.
 
 ## Run the production-like stack

@@ -24,7 +24,8 @@ is exposed. The `local` profile (development only) relaxes these and reads `.env
 | Variable | Required | Meaning |
 |---|---|---|
 | `DB_HOST`, `DB_PORT`, `DB_NAME` | Yes | The PostgreSQL database. The backend's defaults (`localhost`, `5433`, `techgauge`) are for development only. |
-| `DB_USERNAME`, `DB_PASSWORD` | Yes | The application's database account. |
+| `DB_USERNAME`, `DB_PASSWORD` | Yes | The database's owner account. Only Liquibase uses it (migrations and grants); the application does not. |
+| `DB_APP_USERNAME`, `DB_APP_PASSWORD` | Yes | The application's restricted database account (AUD-09, section 2.1). The backend does not start without them, and there is no fallback to the owner. |
 | `TECHGAUGE_JWT_SECRET` | Yes | Base64 of at least 32 random bytes (`openssl rand -base64 32`). The backend does not start without it. Changing it logs everybody out. |
 | `TECHGAUGE_ADMIN_EMAIL`, `TECHGAUGE_ADMIN_PASSWORD` | Only for the first start | The first technical administrator, created when no administrator is active. The password is temporary and must be changed at the first login. Remove both once the account exists. |
 | `JAVA_TOOL_OPTIONS` | No | JVM settings. The image sets `-XX:MaxRAMPercentage=75`, so the container's memory limit sets the heap. |
@@ -38,6 +39,46 @@ The frontend image has one setting:
 In a real environment the values come from its secret store, never from a file in the repository. Environment
 variables can be read by anyone who may inspect the containers (`docker inspect`): limit that access, and remove the
 first administrator's password once the account exists.
+
+### 2.1 The application's database role
+
+The application runs as a restricted database role (`DB_APP_USERNAME`), not as the owner of the tables. Liquibase runs as
+the owner (`DB_USERNAME`) and, in migration 023, grants the role: read and write on every table and sequence, except
+`audit_log`, which it can read and add to but not update, delete from or truncate (refused with SQLSTATE `42501`); and
+nothing on Liquibase's own tables (`databasechangelog`, `databasechangeloglock`). Tables that the owner creates later are
+usable without a new grant. A table that must be append-only needs its own `REVOKE` in its migration.
+
+The role is created outside Liquibase, because a role belongs to the whole database server and needs a password, and no
+changeset holds a password. Create it before the first start of a version that includes migration 023. Without it the
+migration halts, and the backend does not start, with a message naming the role.
+
+- **New Docker Compose database** (`compose.yaml`, `compose.production.yaml`): nothing to do. `db/init/10-create-app-role.sh`
+  creates the role from `DB_APP_USERNAME` and `DB_APP_PASSWORD` when the database volume is first created. The official
+  image runs it only on an empty volume.
+- **Existing database, an existing Compose volume or any other environment**: run this once as the owner or a
+  superuser, then set `DB_APP_USERNAME` and `DB_APP_PASSWORD` and deploy. The order is: create the role, set the two
+  variables, deploy.
+
+```sql
+CREATE ROLE "techgauge_app" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION PASSWORD '<password>';
+```
+
+  Do not make the role a member of the owner role or give it any other privilege; migration 023 grants what it needs.
+  In `psql`, `-v name=techgauge_app -v password=...` with `:"name"` and `:'password'` quotes both safely.
+  If the database service does not allow the owner to run `ALTER DEFAULT PRIVILEGES`, tell the maintainers (open question Q-10).
+- **The role's name is fixed once migration 023 has run.** Liquibase substitutes `${appRole}` into the changeset before it
+  computes the checksum (expected from how Liquibase handles changelog parameters; not verified by a test), so a different
+  `DB_APP_USERNAME` afterwards would most likely fail checksum validation, and the grants would not move to the new role
+  in any case. To rename the role, run `ALTER ROLE "old" RENAME TO "new"` in the database and change `DB_APP_USERNAME` to
+  the new name in the same deployment (the checksum may still need attention; ask the maintainers).
+- **On PostgreSQL 14 or older**, `PUBLIC` has `CREATE` on the schema `public`, so the role could create tables. Run
+  `REVOKE CREATE ON SCHEMA public FROM PUBLIC;` as well. From PostgreSQL 15, and in the pinned image (18), it is already so.
+- **Limit**: the protection holds against SQL injection or bugs on the application's datasource connection. It does not
+  protect against anyone who holds the owner's or a superuser's credentials (a database administrator, or the PostgreSQL
+  image's `POSTGRES_USER`, which is a superuser), nor against anything that can read the backend's environment (code
+  execution in the backend, `docker inspect`): the backend container holds `DB_USERNAME` and `DB_PASSWORD` for Liquibase,
+  so they can change the audit log. Running the migrations as a separate job would remove the owner's password from the
+  backend; that is a possible later improvement, not decided.
 
 ## 3. Network and HTTPS
 
@@ -80,7 +121,7 @@ docker compose -f compose.production.yaml down        # keeps the stack's data
 docker compose -f compose.production.yaml down -v     # deletes the stack's data
 ```
 
-- It reads `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`, `TECHGAUGE_JWT_SECRET` and the first administrator's variables from `.env`. It fails at once, naming the variable, when a required one is missing.
+- It reads `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`, `DB_APP_USERNAME`, `DB_APP_PASSWORD`, `TECHGAUGE_JWT_SECRET` and the first administrator's variables from `.env`. It fails at once, naming the variable, when a required one is missing.
 - It has its own project (`techgauge-production`) and database volume, so development data is not touched. It loads no development data, so the first administrator is the only account.
 - The backend starts when the database is healthy, and nginx when the backend is ready.
 

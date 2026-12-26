@@ -8,10 +8,14 @@ services:
       POSTGRES_DB: ${DB_NAME:?Set DB_NAME in .env}
       POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME in .env}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      # The application's restricted role, created on a new volume by db/init (AUD-09)
+      DB_APP_USERNAME: ${DB_APP_USERNAME:?Set DB_APP_USERNAME in .env}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
     ports:
       - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s

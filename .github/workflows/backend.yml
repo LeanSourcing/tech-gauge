@@ -9,6 +9,7 @@ on:
       - "frontend/.dockerignore"
       - "frontend/nginx/**"
       - "compose.production.yaml"
+      - "db/init/**"
       - ".github/workflows/backend.yml"
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - "frontend/.dockerignore"
       - "frontend/nginx/**"
       - "compose.production.yaml"
+      - "db/init/**"
       - ".github/workflows/backend.yml"
 
 permissions:
@@ -75,5 +77,7 @@ jobs:
           DB_NAME: ci
           DB_USERNAME: ci
           DB_PASSWORD: dummy-not-a-secret
+          DB_APP_USERNAME: ci_app
+          DB_APP_PASSWORD: dummy-not-a-secret
           TECHGAUGE_JWT_SECRET: dummy-not-a-secret
         run: docker compose -f compose.production.yaml config --quiet

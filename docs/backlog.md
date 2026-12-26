@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-25, against commit `e35cc18` (plus the uncommitted FRN-07 fix and AUD-13 changes).
+**Last synchronized:** 2026-12-26, against commit `5af26cd`.
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer; the only Done marker), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -528,10 +528,10 @@ Not in FRN-05:
 | FRN-04 | Question bank screens (QBK-08) | Medium | 🟢 Done | FRN-03. Plan approved (Steps 11 and 12, Q1-Q9). Steps 11 (`b0ebba0`) and 12 (`53bc1de`) Done. |
 | FRN-05 | Keep open tabs in step with logins and logouts (`BroadcastChannel`, never carrying tokens) | Low | 🟢 Done | FRN-02. Plan approved (Step 13, T1-T7). Step 13 Done (`0270cea`); see §3. |
 | FRN-06 | Show when the options of a list filter cannot be loaded (engineering roles, seniority levels, competencies): today the filter stays empty without a message, in the template, question and candidate lists alike (review of Step 25). The list itself still works | Low | 🔵 Ready | — |
-| FRN-07 | Bug: flaky dialog assertions in `frontend/src/features/seniority/pages/SeniorityLevelAdmin.test.tsx` ("the dialog cannot be closed while the change runs", around lines 313-314) and `frontend/src/features/reporting/pages/HiringDecision.test.tsx` ("waits while the decision is sent, and says when sending fails", around lines 269-270); failed in 1 of 20 and 2 of 20 full runs. Reviewer's assessment: a test race, not a product race: `ConfirmDialog` closes the native dialog in a passive effect cleanup, which can run after `findBy*` resolves, so the synchronous `queryByRole('dialog')` right after it sees the dialog still open; product behavior is correct. Acceptance: those assertions wrapped in `waitFor`; a grep for the same pattern (`queryByRole('dialog')` right after a `findBy*`) with the clear cases fixed; 20 consecutive full `npm test` runs all green; production code unchanged. Recommended before AUD-13 | Medium | In Review (fixed, reviewed, verified, uncommitted; awaits the developer's commit) | FRN-04 |
+| FRN-07 | Bug: flaky dialog assertions in `frontend/src/features/seniority/pages/SeniorityLevelAdmin.test.tsx` ("the dialog cannot be closed while the change runs", around lines 313-314) and `frontend/src/features/reporting/pages/HiringDecision.test.tsx` ("waits while the decision is sent, and says when sending fails", around lines 269-270); failed in 1 of 20 and 2 of 20 full runs. Reviewer's assessment: a test race, not a product race: `ConfirmDialog` closes the native dialog in a passive effect cleanup, which can run after `findBy*` resolves, so the synchronous `queryByRole('dialog')` right after it sees the dialog still open; product behavior is correct. Acceptance: those assertions wrapped in `waitFor`; a grep for the same pattern (`queryByRole('dialog')` right after a `findBy*`) with the clear cases fixed; 20 consecutive full `npm test` runs all green; production code unchanged. Recommended before AUD-13 | Medium | 🟢 Done (`5af26cd`) | FRN-04 |
 | FRN-08 | Note: under heavy artificial load (3 full suites in parallel), other form-heavy tests also exceed the 5 s default timeout: seen in `InterviewTemplate.test.tsx`, `EvaluationSteps.test.tsx`, `HiringDecision.test.tsx`, `OtherTabs.test.tsx` and `AuthFlow.test.tsx`. Not observed in single sequential runs. A global `testTimeout` in `vite.config.ts` is a configuration decision for the developer; decide whether CI's slower runners make it necessary after the first AUD-13 runs | Low | 🔵 Ready (needs the developer's decision) | QBK-09 |
 
-Evidence for FRN-07 (2026-12-25): tests only, production code unchanged. Four assertions now read `await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())`: `SeniorityLevelAdmin.test.tsx:314`, `HiringDecision.test.tsx:270`, `HiringDecision.test.tsx:187` and `EvaluationSteps.test.tsx:651` (the last two found by the audit). The other 13 `queryByRole('dialog')` occurrences were checked and need no change: the dialog never opened, or it closes synchronously inside an act-wrapped `user.click` or `fireEvent`. Root cause, confirmed by reading the code and not reproduced at runtime: `ConfirmDialog` always renders `<dialog>` and closes it only in a passive effect cleanup, so when the close follows an async response, the preceding `findBy*` can resolve before that cleanup runs. Review: APPROVED WITH COMMENTS, no critical or high findings; a MEDIUM verification gap, handled by the main session's saved-output runs below; an optional LOW (a comment or helper for the repeated pattern) not applied. Tests on the fixed code: the Coder ran the two files 10 times (43 of 43 each) and 20 full runs, 19 green, with run 8 showing one unidentified failure (output not saved), then 12 more full runs, all green; build and `lint:docker` clean. The main session ran 15 full runs with output saved, each 623 of 623. In total 46 of 47 runs were green, the last 27 in a row. The single run-8 failure is unexplained, did not repeat in the 27 runs since (15 with saved output), and is recorded as such. Done after the commit.
+Evidence for FRN-07 (2026-12-25): tests only, production code unchanged. Four assertions now read `await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())`: `SeniorityLevelAdmin.test.tsx:314`, `HiringDecision.test.tsx:270`, `HiringDecision.test.tsx:187` and `EvaluationSteps.test.tsx:651` (the last two found by the audit). The other 13 `queryByRole('dialog')` occurrences were checked and need no change: the dialog never opened, or it closes synchronously inside an act-wrapped `user.click` or `fireEvent`. Root cause, confirmed by reading the code and not reproduced at runtime: `ConfirmDialog` always renders `<dialog>` and closes it only in a passive effect cleanup, so when the close follows an async response, the preceding `findBy*` can resolve before that cleanup runs. Review: APPROVED WITH COMMENTS, no critical or high findings; a MEDIUM verification gap, handled by the main session's saved-output runs below; an optional LOW (a comment or helper for the repeated pattern) not applied. Tests on the fixed code: the Coder ran the two files 10 times (43 of 43 each) and 20 full runs, 19 green, with run 8 showing one unidentified failure (output not saved), then 12 more full runs, all green; build and `lint:docker` clean. The main session ran 15 full runs with output saved, each 623 of 623. In total 46 of 47 runs were green, the last 27 in a row. The single run-8 failure is unexplained, did not repeat in the 27 runs since (15 with saved output), and is recorded as such. Committed in `5af26cd`.
 
 ### EVA – Evaluation and scoring (Phase 8)
 
@@ -832,26 +832,26 @@ Step 53: decisions V1-V10 approved by the developer on 2026-12-25 ("approve all 
 | AUD-06 | Audit of the technical administrator's catalogue (questions and versions, templates, competencies, engineering roles, seniority levels) and of interviewers' reads of expected answers (AUD-02) | High | 🟢 Done (Step 49, `528aa3e`, checked live on 2026-12-25) | AUD-05 |
 | AUD-07 | Reading the audit log: `GET /audit-logs` and `/{id}` with filters (actor, action, entity, date range), TECHNICAL_ADMIN only | High | 🟢 Done (Step 50, `d58fe97`, checked live on 2026-12-25) | AUD-05 |
 | AUD-08 | Audit screens for technical administrators | Medium | 🟢 Done (Step 51, `1986467`, checked live on 2026-12-25) | AUD-07 |
-| AUD-09 | Production: a database role without UPDATE and DELETE on `audit_log` for the application (A9); Liquibase as the schema's owner | Medium | 🔵 Ready (Step 55) | AUD-12 |
+| AUD-09 | Production: a database role without UPDATE and DELETE on `audit_log` for the application (A9); Liquibase as the schema's owner | Medium | In Review (Step 55; implemented, reviewed, verified locally; awaits the developer's commit and the first green GitHub `Backend` run). Breakdown below | AUD-12 |
 | AUD-10 | Production readiness: the logging policy (AUD-01), security review, health checks, configuration per environment, Docker and CI, end-to-end tests, backup and recovery documentation | Critical | Broken down on 2026-12-25 into AUD-11 to AUD-15 with AUD-09 (Steps 52-57) | AUD-08 |
 | AUD-11 | The logging policy (AUD-01) and health checks: refused writes logged by constraint only, liveness and readiness, nothing else of Actuator (U1-U10) | High | 🟢 Done (Step 52, `b5fa424`, `3406ab5`); checked live on 2026-12-25 (39 of 39; the stopped database covered by tests only) | AUD-10 |
 | AUD-12 | Packaging and configuration per environment: the backend image, how the frontend is served (nginx, V2), a production-like Compose stack, the required environment variables, running behind a proxy | High | 🟢 Done (Step 53, `2533ec4`, `bd383bc`, follow-up `5fd6073`); reviewed, checked live on 2026-12-25 (43 of 43) | AUD-11 |
-| AUD-13 | Backend CI: a GitHub Actions workflow with the Gradle build and Testcontainers; the images built | High | In Review (implemented, reviewed, verified locally; awaits the developer's commit and push and the first green GitHub run). Breakdown below | AUD-12 |
+| AUD-13 | Backend CI: a GitHub Actions workflow with the Gradle build and Testcontainers; the images built | High | 🟢 Done (Step 54, `5af26cd`; the first GitHub run was green on 2026-12-26). Breakdown below | AUD-12 |
 | AUD-14 | An end-to-end test of the workflow through the API (HR, interviewers, the report, the hiring decision, the audit entries); browser tests would need a dependency and approval | Medium | 🔵 Ready (Step 56) | AUD-11 |
 | AUD-15 | Security review of the whole codebase and the operations documents (backup and restore, deployment, the database server's log); SHA pinning of the GitHub actions and Dependabot for `github-actions`, for both workflows (review of Step 54) | Critical | 🟡 Planned (Step 57) | AUD-12, AUD-09 |
 
 AUD-01 to AUD-03 are listed under CAN, INT and RPT where they arose. AUD-03's entry for a recorded decision is done with Step 48; the audited correction of a decision stays open.
 
-#### AUD-13 – Step 54 breakdown (approved 2026-12-25; implemented, uncommitted)
+#### AUD-13 – Step 54 breakdown (approved 2026-12-25; Done in `5af26cd`)
 
 Before this step `.github/workflows/` held only `frontend.yml` (lint, tests, build on Node 24). The developer's decisions of 2026-12-25 ("start AUD-13 with build only and setup-java Temurin 25"):
 
 - (a) Build only; no registry push.
 - (b) `actions/setup-java` with Temurin 25.
 - (c) Path filters as proposed, and (d) the full suite on every matching run, both as recommended.
-- (e) QBK-09 is committed (`e35cc18`); FRN-07 is fixed and awaits the commit.
+- (e) QBK-09 is committed (`e35cc18`); FRN-07 is committed in `5af26cd`.
 
-Implemented (new, untracked, uncommitted): `.github/workflows/backend.yml` with two parallel jobs.
+Implemented and committed in `5af26cd`: `.github/workflows/backend.yml` with two parallel jobs.
 
 - `build-test`: `./gradlew build --no-daemon` in `backend/`; `actions/setup-java@v5` (Temurin 25, `cache: gradle`); on failure `actions/upload-artifact@v5` with `backend-test-reports`, kept 7 days; a 30-minute timeout.
 - `images`: `docker build` of both images tagged `:ci`, not pushed; `docker compose -f compose.production.yaml config --quiet` with four dummy variables; a 20-minute timeout.
@@ -862,14 +862,14 @@ Implemented (new, untracked, uncommitted): `.github/workflows/backend.yml` with 
 Expected outcome: every pull request and push to main that touches the backend or the packaging is built and tested on GitHub, and a broken image build or Compose file fails the run.
 
 Acceptance criteria (met locally unless marked):
-  - The workflow runs the full Gradle build, and the Testcontainers tests pass. Locally met: `./gradlew build --no-daemon --rerun-tasks` BUILD SUCCESSFUL, 1113 tests, 0 failures, 0 errors. On the runner: NOT YET CHECKED.
+  - The workflow runs the full Gradle build, and the Testcontainers tests pass. Locally met: `./gradlew build --no-daemon --rerun-tasks` BUILD SUCCESSFUL, 1113 tests, 0 failures, 0 errors. On the runner: Checked on GitHub: the first run was green (2026-12-26).
   - Both Dockerfiles build and nothing is pushed. Locally met: both `docker build`s exit 0; the workflow has no push.
   - `compose.production.yaml` passes `config` with dummy values. Met: it passes without the local `.env` with the four dummy values and fails naming `DB_PASSWORD` when one is missing.
   - Permissions limited to `contents: read`, no secret. Met in the file.
-  - A failed run uploads the test reports. In the file; NOT YET SEEN on GitHub.
-  - The Gradle cache is used. In the file; NOT YET SEEN on GitHub. The wrapper is executable (`100755`, fixed in `bd383bc`).
+  - A failed run uploads the test reports. In the file; the failure path has not been exercised on GitHub (the first run was green).
+  - The Gradle cache is used. In the file; the failure path has not been exercised on GitHub (the first run was green). The wrapper is executable (`100755`, fixed in `bd383bc`).
   - `operations.md` and the README describe the workflow. Met.
-  - The first run on GitHub needs the developer's push; not done. The YAML parses locally.
+  - The first GitHub run of the `Backend` workflow on `5af26cd` was green (confirmed by the developer on 2026-12-26). No test count or duration was reported, so none is recorded here.
 
 Review (techgauge-reviewer, 2026-12-25): APPROVED WITH COMMENTS, no critical, high or medium findings. LOW items, none applied:
   1. SHA pinning of the actions and Dependabot for `github-actions` in both workflows: assigned to AUD-15.
@@ -878,7 +878,65 @@ Review (techgauge-reviewer, 2026-12-25): APPROVED WITH COMMENTS, no critical, hi
   4. Optional: move the README CI bullet to its own top-level item.
   5. Not verifiable offline: that the tags `setup-java@v5` and `upload-artifact@v5` resolve.
 
-Still to verify at the first GitHub run (needs the push): the action tags resolve, Testcontainers works on the runner, the test count is 1113, and the duration. The ticket becomes Done after that run is green and the files are committed.
+Checked at the first GitHub run: it was green, so the action tags resolve and the build with Testcontainers passes on the runner. Not recorded: the test count on the runner and the duration; the developer can read them from the run. The ticket is Done (`5af26cd`).
+
+#### AUD-09 – Step 55 breakdown (plan approved 2026-12-26; implemented, uncommitted, In Review)
+
+The developer approved the plan on 2026-12-26 with all four recommended options. Today the application and Liquibase share one account, `DB_USERNAME`/`DB_PASSWORD`, which owns every table (in the PostgreSQL image it is a superuser). Nothing in the production code updates or deletes `audit_log` (the repository has no such method; no retention job exists, retention waits for Q-09). Eight test helpers run `delete from audit_log` through the test datasource.
+
+Approved decisions:
+
+- B1 Who creates what: the app role is created outside Liquibase (a role is cluster-wide and needs a password; no passwords in changesets). In Compose an init script in `/docker-entrypoint-initdb.d` creates it from environment variables; elsewhere a documented one-time ops SQL step. A new migration 023 (run as the owner) does the grants:
+  - everything (SELECT, INSERT, UPDATE, DELETE, and USAGE and SELECT on sequences) on the normal tables;
+  - SELECT and INSERT only on `audit_log`, so no UPDATE, DELETE or TRUNCATE (nor REFERENCES or TRIGGER);
+  - nothing on `databasechangelog` and `databasechangeloglock`;
+  - default privileges for tables and sequences created later by the owner, so later migrations need no grants (a future append-only table adds its own REVOKE);
+  - the role name as a changelog parameter, quoted in the SQL;
+  - a precondition (`sqlCheck` on `pg_roles`) that HALTs with a clear message when the role is missing, so a forgotten role stops the start instead of skipping the grants;
+  - a rollback that revokes the grants and default privileges.
+- C1 Variables: `DB_USERNAME` and `DB_PASSWORD` stay the owner account, used by Liquibase through `spring.liquibase.url`, `user` and `password`. New required `DB_APP_USERNAME` and `DB_APP_PASSWORD` for the application's datasource. An existing deployment without them fails loudly instead of running unrestricted.
+- A3 Tests: the existing suite stays on the owner account. New tests: `AuditLogPrivilegeTests`; one app-role smoke test through the API; the default-privileges test; the missing-role HALT test (details under the criteria).
+- Q1 The app account is required everywhere, the `local` profile included, with no fallback to the owner.
+- Routine defaults (the coordinator's, not developer decisions): the role name comes from `DB_APP_USERNAME`, `techgauge_app` in `.env.example`; the init script's location is for the Coder to propose.
+
+Expected outcome: the running application cannot change or delete audit entries, even if a bug or an injected statement runs on its connection, and Liquibase alone changes the schema.
+
+Acceptance criteria:
+  - The application connects as the non-owner role; Liquibase connects as the owner. The app role is `LOGIN`, not a superuser, without `CREATEDB` or `CREATEROLE`, owns nothing, is not a member of the owner role and cannot create objects in the schema.
+  - As the app role: INSERT and SELECT on `audit_log` work; UPDATE, DELETE and TRUNCATE are refused (SQLSTATE `42501`).
+  - Other tables work for the app, identity sequences included; a table created by a later migration is usable without extra grants.
+  - The app role cannot read `databasechangelog` and `databasechangeloglock`.
+  - Starting with the role missing halts with a clear message naming the role.
+  - Migration 023 rolls back (`BackendApplicationTests` rollback check) and no changeset holds a password.
+  - `compose.yaml` and `compose.production.yaml` create the role from `DB_APP_*` on a new database; `DB_APP_*` are required (`:?`) in the production-like stack.
+  - `operations.md`, `.env.example` and the README describe the role, the one-time SQL for an existing database and the order (create the role, set `DB_APP_*`, deploy); `database-design.md` §547 is brought up to date.
+  - The full suite still passes (1113 tests), the backend CI run is green (its Compose `config --quiet` step needs two more dummy variables), and `docker compose -f compose.production.yaml config` passes.
+
+Tests to add: `AuditLogPrivilegeTests` (INSERT and SELECT work; UPDATE, DELETE and TRUNCATE each refused; the role's flags; the changelog tables not readable); one app-role smoke test through the API (login, create a candidate, read the audit log), with the app datasource as the app role and Liquibase as the owner; the default-privileges test (a table created by the owner is usable by the app); the missing-role HALT test.
+
+Files likely to change:
+  - Backend: `application.properties` (datasource and `spring.liquibase.*`), a new `db/changelog/changes/023-…yaml` and `db.changelog-master.yaml`.
+  - Tests: `TestcontainersConfiguration` (explicit properties instead of `@ServiceConnection` for the new tests, so the service connection's details do not override the datasource; the existing suite stays on the owner), the new test classes.
+  - Infrastructure: a new init script (location proposed by the Coder), `compose.yaml`, `compose.production.yaml`, `.env.example`, `.github/workflows/backend.yml` (two more dummy variables).
+  - Docs: `docs/operations.md`, README, `docs/database-design.md` §547; `architecture.md` only if it describes database accounts (not checked).
+
+Implementation (2026-12-26, uncommitted) and verification:
+  - New: `.gitattributes` (LF for `*.sh`), `db/init/10-create-app-role.sh`, migration 023 and its include in the master changelog, `AppRoleTestcontainersConfiguration`, `AuditLogPrivilegeTests` (6 tests), `ApplicationRoleMissingTests` (1), `security/AppRoleSmokeTests` (1).
+  - Changed: `application.properties`, `compose.yaml`, `compose.production.yaml`, `.env.example`, `.github/workflows/backend.yml` (dummy variables and the `db/init/**` path filter), README, `docs/operations.md` §2.1, `docs/database-design.md`, `TestcontainersConfiguration`, and four Liquibase `CommandScope` test classes (the `appRole` parameter).
+  - Full `./gradlew build --no-daemon --rerun-tasks`, run by the coordinator after the final fixes: exit 0, 1121 tests (1113 plus 8 new), 0 failures, 0 errors.
+  - Compose `config` passes with all variables set and fails when `DB_APP_PASSWORD` is missing. The init script was tested in throwaway containers, both executable and non-executable (sourced); the role has the right flags. The backend `docker build` exits 0.
+  - Review (techgauge-reviewer): APPROVED WITH COMMENTS, no critical or high findings. Applied: M1 (`operations.md` says the backend container holds the owner password for Liquibase; a separate migration job is a possible later improvement, not decided); L1 (the role name is fixed once 023 has run; the checksum effect is stated as expected, not verified by a test); L2 (the init script is safe when sourced); L5 (the PostgreSQL 14 and older note on `REVOKE CREATE`). Not applied, optional: L3 (a test of the `application.properties` property mapping) and extra assertions (`setval`, REFERENCES and TRIGGER, a SQLSTATE check on drop table).
+  - Not yet seen: the first GitHub `Backend` run with these changes (needs the commit and push). The ticket becomes Done after a green run and the commit.
+  - Follow-up for the developer: existing local and production-like databases need `DB_APP_*` in `.env` and the role created by hand (`operations.md` §2.1).
+  - Possible later idea, not a ticket unless the developer decides: run migrations as a separate job, so that the backend container does not hold the owner password.
+
+Risks and limits:
+  - Stated limit: the protection holds against bugs and an injected statement on the application's connection. It does not protect against someone holding the owner or a superuser credential (a database administrator, or Compose's superuser account).
+  - The first start of an existing environment without the role halts, by design; the ops step comes first.
+  - The init script runs only on an empty volume, so an existing volume (and a developer's own local PostgreSQL) needs the documented SQL once.
+  - Reworking the test properties can break many tests at once; the new tests are kept separate for that reason.
+  - Future append-only tables must add their own REVOKE; the default privileges grant everything.
+  - Open: Q-10 (below, in §8).
 
 ### Later chapters (not started)
 
@@ -1736,8 +1794,9 @@ Ticket breakdown happens when the chapter is the next to start.
 
 - Committed in `5fd6073` (2026-12-25): the Step 53 follow-up (nginx `proxy_connect_timeout 5s`, `docs/operations.md`) and the expanded agent workflow in `CLAUDE.md` §10-14. The working tree was clean apart from this backlog edit.
 - QBK-09 (flaky `Question.test.tsx`): Done, committed in `e35cc18`.
-- FRN-07 (flaky dialog assertions, four tests): fixed, reviewed and verified, uncommitted; In Review, awaiting the developer's commit. FRN-08 (Low, a global test timeout) stays a pending decision of the developer.
-- AUD-13 (Step 54, backend CI): implemented, reviewed and verified locally, uncommitted and not yet run on GitHub; In Review. Decisions (a)-(e) are recorded under AUD.
+- FRN-07 (flaky dialog assertions, four tests): Done, committed in `5af26cd`.
+- AUD-13 (Step 54, backend CI): Done, committed and pushed in `5af26cd`; the first GitHub `Backend` run was green on 2026-12-26. FRN-08 (Low, a global test timeout) is open: the developer can decide it once a few CI runs show timings.
+- AUD-09 (Step 55): implemented, reviewed and verified locally (1121 tests), uncommitted; In Review, awaiting the developer's commit and the first green GitHub `Backend` run. The developer must add `DB_APP_*` to `.env` and create the role in existing local and production-like databases (`operations.md` §2.1).
 - Developer's browser checks still recommended: see §9.
 - Local setup (done on 2026-12-20): `.env` sets `TECHGAUGE_JWT_SECRET`, `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD`, and points at the developer's local PostgreSQL (port 5432) instead of the Compose database (5433). The administrator password is read only when no active administrator exists, for example after a database reset; the first login then asks for a new password (SEC design).
 
@@ -1751,7 +1810,7 @@ Nothing is blocked. SEC-02 to SEC-07 were blocked by the OIDC provider choice un
 - SEC-09: a per-endpoint authorization test matrix with real tokens (today the mock-user matrix only); the roadmap mentions it only generally.
 - Migration policy: migrations 001 to 005 are executed on the shared database and immutable, so every schema change adds a new migration.
 - OpenAPI documentation check for each new module (Definition of Done requires updated API docs). Swagger UI is `local` profile only.
-- CI pipeline (Phase 10): the backend workflow with the Docker-dependent Testcontainers build is implemented as AUD-13 (Step 54, `backend.yml`, uncommitted) and awaits its first run on GitHub.
+- CI pipeline (Phase 10): the backend workflow with the Docker-dependent Testcontainers build is implemented as AUD-13 (Step 54, `backend.yml`, Done in `5af26cd`; the first GitHub run was green on 2026-12-26).
 
 ## 7. Roadmap changes (applied to `development-roadmap.md` on 2026-12-18)
 
@@ -1780,13 +1839,18 @@ Historical record of the roadmap changes of 2026-12-18; later changes are in §3
 - Q-07: Resolved on 2026-12-18: Step 2 authorized, implemented and approved.
 - Q-08: Should the backend refuse a question version whose content equals the current version (for example 409 "The content has not changed.")? Today `POST /questions/{id}/versions` accepts it and only the FRN-04 Step 12 screen prevents it (comparing the trimmed content that would be sent). (low; a backend change with a test, no migration)
 - Q-09: How long are candidates kept, and are they deleted or anonymised afterwards (`requirements.md` §9)? Needed for CAN-D before production use.
+- Q-10: Does the production database service allow the one-time ops step (creating the app role) and `ALTER DEFAULT PRIVILEGES` for the owner (AUD-09)? Depends on the production environment, which is not decided yet; the Compose stacks are unaffected.
 
 ## 9. Recommended next ticket
 
-1. The developer commits FRN-07 and AUD-13 and pushes; then the first GitHub run is checked (the action tags, Testcontainers on the runner, 1113 tests, the duration). The main session can read the run with `gh`, if available, once pushed. FRN-07 and AUD-13 then become Done.
-2. Then AUD-09 (Step 55), AUD-14 (Step 56) and AUD-15 (Step 57, which now includes SHA pinning of the actions and Dependabot).
+AUD-09 (Step 55) is In Review: the developer commits and pushes it, then the first `Backend` run is checked; AUD-09 becomes Done after a green run. The developer must also set `DB_APP_*` and create the role in existing databases first (`operations.md` §2.1). Q-10 stays open.
 
-FRN-08 (a global test timeout) stays a decision for the developer, to be taken after the first CI runs.
+Then the candidates, 🔵 Ready and in this order:
+
+1. AUD-14 (Step 56): an end-to-end test of the workflow through the API.
+2. AUD-15 (Step 57): the security review and operations documents, including SHA pinning of the actions and Dependabot for `github-actions`.
+
+FRN-08 (a global test timeout) is for the developer to decide once a few CI runs show timings.
 
 Outstanding checks and decisions for the developer:
 
