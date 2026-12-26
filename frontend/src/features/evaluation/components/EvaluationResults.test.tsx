@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, test } from 'vitest'
 import { jsonResponse, problemResponse } from '../../../test/fetchStub'
 import { renderApp } from '../../../test/renderApp'
@@ -119,7 +120,7 @@ describe('HR evaluation results', () => {
 
   test('shows conflicting evaluations next to each other with the separate results', async () => {
     resultsBackend((id) => (id === COMPLETED ? seeded(id) : undefined))
-    renderApp(`/interviews/${COMPLETED}`)
+    const { user } = renderApp(`/interviews/${COMPLETED}`)
 
     const region = await evaluations()
     const progress = await within(region).findByRole('list', { name: 'Progress of the interviewers' })
@@ -147,15 +148,48 @@ describe('HR evaluation results', () => {
     ])
     expect(region).toHaveTextContent('Scores: 1 insufficient knowledge · 2 below expected level · 3 meets expected level')
 
+    // One tab per submitted evaluation, the first one selected and shown alone
+    const tabs = within(within(region).getByRole('navigation', { name: 'Submitted evaluations of the interviewers' })).getAllByRole('link')
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      '1 Jonas Berg: Recommendation: No · 2.90 of 5',
+      '2 Sofia Marin: Recommendation: Yes · 4.05 of 5',
+    ])
+    expect(tabs.map((tab) => tab.getAttribute('aria-current'))).toEqual(['true', null])
+    expect(within(region).getAllByRole('article').map((article) => article.getAttribute('aria-labelledby'))).toEqual(['evaluation-11'])
+    expect(within(region).queryByRole('article', { name: 'Sofia Marin' })).not.toBeInTheDocument()
+
     // Every submitted evaluation in full
     const berg = within(region).getByRole('article', { name: 'Jonas Berg' })
     expect(berg).toHaveTextContent('Recommendation: No · Own overall score: 2.90 of 5')
     expect(rowTexts(within(berg).getByRole('table'))[2]).toEqual(['Spring Framework', '2.00', 'Could not explain transaction propagation.'])
     expect(within(berg).getByText('Weaknesses').nextElementSibling).toHaveTextContent('Transactions and Spring Boot configuration.')
     expect(within(berg).getByText('Strengths').nextElementSibling).toHaveTextContent('None')
+
+    // Switching shows the other evaluation instead
+    await user.click(tabs[1])
+    expect(within(region).queryByRole('article', { name: 'Jonas Berg' })).not.toBeInTheDocument()
+    expect(tabs.map((tab) => tab.getAttribute('aria-current'))).toEqual([null, 'true'])
     const marin = within(region).getByRole('article', { name: 'Sofia Marin' })
     expect(marin).toHaveTextContent('Recommendation: Yes · Own overall score: 4.05 of 5')
     expect(rowTexts(within(marin).getByRole('table'))[3]).toEqual(['Database Design', '4.00', 'None'])
+  })
+
+  test('selects the evaluation from the address, the first one when it names none of them', async () => {
+    resultsBackend((id) => (id === COMPLETED ? seeded(id) : undefined))
+    renderApp(`/interviews/${COMPLETED}?evaluation=10`)
+
+    const region = await evaluations()
+    expect(await within(region).findByRole('article', { name: 'Sofia Marin' })).toBeInTheDocument()
+    expect(within(region).queryByRole('article', { name: 'Jonas Berg' })).not.toBeInTheDocument()
+    expect(within(region).getByRole('link', { name: /^2 Sofia Marin/ })).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('falls back to the first evaluation for an unknown one', async () => {
+    resultsBackend((id) => (id === COMPLETED ? seeded(id) : undefined))
+    renderApp(`/interviews/${COMPLETED}?evaluation=999`)
+
+    const region = await evaluations()
+    expect(await within(region).findByRole('article', { name: 'Jonas Berg' })).toBeInTheDocument()
   })
 
   test("shows each evaluation's question notes, marked questions only (EVA-10)", async () => {
@@ -176,7 +210,7 @@ describe('HR evaluation results', () => {
         ],
       }
     })
-    renderApp(`/interviews/${COMPLETED}`)
+    const { user } = renderApp(`/interviews/${COMPLETED}`)
 
     const region = await evaluations()
     const berg = await within(region).findByRole('article', { name: 'Jonas Berg' })
@@ -188,6 +222,7 @@ describe('HR evaluation results', () => {
       ['1. Garbage collection', '3 – Meets expected level', 'Knew the generations, not the regions.'],
       ['2. Design a URL shortener', 'Not asked', '–'],
     ])
+    await user.click(within(region).getByRole('link', { name: /^2 Sofia Marin/ }))
     const marin = within(region).getByRole('article', { name: 'Sofia Marin' })
     expect(within(marin).queryByRole('table', { name: /^Question scores/ })).not.toBeInTheDocument()
     expect(marin).toHaveTextContent('No question scores.')
@@ -350,10 +385,15 @@ describe('HR evaluation results', () => {
       answer = resolve
     })
     resultsBackend((id) => (id === COMPLETED ? seeded(id) : later))
-    const { rerender } = render(<ResultsSection interviewId={COMPLETED} status="COMPLETED" questions={[]} />)
+    const section = (interviewId: number) => (
+      <MemoryRouter>
+        <ResultsSection interviewId={interviewId} status="COMPLETED" questions={[]} />
+      </MemoryRouter>
+    )
+    const { rerender } = render(section(COMPLETED))
 
     expect(await screen.findByText('3.48 of 5')).toBeInTheDocument()
-    rerender(<ResultsSection interviewId={IN_PROGRESS} status="COMPLETED" questions={[]} />)
+    rerender(section(IN_PROGRESS))
 
     expect(await screen.findByText(/^Loading the evaluations/)).toBeInTheDocument()
     expect(screen.queryByText('3.48 of 5')).not.toBeInTheDocument()

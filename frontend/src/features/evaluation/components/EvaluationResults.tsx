@@ -7,6 +7,7 @@ import { getResults } from '../api'
 import evaluationStyles from '../evaluation.module.css'
 import { evaluatorName, formatScore, RECOMMENDATION_LABELS, type CompetencyResult, type SubmittedEvaluation } from '../types'
 import { EvaluationContent } from './EvaluationContent'
+import { EvaluationTabs } from './EvaluationTabs'
 import { QuestionNotes } from './QuestionNotes'
 import { CompetencyScoresTable, ConfidentialityNotice, InterviewerProgressList, ProvisionalNotice, ResultsSummary } from './ResultsViews'
 
@@ -49,6 +50,7 @@ function LoadedResults({ interviewId, status, questions }: EvaluationResultsProp
   }
   const results = loaded.data
   const submitted = results.evaluations.length
+  const numbered = questions.map((question, index) => ({ ...question, number: index + 1 }))
   return (
     <>
       <ConfidentialityNotice />
@@ -62,14 +64,9 @@ function LoadedResults({ interviewId, status, questions }: EvaluationResultsProp
           <ResultsSummary results={results} showDecisionNote={false} />
           <CompetencyScoresTable results={results} captionHidden />
           <h3>Submitted evaluations</h3>
-          {results.evaluations.map((evaluation) => (
-            <EvaluationDetails
-              key={evaluation.id}
-              evaluation={evaluation}
-              competencies={results.competencies}
-              questions={questions.map((question, index) => ({ ...question, number: index + 1 }))}
-            />
-          ))}
+          <EvaluationTabs evaluations={results.evaluations}>
+            {(evaluation) => <EvaluationDetails evaluation={evaluation} competencies={results.competencies} questions={numbered} />}
+          </EvaluationTabs>
         </>
       )}
     </>
@@ -85,7 +82,7 @@ interface EvaluationDetailsProps {
 function EvaluationDetails({ evaluation, competencies, questions }: EvaluationDetailsProps) {
   const headingId = `evaluation-${evaluation.id}`
   return (
-    <article aria-labelledby={headingId} className={evaluationStyles.resultEvaluation}>
+    <>
       <h4 id={headingId}>{evaluatorName(evaluation.interviewer)}</h4>
       <p>
         Submitted <DateTime value={evaluation.submittedAt} /> · Recommendation: {RECOMMENDATION_LABELS[evaluation.recommendation]} · Own
@@ -108,6 +105,6 @@ function EvaluationDetails({ evaluation, competencies, questions }: EvaluationDe
           />
         }
       />
-    </article>
+    </>
   )
 }

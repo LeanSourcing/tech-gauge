@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import interviewStyles from '../interview.module.css'
+import stepperStyles from '../../../shared/styles/stepper.module.css'
 import { stepSearch } from '../types'
 
 export interface WorkspaceStep {
@@ -18,15 +18,15 @@ export interface WorkspaceStep {
 export function WorkspaceStepper({ steps, current }: { steps: readonly WorkspaceStep[]; current: string }) {
   return (
     <nav aria-label="Interview steps">
-      <ol className={interviewStyles.stepper}>
+      <ol className={stepperStyles.stepper}>
         {steps.map((step, index) => (
           <li key={step.id}>
             <Link to={stepSearch(step.id)} aria-current={step.id === current ? 'step' : undefined}>
-              <span className={interviewStyles.stepNumber}>{index + 1}</span>{' '}
-              <span className={interviewStyles.stepText}>
-                <span className={interviewStyles.stepTitle}>{step.title}</span>
+              <span className={stepperStyles.stepNumber}>{index + 1}</span>{' '}
+              <span className={stepperStyles.stepText}>
+                <span className={stepperStyles.stepTitle}>{step.title}</span>
                 {step.status && (
-                  <span className={interviewStyles.stepStatus}>
+                  <span className={stepperStyles.stepStatus}>
                     <span className="visually-hidden">: </span>
                     {step.status}
                   </span>

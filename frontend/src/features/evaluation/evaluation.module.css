@@ -84,17 +84,19 @@
   list-style: none;
 }
 
-/* A submitted evaluation, on HR's interview page and in the report: a white block of its own, set apart from the next. */
-.resultEvaluation {
-  margin-block: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+/* What comes between the competency table and the written texts of an evaluation, apart from both. */
+.beforeTexts {
+  margin-block: var(--space-6);
 }
 
+/* The panel of a submitted evaluation under the tabs (EvaluationTabs). On paper every evaluation is listed, without
+   the tabs. The element in the selectors makes these rules win over the shared `.stepPanel` box whatever the order in
+   which the style sheets are loaded. */
 @media print {
-  .resultEvaluation {
+  article.evaluationPanel,
+  article.evaluationPanel[hidden] {
+    display: block;
+    margin-block: var(--space-4);
     padding: 0;
     border: 0;
     background: none;

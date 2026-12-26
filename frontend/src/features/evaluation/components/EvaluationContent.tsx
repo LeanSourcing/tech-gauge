@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import styles from '../../../shared/styles/pages.module.css'
+import evaluationStyles from '../evaluation.module.css'
 import { formatScore, RECOMMENDATION_LABELS, type EvaluatedCompetency, type EvaluationScore, type Recommendation } from '../types'
 
 interface EvaluationContentProps {
@@ -55,7 +56,7 @@ export function EvaluationContent({ competencies, scores, caption, captionHidden
           })}
         </tbody>
       </table>
-      {beforeTexts}
+      {beforeTexts && <div className={evaluationStyles.beforeTexts}>{beforeTexts}</div>}
       <dl className={styles.details}>
         {entries.map(([label, value]) => (
           <Fragment key={label}>

@@ -55,7 +55,7 @@ describe('report access', () => {
 describe('the report', () => {
   test("shows HR the interview, the backend's results and every submitted evaluation, without notes", async () => {
     reportBackend(['HR'])
-    renderApp(`/reports/${COMPLETED}`)
+    const { user } = renderApp(`/reports/${COMPLETED}`)
 
     expect(await loaded()).toHaveTextContent('Interview report: Maria Jensen')
     expect(screen.getByRole('link', { name: 'Back to the interview' })).toHaveAttribute('href', `/interviews/${COMPLETED}`)
@@ -85,6 +85,14 @@ describe('the report', () => {
       ['Database Design', '25%', 'Not mandatory', '4.00', '4.00', '4.00', '–', '–'],
     ])
 
+    // One tab per evaluation, the first one selected and shown alone
+    const tabs = within(screen.getByRole('navigation', { name: 'Submitted evaluations of the interviewers' })).getAllByRole('link')
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      '1 Jonas Berg: Recommendation: No \u00b7 2.90 of 5',
+      '2 Sofia Marin: Recommendation: Yes \u00b7 4.05 of 5',
+    ])
+    expect(tabs.map((tab) => tab.getAttribute('aria-current'))).toEqual(['true', null])
+    expect(screen.queryByRole('article', { name: 'Sofia Marin' })).not.toBeInTheDocument()
     const berg = screen.getByRole('article', { name: 'Jonas Berg' })
     expect(berg).toHaveTextContent('Recommendation: No · Own overall score: 2.90 of 5')
     expect(rowTexts(within(berg).getAllByRole('table')[0])[2]).toEqual(['Spring Framework', '2.00', 'Could not explain transaction propagation.'])
@@ -99,9 +107,22 @@ describe('the report', () => {
     // The question scores come before the written texts
     const scores = within(berg).getByRole('table', { name: 'Question scores of Jonas Berg' })
     expect(scores.compareDocumentPosition(within(berg).getByText('General feedback')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(tabs[1])
+    expect(screen.queryByRole('article', { name: 'Jonas Berg' })).not.toBeInTheDocument()
+    expect(tabs.map((tab) => tab.getAttribute('aria-current'))).toEqual([null, 'true'])
     const marin = screen.getByRole('article', { name: 'Sofia Marin' })
     expect(marin).toHaveTextContent('Recommendation: Yes · Own overall score: 4.05 of 5')
     expect(within(marin).getByText('No question scores.')).toBeInTheDocument()
+  })
+
+  test('selects the evaluation from the address', async () => {
+    reportBackend(['HR'])
+    renderApp(`/reports/${COMPLETED}?evaluation=10`)
+
+    await loaded()
+    expect(screen.getByRole('article', { name: 'Sofia Marin' })).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'Jonas Berg' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^2 Sofia Marin/ })).toHaveAttribute('aria-current', 'true')
   })
 
   test('takes a hiring manager back to their reports, without a link to the candidate', async () => {
@@ -275,9 +296,14 @@ describe('printing or saving the report as PDF', () => {
 
     await loaded()
     const section = screen.getByRole('region', { name: 'Submitted evaluations' })
-    expect(within(section).getAllByRole('article')).toHaveLength(2)
-    // The class of `reporting.module.css` whose print rule starts the page
+    // On paper every evaluation is listed, the ones not selected too, each a sibling of the one before it
+    const articles = within(section).getAllByRole('article', { hidden: true })
+    expect(articles).toHaveLength(2)
+    expect(articles[1].previousElementSibling).toBe(articles[0])
+    // The classes of `reporting.module.css` whose print rules start the pages
     expect(section.className).toMatch(/evaluations/)
+    expect(articles.every((article) => /(^|[ _])evaluation([ _]|$)/.test(article.className))).toBe(true)
+    expect(screen.getByRole('navigation', { name: 'Submitted evaluations of the interviewers' })).toHaveClass('no-print')
   })
 
   test.each([OTHERS, RUNNING])('offers no printing and keeps the title without a report (%i)', async (id) => {

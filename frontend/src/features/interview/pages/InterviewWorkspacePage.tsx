@@ -20,6 +20,7 @@ import { competencyScoreLabel, missingForSubmission, type EvaluatedCompetency, t
 import { getWorkspace } from '../api'
 import { WorkspaceQuestionView } from '../components/WorkspaceQuestionView'
 import { WorkspaceStepper, type WorkspaceStep } from '../components/WorkspaceStepper'
+import stepperStyles from '../../../shared/styles/stepper.module.css'
 import interviewStyles from '../interview.module.css'
 import {
   fullName,
@@ -197,7 +198,7 @@ function Workspace({ workspace }: { workspace: InterviewWorkspace }) {
   return (
     <>
       <WorkspaceStepper steps={steps} current={current.id} />
-      <section aria-labelledby="step-heading" className={interviewStyles.step}>
+      <section aria-labelledby="step-heading" className={`${stepperStyles.stepPanel} ${interviewStyles.step}`}>
         <h2 id="step-heading" ref={heading} tabIndex={-1}>
           {current.id === 'summary' ? 'Summary' : current.title}
         </h2>

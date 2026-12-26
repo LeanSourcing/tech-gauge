@@ -14,6 +14,7 @@ import { useNavigationNotice } from '../../../shared/hooks/useNavigationNotice'
 import styles from '../../../shared/styles/pages.module.css'
 import { useAuth, useHasRole } from '../../auth/useAuth'
 import { EvaluationContent } from '../../evaluation/components/EvaluationContent'
+import { EvaluationTabs } from '../../evaluation/components/EvaluationTabs'
 import {
   CompetencyScoresTable,
   ConfidentialityNotice,
@@ -21,7 +22,6 @@ import {
   ProvisionalNotice,
   ResultsSummary,
 } from '../../evaluation/components/ResultsViews'
-import evaluationStyles from '../../evaluation/evaluation.module.css'
 import { evaluatorName, formatScore, RECOMMENDATION_LABELS } from '../../evaluation/types'
 import { getReport } from '../api'
 import { HiringDecisionSection } from '../components/HiringDecisionSection'
@@ -118,9 +118,9 @@ function Report({ report, hr }: { report: InterviewReport; hr: boolean }) {
           <CompetencyScoresTable results={report} captionHidden />
           <section aria-labelledby="submitted-evaluations" className={reportStyles.evaluations}>
             <h2 id="submitted-evaluations">Submitted evaluations</h2>
-            {report.evaluations.map((evaluation) => (
-              <ReportedEvaluation key={evaluation.id} evaluation={evaluation} report={report} />
-            ))}
+            <EvaluationTabs evaluations={report.evaluations} panelClassName={reportStyles.evaluation}>
+              {(evaluation) => <ReportedEvaluation evaluation={evaluation} report={report} />}
+            </EvaluationTabs>
           </section>
         </>
       )}
@@ -132,7 +132,7 @@ function ReportedEvaluation({ evaluation, report }: { evaluation: ReportEvaluati
   const headingId = `evaluation-${evaluation.id}`
   const name = evaluatorName(evaluation.interviewer)
   return (
-    <article aria-labelledby={headingId} className={`${evaluationStyles.resultEvaluation} ${reportStyles.evaluation}`}>
+    <>
       <h3 id={headingId}>{name}</h3>
       <p>
         Submitted <DateTime value={evaluation.submittedAt} /> · Recommendation: {RECOMMENDATION_LABELS[evaluation.recommendation]} · Own
@@ -148,7 +148,7 @@ function ReportedEvaluation({ evaluation, report }: { evaluation: ReportEvaluati
         weaknesses={evaluation.weaknesses}
         beforeTexts={<ReportQuestionScores questions={evaluation.questions} caption={`Question scores of ${name}`} captionHidden />}
       />
-    </article>
+    </>
   )
 }
 
