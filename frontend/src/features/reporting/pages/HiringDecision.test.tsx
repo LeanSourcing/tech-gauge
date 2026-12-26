@@ -92,6 +92,7 @@ describe('recording the hiring decision', () => {
     expect(screen.getByText('3.48 of 5')).toBeInTheDocument()
     expect(screen.getByText('Jonas Berg: No')).toBeInTheDocument()
     expect(screen.queryByText(/^Provisional:/)).not.toBeInTheDocument()
+    expect(screen.getByText('They inform the hiring decision; people make it.', { exact: false })).toBeInTheDocument()
     expect(screen.getByText(/Scores and recommendations inform the decision; you make it\./)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Read the full report' })).toHaveAttribute('href', `/reports/${COMPLETED}`)
     expect(screen.getByRole('link', { name: 'Back to the report' })).toHaveAttribute('href', `/reports/${COMPLETED}`)

@@ -6,14 +6,23 @@ import type { ReportQuestionScore } from '../types'
  * The question scores of a submitted evaluation in the report: the marked questions, in the interview's order, with
  * their number and title. Unlike HR's own view there are no notes: they never leave the evaluation module (RPT P2).
  */
-export function ReportQuestionScores({ questions, caption }: { questions: readonly ReportQuestionScore[]; caption: string }) {
+export function ReportQuestionScores({
+  questions,
+  caption,
+  captionHidden = false,
+}: {
+  questions: readonly ReportQuestionScore[]
+  caption: string
+  /** Hides the caption visually; the table keeps its accessible name. */
+  captionHidden?: boolean
+}) {
   const rows = questions.filter((question) => markLabel(question) !== null)
   if (rows.length === 0) {
     return <p className={styles.muted}>No question scores.</p>
   }
   return (
     <table>
-      <caption>{caption}</caption>
+      <caption className={captionHidden ? 'visually-hidden' : undefined}>{caption}</caption>
       <thead>
         <tr>
           <th scope="col">Question</th>

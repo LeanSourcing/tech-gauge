@@ -135,9 +135,10 @@ describe('HR evaluation results', () => {
     expect(within(region).getByText('Overall score').nextElementSibling).toHaveTextContent('3.48 of 5')
     expect(within(region).getByText('Mandatory thresholds').nextElementSibling).toHaveTextContent('Not met Spring Framework')
     expect(within(region).getByText('Recommendations').nextElementSibling).toHaveTextContent('Jonas Berg: NoSofia Marin: Yes')
-    expect(region).toHaveTextContent('They inform the hiring decision; people make it.')
+    expect(region).not.toHaveTextContent('They inform the hiring decision; people make it.')
 
     // The individual scores next to the combined ones, all with two decimals (K8)
+    expect(within(region).getByText('Scores by competency')).toHaveClass('visually-hidden')
     expect(rowTexts(within(region).getByRole('table', { name: 'Scores by competency' }))).toEqual([
       ['Competency', 'Weight', 'Minimum score', 'Jonas Berg', 'Sofia Marin', 'Combined', 'Threshold', 'Notes'],
       ['Java and JVM', '40%', '3 (mandatory)', '3.00', '5.00', '4.00', 'Met', 'Interviewers disagree'],
@@ -180,6 +181,7 @@ describe('HR evaluation results', () => {
     const region = await evaluations()
     const berg = await within(region).findByRole('article', { name: 'Jonas Berg' })
     const notes = within(berg).getByRole('table', { name: 'Question scores of Jonas Berg' })
+    expect(within(notes).getByText('Question scores of Jonas Berg')).toHaveClass('visually-hidden')
     // Numbered in the interview's order; titles from the interview's questions, never their content
     expect(rowTexts(notes)).toEqual([
       ['Question', 'Score', 'Note'],

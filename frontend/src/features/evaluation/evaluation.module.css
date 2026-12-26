@@ -84,9 +84,19 @@
   list-style: none;
 }
 
-/* One submitted evaluation, set apart from the next. */
-.evaluation {
-  margin-block: var(--space-6);
-  padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--color-border);
+/* A submitted evaluation, on HR's interview page and in the report: a white block of its own, set apart from the next. */
+.resultEvaluation {
+  margin-block: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+@media print {
+  .resultEvaluation {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
 }

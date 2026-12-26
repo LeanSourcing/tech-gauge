@@ -114,8 +114,8 @@ function Report({ report, hr }: { report: InterviewReport; hr: boolean }) {
       ) : (
         <>
           {!report.complete && <ProvisionalNotice submitted={submitted} interviewers={report.interviewers.length} />}
-          <ResultsSummary results={report} headingLevel={2} />
-          <CompetencyScoresTable results={report} />
+          <ResultsSummary results={report} headingLevel={2} showDecisionNote={false} />
+          <CompetencyScoresTable results={report} captionHidden />
           <section aria-labelledby="submitted-evaluations" className={reportStyles.evaluations}>
             <h2 id="submitted-evaluations">Submitted evaluations</h2>
             {report.evaluations.map((evaluation) => (
@@ -132,7 +132,7 @@ function ReportedEvaluation({ evaluation, report }: { evaluation: ReportEvaluati
   const headingId = `evaluation-${evaluation.id}`
   const name = evaluatorName(evaluation.interviewer)
   return (
-    <article aria-labelledby={headingId} className={`${evaluationStyles.evaluation} ${reportStyles.evaluation}`}>
+    <article aria-labelledby={headingId} className={`${evaluationStyles.resultEvaluation} ${reportStyles.evaluation}`}>
       <h3 id={headingId}>{name}</h3>
       <p>
         Submitted <DateTime value={evaluation.submittedAt} /> · Recommendation: {RECOMMENDATION_LABELS[evaluation.recommendation]} · Own
@@ -146,8 +146,8 @@ function ReportedEvaluation({ evaluation, report }: { evaluation: ReportEvaluati
         generalFeedback={evaluation.generalFeedback}
         strengths={evaluation.strengths}
         weaknesses={evaluation.weaknesses}
+        beforeTexts={<ReportQuestionScores questions={evaluation.questions} caption={`Question scores of ${name}`} captionHidden />}
       />
-      <ReportQuestionScores questions={evaluation.questions} caption={`Question scores of ${name}`} />
     </article>
   )
 }

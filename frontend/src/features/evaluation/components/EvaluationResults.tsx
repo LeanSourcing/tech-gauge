@@ -59,8 +59,8 @@ function LoadedResults({ interviewId, status, questions }: EvaluationResultsProp
       ) : (
         <>
           {!results.complete && <ProvisionalNotice submitted={submitted} interviewers={results.interviewers.length} />}
-          <ResultsSummary results={results} />
-          <CompetencyScoresTable results={results} />
+          <ResultsSummary results={results} showDecisionNote={false} />
+          <CompetencyScoresTable results={results} captionHidden />
           <h3>Submitted evaluations</h3>
           {results.evaluations.map((evaluation) => (
             <EvaluationDetails
@@ -85,7 +85,7 @@ interface EvaluationDetailsProps {
 function EvaluationDetails({ evaluation, competencies, questions }: EvaluationDetailsProps) {
   const headingId = `evaluation-${evaluation.id}`
   return (
-    <article aria-labelledby={headingId} className={evaluationStyles.evaluation}>
+    <article aria-labelledby={headingId} className={evaluationStyles.resultEvaluation}>
       <h4 id={headingId}>{evaluatorName(evaluation.interviewer)}</h4>
       <p>
         Submitted <DateTime value={evaluation.submittedAt} /> · Recommendation: {RECOMMENDATION_LABELS[evaluation.recommendation]} · Own
@@ -99,11 +99,14 @@ function EvaluationDetails({ evaluation, competencies, questions }: EvaluationDe
         generalFeedback={evaluation.generalFeedback}
         strengths={evaluation.strengths}
         weaknesses={evaluation.weaknesses}
-      />
-      <QuestionNotes
-        questions={questions}
-        marks={evaluation.questions}
-        caption={`Question scores of ${evaluatorName(evaluation.interviewer)}`}
+        beforeTexts={
+          <QuestionNotes
+            questions={questions}
+            marks={evaluation.questions}
+            caption={`Question scores of ${evaluatorName(evaluation.interviewer)}`}
+            captionHidden
+          />
+        }
       />
     </article>
   )

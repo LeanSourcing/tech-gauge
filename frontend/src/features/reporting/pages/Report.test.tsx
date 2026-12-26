@@ -76,7 +76,8 @@ describe('the report', () => {
     expect(screen.getByText('Overall score').nextElementSibling).toHaveTextContent('3.48 of 5')
     expect(screen.getByText('Mandatory thresholds').nextElementSibling).toHaveTextContent('Not met Spring Framework')
     expect(screen.getByText('Recommendations').nextElementSibling).toHaveTextContent('Jonas Berg: NoSofia Marin: Yes')
-    expect(screen.getByText('They inform the hiring decision; people make it.', { exact: false })).toBeInTheDocument()
+    expect(screen.queryByText('They inform the hiring decision; people make it.', { exact: false })).not.toBeInTheDocument()
+    expect(screen.getByText('Scores by competency')).toHaveClass('visually-hidden')
     expect(rowTexts(screen.getByRole('table', { name: 'Scores by competency' }))).toEqual([
       ['Competency', 'Weight', 'Minimum score', 'Jonas Berg', 'Sofia Marin', 'Combined', 'Threshold', 'Notes'],
       ['Java and JVM', '40%', '3 (mandatory)', '3.00', '5.00', '4.00', 'Met', 'Interviewers disagree'],
@@ -94,6 +95,10 @@ describe('the report', () => {
       ['1. Garbage collection', '3 – Meets expected level'],
       ['2. Transaction propagation', 'Not asked'],
     ])
+    expect(within(berg).getByText('Question scores of Jonas Berg')).toHaveClass('visually-hidden')
+    // The question scores come before the written texts
+    const scores = within(berg).getByRole('table', { name: 'Question scores of Jonas Berg' })
+    expect(scores.compareDocumentPosition(within(berg).getByText('General feedback')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const marin = screen.getByRole('article', { name: 'Sofia Marin' })
     expect(marin).toHaveTextContent('Recommendation: Yes · Own overall score: 4.05 of 5')
     expect(within(marin).getByText('No question scores.')).toBeInTheDocument()

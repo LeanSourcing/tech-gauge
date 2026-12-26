@@ -84,7 +84,16 @@ export function InterviewerProgressList({ results, headingLevel = 3 }: { results
 }
 
 /** The overall score, the mandatory thresholds and each recommendation, kept apart. */
-export function ResultsSummary({ results, headingLevel = 3 }: { results: ResultsView; headingLevel?: HeadingLevel }) {
+export function ResultsSummary({
+  results,
+  headingLevel = 3,
+  showDecisionNote = true,
+}: {
+  results: ResultsView
+  headingLevel?: HeadingLevel
+  /** The note that the scores inform the hiring decision and people make it; left out on the interview page. */
+  showDecisionNote?: boolean
+}) {
   const notMet = results.competencies.filter((competency) => competency.mandatory && competency.thresholdMet === false)
   // The backend counts a mandatory competency without a minimum as met; "Met" would suggest that something was checked
   const anyMinimum = results.competencies.some((competency) => competency.mandatory && competency.minimumScore !== null)
@@ -119,22 +128,24 @@ export function ResultsSummary({ results, headingLevel = 3 }: { results: Results
           </ul>
         </dd>
       </dl>
-      <p className={styles.muted}>
-        The overall score and the mandatory thresholds are separate results. They inform the hiring decision; people make it.
-      </p>
+      {showDecisionNote && (
+        <p className={styles.muted}>
+          The overall score and the mandatory thresholds are separate results. They inform the hiring decision; people make it.
+        </p>
+      )}
     </>
   )
 }
 
 /** Each competency with its weight, minimum, individual and combined scores, threshold and disagreements. */
-export function CompetencyScoresTable({ results }: { results: ResultsView }) {
+export function CompetencyScoresTable({ results, captionHidden }: { results: ResultsView; captionHidden?: boolean }) {
   const evaluators = results.evaluations.map((evaluation) => evaluation.interviewer)
   // Only interviewers who submitted have scores, so only they can be below a minimum
   const names = new Map(evaluators.map((evaluator) => [evaluator.id, evaluatorName(evaluator)]))
   return (
     <>
       <table>
-        <caption>Scores by competency</caption>
+        <caption className={captionHidden ? 'visually-hidden' : undefined}>Scores by competency</caption>
         <thead>
           <tr>
             <th scope="col">Competency</th>

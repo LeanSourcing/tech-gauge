@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-26, against commit `d841f32`.
+**Last synchronized:** 2026-12-26, against commit `76768f7`.
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer; the only Done marker), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -837,7 +837,7 @@ Step 53: decisions V1-V10 approved by the developer on 2026-12-25 ("approve all 
 | AUD-11 | The logging policy (AUD-01) and health checks: refused writes logged by constraint only, liveness and readiness, nothing else of Actuator (U1-U10) | High | 🟢 Done (Step 52, `b5fa424`, `3406ab5`); checked live on 2026-12-25 (39 of 39; the stopped database covered by tests only) | AUD-10 |
 | AUD-12 | Packaging and configuration per environment: the backend image, how the frontend is served (nginx, V2), a production-like Compose stack, the required environment variables, running behind a proxy | High | 🟢 Done (Step 53, `2533ec4`, `bd383bc`, follow-up `5fd6073`); reviewed, checked live on 2026-12-25 (43 of 43) | AUD-11 |
 | AUD-13 | Backend CI: a GitHub Actions workflow with the Gradle build and Testcontainers; the images built | High | 🟢 Done (Step 54, `5af26cd`; the first GitHub run was green on 2026-12-26). Breakdown below | AUD-12 |
-| AUD-14 | An end-to-end test of the workflow through the API (HR, interviewers, the report, the hiring decision, the audit entries); browser tests would need a dependency and approval | Medium | In Review (Step 56; implemented, reviewed, verified locally; awaits the developer's commit and the first green GitHub `Backend` run). Breakdown below | AUD-11 |
+| AUD-14 | An end-to-end test of the workflow through the API (HR, interviewers, the report, the hiring decision, the audit entries); browser tests would need a dependency and approval | Medium | 🟢 Done (Step 56, `76768f7`; the first GitHub `Backend` run was green on 2026-12-26). Implementation note below | AUD-11 |
 | AUD-15 | Security review of the whole codebase and the operations documents (backup and restore, deployment, the database server's log); SHA pinning of the GitHub actions and Dependabot for `github-actions`, for both workflows (review of Step 54) | Critical | 🔵 Ready (Step 57) | AUD-12, AUD-09 |
 
 AUD-01 to AUD-03 are listed under CAN, INT and RPT where they arose. AUD-03's entry for a recorded decision is done with Step 48; the audited correction of a decision stays open.
@@ -938,7 +938,7 @@ Risks and limits:
   - Future append-only tables must add their own REVOKE; the default privileges grant everything.
   - Open: Q-10 (below, in §8).
 
-#### AUD-14 – Step 56 implementation note (implemented, uncommitted, In Review)
+#### AUD-14 – Step 56 implementation note (Done in `76768f7`)
 
 Test code only: no production change and no new dependency. One new class, `backend/src/test/java/com/lean/techgauge/WorkflowEndToEndTests.java`, run as the restricted app role `techgauge_app` (`AppRoleTestcontainersConfiguration`, `@DirtiesContext`). It uses MockMvc through the full security chain, with real logins and JWTs, the real first-login password change, and users created through the API by the startup administrator.
 
@@ -957,7 +957,7 @@ Verification: the class alone, three runs of about 15 seconds, all green; the fu
 
 Not covered by design: browser tests (they would need a dependency and approval), and the application's status change to HIRED, which is HR's separate manual action and not linked to the decision.
 
-Not yet seen: the first GitHub `Backend` run with this class (needs the commit and push). The ticket becomes Done after a green run and the commit.
+The first GitHub `Backend` run on `76768f7` was green (confirmed by the developer on 2026-12-26); no test count or duration was reported, so none is recorded.
 
 ### Later chapters (not started)
 
@@ -1818,7 +1818,7 @@ Ticket breakdown happens when the chapter is the next to start.
 - FRN-07 (flaky dialog assertions, four tests): Done, committed in `5af26cd`.
 - AUD-13 (Step 54, backend CI): Done, committed and pushed in `5af26cd`; the first GitHub `Backend` run was green on 2026-12-26. FRN-08 (Low, a global test timeout) is open: the developer can decide it once a few CI runs show timings.
 - AUD-09 (Step 55): Done, committed and pushed in `d841f32`; the first GitHub `Backend` run was green on 2026-12-26. Follow-up for the developer: existing local and production-like databases need `DB_APP_*` in `.env` and the role created by hand (`operations.md` §2.1). Q-10 stays open.
-- AUD-14 (Step 56): implemented, reviewed and verified locally (1122 tests), uncommitted; In Review, awaiting the developer's commit and the first green GitHub `Backend` run.
+- AUD-14 (Step 56): Done, committed and pushed in `76768f7`; the first GitHub `Backend` run was green on 2026-12-26.
 - Developer's browser checks still recommended: see §9.
 - Local setup (done on 2026-12-20): `.env` sets `TECHGAUGE_JWT_SECRET`, `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD`, and points at the developer's local PostgreSQL (port 5432) instead of the Compose database (5433). The administrator password is read only when no active administrator exists, for example after a database reset; the first login then asks for a new password (SEC design).
 
@@ -1865,9 +1865,9 @@ Historical record of the roadmap changes of 2026-12-18; later changes are in §3
 
 ## 9. Recommended next ticket
 
-AUD-14 (Step 56) is In Review: the developer commits and pushes it, then the first `Backend` run is checked; AUD-14 becomes Done after a green run. The developer's follow-up for AUD-09 stays: set `DB_APP_*` and create the role by hand in existing databases (`operations.md` §2.1). Q-10 stays open.
+Nothing is In Review or In Progress. The developer's follow-up for AUD-09 stays: set `DB_APP_*` and create the role by hand in existing databases (`operations.md` §2.1). Q-10 stays open.
 
-The next candidate (🔵 Ready; it does not depend on AUD-14):
+The next candidate (🔵 Ready):
 
 1. AUD-15 (Step 57): the security review and operations documents, including SHA pinning of the actions and Dependabot for `github-actions`.
 

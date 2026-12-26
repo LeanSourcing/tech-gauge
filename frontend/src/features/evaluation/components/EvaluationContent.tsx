@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import styles from '../../../shared/styles/pages.module.css'
 import { formatScore, RECOMMENDATION_LABELS, type EvaluatedCompetency, type EvaluationScore, type Recommendation } from '../types'
 
@@ -14,13 +14,15 @@ interface EvaluationContentProps {
   generalFeedback: string | null
   strengths: string | null
   weaknesses: string | null
+  /** Shown between the competency table and the written texts, such as the question scores. */
+  beforeTexts?: ReactNode
 }
 
 /**
  * The content of a submitted evaluation, read-only: the score and evidence per competency, then the texts. Shown to the
  * interviewer after the submission (Step 36) and to HR for every submitted evaluation (Step 37).
  */
-export function EvaluationContent({ competencies, scores, caption, captionHidden = false, recommendation, generalFeedback, strengths, weaknesses }: EvaluationContentProps) {
+export function EvaluationContent({ competencies, scores, caption, captionHidden = false, recommendation, generalFeedback, strengths, weaknesses, beforeTexts }: EvaluationContentProps) {
   const byCompetency = new Map(scores.map((score) => [score.competencyId, score]))
   const entries: [string, string | null][] = [
     ...(recommendation !== undefined ? [['Recommendation', recommendation ? RECOMMENDATION_LABELS[recommendation] : null] as [string, string | null]] : []),
@@ -53,6 +55,7 @@ export function EvaluationContent({ competencies, scores, caption, captionHidden
           })}
         </tbody>
       </table>
+      {beforeTexts}
       <dl className={styles.details}>
         {entries.map(([label, value]) => (
           <Fragment key={label}>

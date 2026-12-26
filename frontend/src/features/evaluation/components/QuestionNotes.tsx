@@ -6,13 +6,15 @@ interface QuestionNotesProps {
   questions: readonly { questionId: number; number: number; title: string }[]
   marks: readonly QuestionAssessment[]
   caption: string
+  /** Hides the caption visually; the table keeps its accessible name. */
+  captionHidden?: boolean
 }
 
 /**
  * The question scores of a submitted evaluation (R7, K9): only the marked questions, in the interview's order. Their
  * scores gave the competency scores (D1). HR's view and the interviewer's own summary after the submission.
  */
-export function QuestionNotes({ questions, marks, caption }: QuestionNotesProps) {
+export function QuestionNotes({ questions, marks, caption, captionHidden }: QuestionNotesProps) {
   const byQuestion = new Map(marks.map((mark) => [mark.questionId, mark]))
   const rows = questions.flatMap((question) => {
     const mark = byQuestion.get(question.questionId)
@@ -23,7 +25,7 @@ export function QuestionNotes({ questions, marks, caption }: QuestionNotesProps)
   }
   return (
     <table>
-      <caption>{caption}</caption>
+      <caption className={captionHidden ? 'visually-hidden' : undefined}>{caption}</caption>
       <thead>
         <tr>
           <th scope="col">Question</th>
