@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-26, against commit `5af26cd`.
+**Last synchronized:** 2026-12-26, against commit `d841f32`.
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer; the only Done marker), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -832,13 +832,13 @@ Step 53: decisions V1-V10 approved by the developer on 2026-12-25 ("approve all 
 | AUD-06 | Audit of the technical administrator's catalogue (questions and versions, templates, competencies, engineering roles, seniority levels) and of interviewers' reads of expected answers (AUD-02) | High | 🟢 Done (Step 49, `528aa3e`, checked live on 2026-12-25) | AUD-05 |
 | AUD-07 | Reading the audit log: `GET /audit-logs` and `/{id}` with filters (actor, action, entity, date range), TECHNICAL_ADMIN only | High | 🟢 Done (Step 50, `d58fe97`, checked live on 2026-12-25) | AUD-05 |
 | AUD-08 | Audit screens for technical administrators | Medium | 🟢 Done (Step 51, `1986467`, checked live on 2026-12-25) | AUD-07 |
-| AUD-09 | Production: a database role without UPDATE and DELETE on `audit_log` for the application (A9); Liquibase as the schema's owner | Medium | In Review (Step 55; implemented, reviewed, verified locally; awaits the developer's commit and the first green GitHub `Backend` run). Breakdown below | AUD-12 |
+| AUD-09 | Production: a database role without UPDATE and DELETE on `audit_log` for the application (A9); Liquibase as the schema's owner | Medium | 🟢 Done (Step 55, `d841f32`; the first GitHub `Backend` run was green on 2026-12-26). Breakdown below | AUD-12 |
 | AUD-10 | Production readiness: the logging policy (AUD-01), security review, health checks, configuration per environment, Docker and CI, end-to-end tests, backup and recovery documentation | Critical | Broken down on 2026-12-25 into AUD-11 to AUD-15 with AUD-09 (Steps 52-57) | AUD-08 |
 | AUD-11 | The logging policy (AUD-01) and health checks: refused writes logged by constraint only, liveness and readiness, nothing else of Actuator (U1-U10) | High | 🟢 Done (Step 52, `b5fa424`, `3406ab5`); checked live on 2026-12-25 (39 of 39; the stopped database covered by tests only) | AUD-10 |
 | AUD-12 | Packaging and configuration per environment: the backend image, how the frontend is served (nginx, V2), a production-like Compose stack, the required environment variables, running behind a proxy | High | 🟢 Done (Step 53, `2533ec4`, `bd383bc`, follow-up `5fd6073`); reviewed, checked live on 2026-12-25 (43 of 43) | AUD-11 |
 | AUD-13 | Backend CI: a GitHub Actions workflow with the Gradle build and Testcontainers; the images built | High | 🟢 Done (Step 54, `5af26cd`; the first GitHub run was green on 2026-12-26). Breakdown below | AUD-12 |
-| AUD-14 | An end-to-end test of the workflow through the API (HR, interviewers, the report, the hiring decision, the audit entries); browser tests would need a dependency and approval | Medium | 🔵 Ready (Step 56) | AUD-11 |
-| AUD-15 | Security review of the whole codebase and the operations documents (backup and restore, deployment, the database server's log); SHA pinning of the GitHub actions and Dependabot for `github-actions`, for both workflows (review of Step 54) | Critical | 🟡 Planned (Step 57) | AUD-12, AUD-09 |
+| AUD-14 | An end-to-end test of the workflow through the API (HR, interviewers, the report, the hiring decision, the audit entries); browser tests would need a dependency and approval | Medium | In Review (Step 56; implemented, reviewed, verified locally; awaits the developer's commit and the first green GitHub `Backend` run). Breakdown below | AUD-11 |
+| AUD-15 | Security review of the whole codebase and the operations documents (backup and restore, deployment, the database server's log); SHA pinning of the GitHub actions and Dependabot for `github-actions`, for both workflows (review of Step 54) | Critical | 🔵 Ready (Step 57) | AUD-12, AUD-09 |
 
 AUD-01 to AUD-03 are listed under CAN, INT and RPT where they arose. AUD-03's entry for a recorded decision is done with Step 48; the audited correction of a decision stays open.
 
@@ -880,7 +880,7 @@ Review (techgauge-reviewer, 2026-12-25): APPROVED WITH COMMENTS, no critical, hi
 
 Checked at the first GitHub run: it was green, so the action tags resolve and the build with Testcontainers passes on the runner. Not recorded: the test count on the runner and the duration; the developer can read them from the run. The ticket is Done (`5af26cd`).
 
-#### AUD-09 – Step 55 breakdown (plan approved 2026-12-26; implemented, uncommitted, In Review)
+#### AUD-09 – Step 55 breakdown (plan approved 2026-12-26; Done in `d841f32`)
 
 The developer approved the plan on 2026-12-26 with all four recommended options. Today the application and Liquibase share one account, `DB_USERNAME`/`DB_PASSWORD`, which owns every table (in the PostgreSQL image it is a superuser). Nothing in the production code updates or deletes `audit_log` (the repository has no such method; no retention job exists, retention waits for Q-09). Eight test helpers run `delete from audit_log` through the test datasource.
 
@@ -920,13 +920,13 @@ Files likely to change:
   - Infrastructure: a new init script (location proposed by the Coder), `compose.yaml`, `compose.production.yaml`, `.env.example`, `.github/workflows/backend.yml` (two more dummy variables).
   - Docs: `docs/operations.md`, README, `docs/database-design.md` §547; `architecture.md` only if it describes database accounts (not checked).
 
-Implementation (2026-12-26, uncommitted) and verification:
+Implementation (2026-12-26, committed in `d841f32`) and verification:
   - New: `.gitattributes` (LF for `*.sh`), `db/init/10-create-app-role.sh`, migration 023 and its include in the master changelog, `AppRoleTestcontainersConfiguration`, `AuditLogPrivilegeTests` (6 tests), `ApplicationRoleMissingTests` (1), `security/AppRoleSmokeTests` (1).
   - Changed: `application.properties`, `compose.yaml`, `compose.production.yaml`, `.env.example`, `.github/workflows/backend.yml` (dummy variables and the `db/init/**` path filter), README, `docs/operations.md` §2.1, `docs/database-design.md`, `TestcontainersConfiguration`, and four Liquibase `CommandScope` test classes (the `appRole` parameter).
   - Full `./gradlew build --no-daemon --rerun-tasks`, run by the coordinator after the final fixes: exit 0, 1121 tests (1113 plus 8 new), 0 failures, 0 errors.
   - Compose `config` passes with all variables set and fails when `DB_APP_PASSWORD` is missing. The init script was tested in throwaway containers, both executable and non-executable (sourced); the role has the right flags. The backend `docker build` exits 0.
   - Review (techgauge-reviewer): APPROVED WITH COMMENTS, no critical or high findings. Applied: M1 (`operations.md` says the backend container holds the owner password for Liquibase; a separate migration job is a possible later improvement, not decided); L1 (the role name is fixed once 023 has run; the checksum effect is stated as expected, not verified by a test); L2 (the init script is safe when sourced); L5 (the PostgreSQL 14 and older note on `REVOKE CREATE`). Not applied, optional: L3 (a test of the `application.properties` property mapping) and extra assertions (`setval`, REFERENCES and TRIGGER, a SQLSTATE check on drop table).
-  - Not yet seen: the first GitHub `Backend` run with these changes (needs the commit and push). The ticket becomes Done after a green run and the commit.
+  - The first GitHub `Backend` run on `d841f32` was green (confirmed by the developer on 2026-12-26); no test count or duration was reported, so none is recorded. Note: `db/init/10-create-app-role.sh` is stored with file mode 100644; that is fine, as the script was tested both executed and sourced.
   - Follow-up for the developer: existing local and production-like databases need `DB_APP_*` in `.env` and the role created by hand (`operations.md` §2.1).
   - Possible later idea, not a ticket unless the developer decides: run migrations as a separate job, so that the backend container does not hold the owner password.
 
@@ -937,6 +937,27 @@ Risks and limits:
   - Reworking the test properties can break many tests at once; the new tests are kept separate for that reason.
   - Future append-only tables must add their own REVOKE; the default privileges grant everything.
   - Open: Q-10 (below, in §8).
+
+#### AUD-14 – Step 56 implementation note (implemented, uncommitted, In Review)
+
+Test code only: no production change and no new dependency. One new class, `backend/src/test/java/com/lean/techgauge/WorkflowEndToEndTests.java`, run as the restricted app role `techgauge_app` (`AppRoleTestcontainersConfiguration`, `@DirtiesContext`). It uses MockMvc through the full security chain, with real logins and JWTs, the real first-login password change, and users created through the API by the startup administrator.
+
+The workflow it drives:
+  - catalogue setup by TECHNICAL_ADMIN;
+  - HR: candidate, application, interview with two interviewers and a hiring manager;
+  - the question snapshot is unchanged after a new question version;
+  - two conflicting submitted evaluations;
+  - the report for HR and the hiring manager: per-interviewer scores, the disagreement flag, the mandatory threshold independent of the overall score (3.5 overall, Java threshold not met), and the feedback shown but no notes;
+  - the `NO_HIRE` decision;
+  - the exact audit sequence for the workflow entities (the catalogue and user entries as a subsequence), with no personal data in the log.
+
+Authorization checks in the story: an unassigned interviewer and hiring manager get 404; wrong roles get 403; HR and the hiring manager cannot read an interviewer's evaluation (notes); no token gives 401; Problem Details are checked for one 403 and one 404; an `X-Request-Id` is traced to its audit entry.
+
+Verification: the class alone, three runs of about 15 seconds, all green; the full `./gradlew build --no-daemon --rerun-tasks`, run by the coordinator: exit 0, 1122 tests, 0 failures, 0 errors. Review (techgauge-reviewer): APPROVED WITH COMMENTS, no critical or high findings; M1-M3 applied, then re-review APPROVED. Not applied, optional: L1-L4, a `HIRE`-branch step, the application-status step, and long lines at about 521 and 529.
+
+Not covered by design: browser tests (they would need a dependency and approval), and the application's status change to HIRED, which is HR's separate manual action and not linked to the decision.
+
+Not yet seen: the first GitHub `Backend` run with this class (needs the commit and push). The ticket becomes Done after a green run and the commit.
 
 ### Later chapters (not started)
 
@@ -1796,7 +1817,8 @@ Ticket breakdown happens when the chapter is the next to start.
 - QBK-09 (flaky `Question.test.tsx`): Done, committed in `e35cc18`.
 - FRN-07 (flaky dialog assertions, four tests): Done, committed in `5af26cd`.
 - AUD-13 (Step 54, backend CI): Done, committed and pushed in `5af26cd`; the first GitHub `Backend` run was green on 2026-12-26. FRN-08 (Low, a global test timeout) is open: the developer can decide it once a few CI runs show timings.
-- AUD-09 (Step 55): implemented, reviewed and verified locally (1121 tests), uncommitted; In Review, awaiting the developer's commit and the first green GitHub `Backend` run. The developer must add `DB_APP_*` to `.env` and create the role in existing local and production-like databases (`operations.md` §2.1).
+- AUD-09 (Step 55): Done, committed and pushed in `d841f32`; the first GitHub `Backend` run was green on 2026-12-26. Follow-up for the developer: existing local and production-like databases need `DB_APP_*` in `.env` and the role created by hand (`operations.md` §2.1). Q-10 stays open.
+- AUD-14 (Step 56): implemented, reviewed and verified locally (1122 tests), uncommitted; In Review, awaiting the developer's commit and the first green GitHub `Backend` run.
 - Developer's browser checks still recommended: see §9.
 - Local setup (done on 2026-12-20): `.env` sets `TECHGAUGE_JWT_SECRET`, `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD`, and points at the developer's local PostgreSQL (port 5432) instead of the Compose database (5433). The administrator password is read only when no active administrator exists, for example after a database reset; the first login then asks for a new password (SEC design).
 
@@ -1843,12 +1865,11 @@ Historical record of the roadmap changes of 2026-12-18; later changes are in §3
 
 ## 9. Recommended next ticket
 
-AUD-09 (Step 55) is In Review: the developer commits and pushes it, then the first `Backend` run is checked; AUD-09 becomes Done after a green run. The developer must also set `DB_APP_*` and create the role in existing databases first (`operations.md` §2.1). Q-10 stays open.
+AUD-14 (Step 56) is In Review: the developer commits and pushes it, then the first `Backend` run is checked; AUD-14 becomes Done after a green run. The developer's follow-up for AUD-09 stays: set `DB_APP_*` and create the role by hand in existing databases (`operations.md` §2.1). Q-10 stays open.
 
-Then the candidates, 🔵 Ready and in this order:
+The next candidate (🔵 Ready; it does not depend on AUD-14):
 
-1. AUD-14 (Step 56): an end-to-end test of the workflow through the API.
-2. AUD-15 (Step 57): the security review and operations documents, including SHA pinning of the actions and Dependabot for `github-actions`.
+1. AUD-15 (Step 57): the security review and operations documents, including SHA pinning of the actions and Dependabot for `github-actions`.
 
 FRN-08 (a global test timeout) is for the developer to decide once a few CI runs show timings.
 
