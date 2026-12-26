@@ -1,6 +1,6 @@
 # TechGauge – Backlog
 
-**Last synchronized:** 2026-12-26, against commit `76768f7`.
+**Last synchronized:** 2026-12-26, against commit `6e1aa1e`.
 **Source of truth:** the code, migrations and tests. `docs/development-roadmap.md` defines phases; this file defines tickets.
 
 Status values: 🟢 `Done` (committed, reviewed and approved by the developer; the only Done marker), `In Review` (committed and built, awaiting developer approval), `In Progress` (uncommitted work), 🔵 `Ready` (all dependencies met), 🟡 `Planned` (dependencies not met), 🔴 `Blocked`, ⚪ `Deferred`.
@@ -26,7 +26,7 @@ Priority values: Critical, High, Medium, Low.
 | 10 | AUD | Planned on 2026-12-25 (A1-A10; Steps 48-51 for the audit log, production readiness after them). The audit log's foundation with users, candidates, interviews, evaluation submission and hiring decisions done (Step 48, checked live); the catalogue and the workspace's reads done (Step 49, B1-B10, checked live); both in `528aa3e`. Reading the log done (Step 50, N1-N10, `d58fe97`, checked live). Its screens done (Step 51, O1-O10, `1986467`, checked live): the audit log is complete. Production readiness (AUD-10) was broken down into Steps 52-57: AUD-11 Done (Step 52); AUD-12 Done (Step 53, `2533ec4`, `bd383bc`, follow-up `5fd6073`, checked live); next AUD-13 (Step 54, backend CI, draft breakdown under AUD); AUD-09, AUD-14 and AUD-15 Planned (Steps 55-57). |
 | 11 | AI | Not started. |
 
-The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. Latest recorded test counts (from `development-roadmap.md` §18; not re-run on 2026-12-25): 1113 backend tests (Step 52) and 623 frontend tests (Step 51). Build and review evidence was supplied by the coordinator; the planner did not run builds.
+The Phase 2, 3 and 4 backends are complete: Step 1 (`2f04c21`), Step 2 (`f42240c`), Step 3 (`f2f16c9`), Step 4 (`16954f6` and `a63c742`), Step 5 (`4b4e4b5`) and Step 6 (`14b87bb`), each reviewed and approved by the developer. Latest recorded test counts (from `development-roadmap.md` §18; not re-run on 2026-12-25): 1113 backend tests (Step 52) and 626 frontend tests (after the layout commits `b682e1e` and `6e1aa1e`; 623 at Step 51). Build and review evidence was supplied by the coordinator; the planner did not run builds.
 
 ---
 
@@ -839,6 +839,7 @@ Step 53: decisions V1-V10 approved by the developer on 2026-12-25 ("approve all 
 | AUD-13 | Backend CI: a GitHub Actions workflow with the Gradle build and Testcontainers; the images built | High | 🟢 Done (Step 54, `5af26cd`; the first GitHub run was green on 2026-12-26). Breakdown below | AUD-12 |
 | AUD-14 | An end-to-end test of the workflow through the API (HR, interviewers, the report, the hiring decision, the audit entries); browser tests would need a dependency and approval | Medium | 🟢 Done (Step 56, `76768f7`; the first GitHub `Backend` run was green on 2026-12-26). Implementation note below | AUD-11 |
 | AUD-15 | Security review of the whole codebase and the operations documents (backup and restore, deployment, the database server's log); SHA pinning of the GitHub actions and Dependabot for `github-actions`, for both workflows (review of Step 54) | Critical | 🔵 Ready (Step 57) | AUD-12, AUD-09 |
+| AUD-16 | Run the migrations as a separate job, so that the backend container no longer holds the owner password (AUD-09 review M1; `operations.md` §2.1). Decide once the production environment is known (Q-10, open question Q1 in the AUD-15 breakdown (where production runs)) | Low | ⚪ Deferred | AUD-09 |
 
 AUD-01 to AUD-03 are listed under CAN, INT and RPT where they arose. AUD-03's entry for a recorded decision is done with Step 48; the audited correction of a decision stays open.
 
@@ -958,6 +959,63 @@ Verification: the class alone, three runs of about 15 seconds, all green; the fu
 Not covered by design: browser tests (they would need a dependency and approval), and the application's status change to HIRED, which is HR's separate manual action and not linked to the decision.
 
 The first GitHub `Backend` run on `76768f7` was green (confirmed by the developer on 2026-12-26); no test count or duration was reported, so none is recorded.
+
+#### AUD-15 – Step 57 breakdown (plan approved 2026-12-26; not started)
+
+Status 🔵 Ready. Its dependencies, AUD-12 and AUD-09, are Done; it does not depend on AUD-14.
+
+Approved decisions (the developer, 2026-12-26):
+- A1 Critical and High findings are fixed inside AUD-15. Medium and Low findings become follow-up tickets, or the developer accepts them in writing.
+- B1 Dependabot for `github-actions` only, weekly, with a small PR limit, plus SHA pins with the tag in a comment, in both workflows. The developer explicitly approved Dependabot (`CLAUDE.md` §11.3; a GitHub feature, not a project dependency).
+- E The detailed findings go in a new `docs/security-review.md` (approved as a new document). The backlog keeps only the summary and the follow-up tickets.
+- F1 Per-IP rate limiting (today only a per-account lockout exists) is recorded as a finding. Its decision waits for the production environment (the proxy or load balancer).
+
+Coordinator decisions (stated to the developer, not objected to):
+- C AUD-15 does not block on Q-09 and Q-10. Its result states that production use is not recommended until Q-09 (candidate retention) is decided and Q-10 (the managed database) is checked.
+- D1 The idea of a separate migration job is the new deferred ticket AUD-16 (Low, ⚪ Deferred until the production environment is known).
+
+Scope, in reviewable parts (the review is read-only; the Reviewer audits each part):
+  - a. Authentication and session: token claims and expiry, refresh rotation and reuse revocation, cookie flags, the first-login flow, the last-administrator rule, lockout against brute force across many accounts, user enumeration and timing at login, the HS256 secret's strength at startup.
+  - b. Authorization per endpoint: the role matrix against `api-design.md`, every controller method annotated, ownership checks for numeric IDs (interviews, evaluations, reports, hiring managers), 404 against 403. SEC-09 is still a mock-user matrix; a real-token matrix may be part of this (Q3).
+  - c. Confidentiality: expected answers, rubrics and notes never in lists or to excluded roles, snapshots, the report and PDF path.
+  - d. Validation, errors and logging: Bean Validation limits, problem details without internals, no secrets or personal data in the logs (AUD-01, U1-U10), the request ID.
+  - e. The audit log and AUD-09: entries per operation, no personal data in `details`, the privileges of `techgauge_app`, the stated limit (no protection against owner or superuser credentials).
+  - f. HTTP and edge: the headers, CSP in a real browser (R3, still open), CORS, cookie scope, the nginx proxy (body limit, timeouts, error pages), the TLS and HSTS assumptions in `operations.md` §3.
+  - g. Dependencies and known vulnerabilities without new tools: `npm audit`, the Gradle dependency report with a manual advisory check, and the GitHub alerts page. No OWASP Dependency-Check.
+  - h. Images, Compose and secrets: base image pinning, the owner password in the backend container (AUD-16), a list of secrets per variable, container user and ports, `.dockerignore`.
+  - i. CI: SHA pins and Dependabot.
+  - j. The operations documents: backup and restore, deployment, the database server's log, rotation and DBI-04 (the developer's confirmation).
+
+Method: the Reviewer audits each part read-only and writes findings (severity, evidence, recommendation) into `docs/security-review.md`; the main session triages; the developer decides accepted or fixed; the Coder fixes Critical and High findings; the Reviewer re-checks the affected parts; the Planner records the summary here. It is not a penetration test and does not replace running tests or builds.
+
+Phasing:
+  1. CI: the SHA pins and `.github/dependabot.yml`; green `Backend` and `Frontend` runs after the push. The SHAs are resolved with `git ls-remote` against the actions' public repositories, and each tag stays in a comment next to its SHA.
+  2. Parts a, b and c together (the highest risk).
+  3. Parts d to h.
+  4. Part j, the summary and the developer's accept-or-fix decisions; fixes as agreed.
+
+Expected outcome: a reviewed codebase and operations documents, with every finding fixed, ticketed or accepted, and a clear statement of what was not reviewed.
+
+Acceptance criteria and definition of done:
+  - Every part (a-j) is reviewed, with the method and evidence recorded in `docs/security-review.md`, which also states what was not reviewed.
+  - Every finding has a severity and is fixed (with a commit), a follow-up ticket, or accepted in writing by the developer. No Critical or High finding is open and unaccepted; fixes have tests, and the full suite and CI are green.
+  - Both workflows pin every action by SHA with the tag in a comment; `.github/dependabot.yml` exists for `github-actions` only (weekly, a small PR limit).
+  - `operations.md` covers backup and restore, deployment and the database server's log, and states the AUD-09 limits and that the backend container holds the owner password.
+  - The DBI-04 rotation is confirmed by the developer, and recorded.
+  - The result lists the open decisions Q-08, Q-09 and Q-10 with their effect on production use, and records F1 (per-IP rate limiting).
+  - The backlog and `docs/security-review.md` agree.
+
+Risks:
+  - A review by reading can miss runtime behavior; the browser check of the CSP is still outstanding.
+  - The scope is large; the parts above keep it reviewable.
+  - SHA pins can drift from their tag comments, and Dependabot PRs use Actions minutes.
+  - A fix may touch the authentication or authorization design, which needs the developer's approval each time.
+
+Open questions (Q-AUD-15, not Q-IDs of the main list):
+  - Q1 Where does production run (a managed database, an orchestrator)? It decides Q-10, the backup tooling, the log destination, AUD-16 and F1.
+  - Q2 Who owns the Actions minutes and the volume of Dependabot PRs?
+  - Q3 Is a real-token role matrix (SEC-09) part of this review?
+  - Q4 Is `architecture.md` §10 (authentication) in step with the implementation? Not re-read in full; the Reviewer checks it in part a.
 
 ### Later chapters (not started)
 
@@ -1811,6 +1869,8 @@ Ticket breakdown happens when the chapter is the next to start.
     - Not checked: the application in a browser under the CSP; the developer's look at http://localhost:8088 is recommended.
   - Superseded note: the developer's commit `b5fa424` of 19:25 was made while the failure checks ran and took `application.properties` with the check "readiness without the database" in place (`management.endpoint.health.group.readiness.include=readinessState`, without `db`). The working tree was restored and is correct; that line was the only difference from the commit, and the follow-up commit `3406ab5` corrected it.
 
+- Layout (2026-12-26, `b682e1e`, `6e1aa1e`): HR's interview page and the report show evaluations as tabs (a shared `EvaluationTabs` component and `shared/styles/stepper.module.css`); question scores before the texts; some captions hidden visually; the "separate results" note removed from both pages and kept on the record-decision page. Frontend only, reviewed (approved with comments, no findings needing changes), 626 frontend tests passing, build and lint clean; not tied to a ticket.
+
 ## 4. Current work
 
 - Committed in `5fd6073` (2026-12-25): the Step 53 follow-up (nginx `proxy_connect_timeout 5s`, `docs/operations.md`) and the expanded agent workflow in `CLAUDE.md` §10-14. The working tree was clean apart from this backlog edit.
@@ -1819,6 +1879,7 @@ Ticket breakdown happens when the chapter is the next to start.
 - AUD-13 (Step 54, backend CI): Done, committed and pushed in `5af26cd`; the first GitHub `Backend` run was green on 2026-12-26. FRN-08 (Low, a global test timeout) is open: the developer can decide it once a few CI runs show timings.
 - AUD-09 (Step 55): Done, committed and pushed in `d841f32`; the first GitHub `Backend` run was green on 2026-12-26. Follow-up for the developer: existing local and production-like databases need `DB_APP_*` in `.env` and the role created by hand (`operations.md` §2.1). Q-10 stays open.
 - AUD-14 (Step 56): Done, committed and pushed in `76768f7`; the first GitHub `Backend` run was green on 2026-12-26.
+- AUD-15 (Step 57, security review): plan approved on 2026-12-26 (A1, B1, E, F1; C and D1 by the coordinator); breakdown under AUD; 🔵 Ready, not started. New deferred ticket AUD-16 (a separate migration job).
 - Developer's browser checks still recommended: see §9.
 - Local setup (done on 2026-12-20): `.env` sets `TECHGAUGE_JWT_SECRET`, `TECHGAUGE_ADMIN_EMAIL` and `TECHGAUGE_ADMIN_PASSWORD`, and points at the developer's local PostgreSQL (port 5432) instead of the Compose database (5433). The administrator password is read only when no active administrator exists, for example after a database reset; the first login then asks for a new password (SEC design).
 
@@ -1869,7 +1930,7 @@ Nothing is In Review or In Progress. The developer's follow-up for AUD-09 stays:
 
 The next candidate (🔵 Ready):
 
-1. AUD-15 (Step 57): the security review and operations documents, including SHA pinning of the actions and Dependabot for `github-actions`.
+1. AUD-15 (Step 57): the security review and operations documents, including SHA pinning of the actions and Dependabot for `github-actions`; the plan is approved (breakdown under AUD), phase 1 is the CI pins. Q-09 and Q-10 do not block it.
 
 FRN-08 (a global test timeout) is for the developer to decide once a few CI runs show timings.
 

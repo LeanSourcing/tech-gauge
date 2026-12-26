@@ -142,6 +142,7 @@ the workflow itself. The frontend's own checks are in `frontend.yml`.
 - Nothing is published: the images are built only to prove that they build, are tagged `:ci`, and are not pushed; there is no registry login.
 - The workflow has read-only access to the repository (`contents: read`), uses no secrets and only GitHub's own actions (`checkout`, `setup-java`, `upload-artifact`). The tests generate their own login key.
 - A newer run on the same branch or pull request cancels the one still running.
+- Actions are pinned by commit SHA, with the release tag in a comment. Dependabot (`.github/dependabot.yml`, github-actions only) opens a weekly pull request for them; it runs CI and must be green before merging.
 - A change to the frontend's source alone does not start it (`frontend.yml` builds that); a change that only breaks the frontend image's build through the source is therefore found when the image is next built.
 
 ## 7. Logs
