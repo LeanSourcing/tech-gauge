@@ -26,7 +26,7 @@ public final class TextRules {
     }
 
     /** Whether the value contains a control character or an unpaired surrogate, never valid in a search term. */
-    static boolean containsInvalidSearchCharacter(String value) {
+    public static boolean containsInvalidSearchCharacter(String value) {
         return value.codePoints().anyMatch(
                 codePoint -> Character.isISOControl(codePoint) || Character.getType(codePoint) == Character.SURROGATE);
     }

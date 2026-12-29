@@ -31,6 +31,11 @@ jobs:
 
       - run: npm ci
 
+      # Non-blocking by decision (AUD-15 G-1); may become blocking at --audit-level=high later.
+      - name: Audit runtime dependencies (non-blocking)
+        run: npm audit --omit=dev
+        continue-on-error: true
+
       - run: npm run lint
 
       - run: npm test

@@ -10,6 +10,7 @@ import com.lean.techgauge.common.PageQuery;
 import com.lean.techgauge.common.PageResponse;
 import com.lean.techgauge.common.ResourceNotFoundException;
 import com.lean.techgauge.common.SearchPattern;
+import com.lean.techgauge.common.TextRules;
 import com.lean.techgauge.competency.CompetencyLookup;
 import com.lean.techgauge.competency.CompetencyReference;
 import com.lean.techgauge.seniority.SeniorityLevelLookup;
@@ -266,6 +267,12 @@ class QuestionService {
 
     /** An empty tag filter is ignored, like the other filters. */
     private static String tagFilter(String tag) {
-        return tag == null || tag.isBlank() ? null : tag.strip().toLowerCase(Locale.ROOT);
+        if (tag == null || tag.isBlank()) {
+            return null;
+        }
+        if (TextRules.containsInvalidSearchCharacter(tag)) {
+            throw new InvalidFieldException("tag", "must not contain control or invalid characters");
+        }
+        return tag.strip().toLowerCase(Locale.ROOT);
     }
 }

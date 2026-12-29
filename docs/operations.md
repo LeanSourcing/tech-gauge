@@ -28,7 +28,7 @@ is exposed. The `local` profile (development only) relaxes these and reads `.env
 | `DB_APP_USERNAME`, `DB_APP_PASSWORD` | Yes | The application's restricted database account (AUD-09, section 2.1). The backend does not start without them, and there is no fallback to the owner. |
 | `TECHGAUGE_JWT_SECRET` | Yes | Base64 of at least 32 random bytes (`openssl rand -base64 32`). The backend does not start without it. Changing it logs everybody out. |
 | `TECHGAUGE_ADMIN_EMAIL`, `TECHGAUGE_ADMIN_PASSWORD` | Only for the first start | The first technical administrator, created when no administrator is active. The password is temporary and must be changed at the first login. Remove both once the account exists. |
-| `JAVA_TOOL_OPTIONS` | No | JVM settings. The image sets `-XX:MaxRAMPercentage=75`, so the container's memory limit sets the heap. |
+| `JAVA_TOOL_OPTIONS` | No | JVM settings. The image sets `-XX:MaxRAMPercentage=75`, so the container's memory limit sets the heap. Without a limit the heap is 75% of the host's memory, so the environment should set a memory limit for the backend. |
 
 The frontend image has one setting:
 
@@ -38,7 +38,7 @@ The frontend image has one setting:
 
 In a real environment the values come from its secret store, never from a file in the repository. Environment
 variables can be read by anyone who may inspect the containers (`docker inspect`): limit that access, and remove the
-first administrator's password once the account exists.
+first administrator's password once the account exists. Anyone with access to the Docker socket or `docker inspect` can read every secret, so that access must be limited to operators.
 
 ### 2.1 The application's database role
 
@@ -77,19 +77,19 @@ CREATE ROLE "techgauge_app" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINH
   protect against anyone who holds the owner's or a superuser's credentials (a database administrator, or the PostgreSQL
   image's `POSTGRES_USER`, which is a superuser), nor against anything that can read the backend's environment (code
   execution in the backend, `docker inspect`): the backend container holds `DB_USERNAME` and `DB_PASSWORD` for Liquibase,
-  so they can change the audit log. Running the migrations as a separate job would remove the owner's password from the
+  so they can change the audit log. The append-only protection stops changes and deletion, but not forged inserts through the application's connection (a row with any actor). Running the migrations as a separate job would remove the owner's password from the
   backend; that is a possible later improvement, not decided.
 
 ## 3. Network and HTTPS
 
 - Only the frontend's nginx is reachable by users. The backend and the database are reachable inside the environment only.
-- HTTPS is ended in front of nginx by the environment's proxy or load balancer. The application is not offered over plain HTTP: the refresh token cookie is `Secure`, so login only lasts over HTTPS (browsers make an exception for `http://localhost`). That proxy also adds `Strict-Transport-Security`, which only it can send correctly.
-- The backend trusts no `X-Forwarded-*` headers, and nginx sends none. Nothing in the backend uses the client's address or scheme, so the audit log has no client addresses; adding them would need forwarded headers from trusted proxies only.
+- HTTPS is ended in front of nginx by the environment's proxy or load balancer. The application is not offered over plain HTTP: the refresh token cookie is `Secure`, so login only lasts over HTTPS (browsers make an exception for `http://localhost`). The proxy redirects HTTP to HTTPS, and nginx's port is reachable only from the proxy (a network rule). The proxy also adds `Strict-Transport-Security`, which only it can send correctly: `max-age` of at least one year, `includeSubDomains` only if every subdomain is HTTPS, and `preload` is a separate decision.
+- The backend trusts no `X-Forwarded-*` headers, and nginx adds no `X-Forwarded-*` headers and passes on what it receives. If forwarded headers are ever trusted, nginx must overwrite them. Nothing in the backend uses the client's address or scheme, so the audit log has no client addresses; adding them would need forwarded headers from trusted proxies only.
 - A restarted or recreated backend with a new address is found within 10 seconds, without restarting nginx. Until then, or without a backend, a request gets its 503 after the 5-second connect timeout; responses may take up to 60 seconds.
-- Errors of nginx itself on `/api/` are problem details, like the backend's: 503 when the backend cannot be reached (also for nginx's 502 and 504), 413 for a request over 1 MB. The backend's own responses pass unchanged.
+- Errors of nginx itself on `/api/` are problem details, like the backend's: 503 when the backend cannot be reached (also for nginx's 502 and 504), 413 for a request over 1 MB. The backend's own responses pass unchanged. The 1 MB body limit is enforced only by nginx; the backend has no limit of its own, so the backend port must never be published directly.
 - The request ID (`X-Request-Id`) passes through nginx. The backend accepts a valid incoming ID and otherwise makes a new one.
 - nginx adds to the frontend's files: `Content-Security-Policy` (`default-src 'self'`, no inline scripts or styles, no framing), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy`. API responses keep the headers of Spring Security.
-- Caching: built files under `/assets/` have the content's hash in their names and are kept for a year; `index.html` is never cached, so a new release loads at once.
+- Caching: built files under `/assets/` have the content's hash in their names and are kept for a year; `index.html` is always revalidated (`no-cache`), so a new release loads at once.
 
 ## 4. Health checks
 

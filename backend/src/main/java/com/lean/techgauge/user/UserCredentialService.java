@@ -3,6 +3,7 @@ package com.lean.techgauge.user;
 import com.lean.techgauge.audit.AuditAction;
 import com.lean.techgauge.audit.AuditTrail;
 import com.lean.techgauge.common.InvalidFieldException;
+import com.lean.techgauge.common.TextRules;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Collection;
@@ -72,7 +73,11 @@ class UserCredentialService implements UserCredentials, UserAccountLookup {
 
     @Override
     public Optional<UserAccountReference> authenticate(String email, String password) {
-        Optional<UserAccount> found = repository.findWithRolesByEmail(UserService.normalizeEmail(email.strip()));
+        // No stored email contains a control character, and PostgreSQL rejects NUL: treat it as an unknown email
+        // without a query, so the response, the log and the timing are those of any other failed login.
+        String stripped = email.strip();
+        Optional<UserAccount> found = TextRules.containsInvalidSearchCharacter(stripped) ? Optional.empty()
+                : repository.findWithRolesByEmail(UserService.normalizeEmail(stripped));
         boolean matches = matches(password, found.map(UserAccount::getPasswordHash).orElse(unknownUserHash));
         if (found.isEmpty()) {
             log.info("Failed login for unknown email");

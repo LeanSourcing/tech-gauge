@@ -21,8 +21,11 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
@@ -46,6 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class AuthApiTests {
 
     private static final String LOGIN = "/api/v1/auth/login";
@@ -146,6 +150,22 @@ class AuthApiTests {
                     .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
         }
         assertThat(jdbcTemplate.queryForObject("select count(*) from refresh_token", Integer.class)).isZero();
+    }
+
+    /** AUD-15 D-1: PostgreSQL rejects NUL, which used to end in a 500 and an ERROR log with a stack trace. */
+    @Test
+    void treatsAControlCharacterInTheEmailAsAnyOtherFailedLogin(CapturedOutput output) throws Exception {
+        data.user("ada@example.com", "HR");
+
+        for (String email : List.of("a\u0000b@example.com", "ada@example.com\u0000", "a\u0085b@example.com",
+                "a\uD800b@example.com", "ada\u0007@example.com")) {
+            mockMvc.perform(json(post(LOGIN), JSON.writeValueAsString(Map.of("email", email, "password", PASSWORD))))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.detail").value(INVALID_LOGIN))
+                    .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+        }
+        assertThat(output.getAll()).doesNotContain("ERROR").doesNotContain("Exception");
     }
 
     @Test

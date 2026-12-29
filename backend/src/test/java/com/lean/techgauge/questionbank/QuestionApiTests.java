@@ -464,6 +464,15 @@ class QuestionApiTests {
     }
 
     @Test
+    void rejectsControlCharactersInTheTagFilter() throws Exception {
+        for (String tag : List.of("a\u0000b", "a\u0085b", "a\uD800b")) {
+            mockMvc.perform(asAdmin(get(PATH).param("tag", tag)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors[*].field").value(contains("tag")));
+        }
+    }
+
+    @Test
     void sortsVersionsOnlyByNumber() throws Exception {
         Long id = createQuestion("Garbage collection");
 
